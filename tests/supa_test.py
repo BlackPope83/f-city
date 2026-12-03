@@ -9,7 +9,14 @@ THREE_LOCAL = os.path.join(ROOT, 'vendor', 'three.module.js')
 CHROME = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
 # finto @supabase/supabase-js: canale = BroadcastChannel tra le pagine dello stesso browser
 FAKE_SUPA = """
-export function createClient(url, key) { return { channel(name, opts) {
+// tabella scores condivisa tra le pagine tramite localStorage (stessa origine file://)
+const db = () => JSON.parse(localStorage.getItem('fake_scores') || '{}');
+const query = { select() { return this; }, order() { return this; }, async limit(n) { return { data: Object.values(db()).sort((a, b) => b.best - a.best).slice(0, n), error: null }; },
+  async upsert(r) { const d = db(); d[r.id] = r; localStorage.setItem('fake_scores', JSON.stringify(d)); return { error: null }; } };
+export function createClient(url, key) { return {
+  auth: { async getSession() { return { data: { session: null } }; }, async signInAnonymously() { return { data: { session: { user: { id: 'u' + Math.random().toString(36).slice(2) } } }, error: null }; } },
+  from(t) { return Object.create(query); },
+  channel(name, opts) {
   const bc = new BroadcastChannel('supa:' + name), hs = [], me = opts.config.presence.key; let mine = null;
   const fire = (type, event, payload) => { for (const h of hs) if (h.type === type && h.event === event) h.fn(payload); };
   bc.onmessage = ({ data: m }) => {
@@ -53,6 +60,12 @@ async def main():
         await pages[0].bring_to_front(); await pages[0].evaluate("(()=>{const g=[...__g.MP.ghosts.values()][0];__g.player.pos.set(g.pos.x+3,__g.player.pos.y,g.pos.z+3)})()")
         await pages[0].wait_for_timeout(1500)
         os.makedirs(os.path.join(ROOT, 'shots'), exist_ok=True); await pages[0].screenshot(path=os.path.join(ROOT, 'shots', 'supa.png'))
+        # classifica: Bruno guadagna e salva, Anna la ricarica e lo vede
+        await pages[1].evaluate("__g.state.money=4321;__g.LB.t=0")
+        await pages[0].wait_for_timeout(3000)
+        await pages[0].evaluate("__g.state.money=1200;__g.LB.t=0"); await pages[0].wait_for_timeout(2000)
+        print('classifica di Anna:', await pages[0].evaluate("(async()=>{await new Promise(r=>setTimeout(r,500));__g.lbToggle(true);return [...document.querySelectorAll('#lbList ol li')].map(li=>li.textContent)})()"))
+        await pages[0].screenshot(path=os.path.join(ROOT, 'shots', 'supa_lb.png'))
         await pages[1].close(run_before_unload=True)
         print('Bruno uscito, Anna lo toglie:', await until(pages[0], "__g.MP.online===0&&__g.MP.ghosts.size===0", 20))
         print(errs); await b.close()

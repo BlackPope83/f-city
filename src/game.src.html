@@ -2583,7 +2583,15 @@ function padoInteract() { // called on E near a plate
 }
 
 /* ---------- classifica condivisa (Claude artifact db): scores/<userId> = { nick, best, missions, plugs, at } ---------- */
-const LB = { db: null, uid: null, rows: [], ready: false, synced: false, err: '', myBest: 0, baseM: 0, doneAt: 0, lastKey: '', saving: false, readonly: false, t: 0 };
+/* ---------- Supabase (fuori da claude.ai): classifica nella tabella scores + multiplayer Realtime. url vuoto = disattivo ---------- */
+const SUPA = { url: 'https://dfzfcrvkcttlvtriydtf.supabase.co', key: 'sb_publishable_0rpf_NuzK4XQ2cNxpGzhbw_aMlVKWZJ', channel: 'fischer-city' };
+let SUPA_CLIENT = null;
+function supaClient() {
+  return SUPA_CLIENT || (SUPA_CLIENT = import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')
+    .then(({ createClient }) => createClient(SUPA.url, SUPA.key, { auth: { persistSession: true, storageKey: 'fc_supa_auth' }, realtime: { params: { eventsPerSecond: 10 } } }))
+    .catch(e => { SUPA_CLIENT = null; throw e; }));
+}
+const LB = { put: null, supa: false, db: null, uid: null, rows: [], ready: false, synced: false, err: '', myBest: 0, baseM: 0, doneAt: 0, lastKey: '', saving: false, readonly: false, t: 0 };
 let NICK = '';
 try { const n = localStorage.getItem('fc_nick'); if (n) $('nick').value = n; } catch (e) { }
 function lbRow(r, i, mine) { const li = document.createElement('li'); if (mine) li.className = 'me'; const a = document.createElement('b'); a.textContent = (i + 1) + '.'; const n = document.createElement('span'); n.textContent = String(r.nick || 'Anonimo').slice(0, 16); const s = document.createElement('em'); s.textContent = '$' + Math.max(0, Math.floor(+r.best || 0)).toLocaleString('it-IT'); const m = document.createElement('small'); m.textContent = (+r.missions || 0) + ' miss.'; li.append(a, n, m, s); return li; }
@@ -2599,17 +2607,17 @@ function lbRender() {
     const ol = document.createElement('ol'); rows.slice(0, n).forEach((r, i) => ol.append(lbRow(r, i, r.id === LB.uid))); box.append(ol);
     if (meI >= n) { const sep = document.createElement('div'); sep.className = 'sep'; sep.textContent = '…'; const ol2 = document.createElement('ol'); ol2.append(lbRow(rows[meI], meI, true)); box.append(sep, ol2); }
     if (meI >= 0) { const r = rows[meI], p = document.createElement('p'); p.className = 'mine'; const d = new Date(+r.at || 0); p.textContent = 'Il tuo record: $' + Math.floor(+r.best) + ' · missioni in totale: ' + (+r.missions || 0) + (r.at ? ' · salvato il ' + d.toLocaleDateString('it-IT') + ' alle ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : ''); box.append(p); }
-    if (id === 'lbList' && LB.ready) { const p = document.createElement('p'); p.className = 'note'; p.textContent = 'Un solo record per account Claude: se cambi nickname, aggiorni lo stesso record. Il record è il massimo di soldi raggiunto in una partita.'; box.append(p); }
+    if (id === 'lbList' && LB.ready) { const p = document.createElement('p'); p.className = 'note'; p.textContent = (LB.supa ? 'Un solo record per browser' : 'Un solo record per account Claude') + ': se cambi nickname, aggiorni lo stesso record. Il record è il massimo di soldi raggiunto in una partita.'; box.append(p); }
     if (LB.err) { const p = document.createElement('p'); p.className = 'warn'; p.textContent = LB.err; box.append(p); }
   }
 }
 (async () => {
   let tries = 0; while (!(window.claude && window.claude.use) && tries++ < 30) await new Promise(r => setTimeout(r, 100));
-  if (!(window.claude && window.claude.use)) { LB.err = 'La classifica funziona solo aprendo il gioco dalla sua pagina su Claude.'; lbRender(); return; }
+  if (!(window.claude && window.claude.use)) { if (SUPA.url) return lbSupa(); LB.err = 'Classifica non disponibile in questa versione del gioco.'; lbRender(); return; }
   try {
     const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
     if (!db) { LB.err = 'Accedi a Claude per vedere e salvare la classifica.'; lbRender(); return; }
-    LB.db = db; LB.uid = user ? await user.id() : null;
+    LB.db = db; LB.uid = user ? await user.id() : null; LB.put = row => db.collection('scores').doc(LB.uid).set(row);
     if (user && user.can) { const w = await user.can('data.write'); if (w === false) { LB.readonly = true; LB.err = 'Puoi vedere la classifica ma non salvare: chiedi al proprietario l’accesso da Collaboratore.'; } }
     const timer = setTimeout(() => { if (!LB.ready) { LB.err = 'Classifica non raggiungibile al momento.'; lbRender(); } }, 10000);
     db.collection('scores').orderBy('best', 'desc').limit(100).onSnapshot(snap => {
@@ -2621,13 +2629,38 @@ function lbRender() {
     }, () => { clearTimeout(timer); LB.err = 'Classifica non disponibile.'; lbRender(); });
   } catch (e) { LB.err = 'Classifica non disponibile.'; lbRender(); }
 })();
+async function lbSupa() {
+  LB.supa = true; let sb;
+  try { sb = await supaClient(); } catch (e) { LB.err = 'Classifica non raggiungibile: controlla la connessione.'; lbRender(); return; }
+  const load = async () => {
+    let data = null, error = null;
+    try { ({ data, error } = await sb.from('scores').select('id,nick,best,missions,at').order('best', { ascending: false }).limit(100)); } catch (e) { error = e; }
+    if (error) { if (!LB.ready) { LB.err = 'Classifica non disponibile.'; lbRender(); } return; }
+    LB.ready = true; if (!LB.readonly) LB.err = '';
+    LB.rows = (data || []).map(r => Object.assign({}, r, { at: Date.parse(r.at) || 0 }));
+    const mine = LB.rows.find(r => r.id === LB.uid); if (mine) LB.myBest = Math.max(LB.myBest, +mine.best || 0);
+    if (!LB.synced && LB.uid) { LB.synced = true; LB.baseM = mine ? (+mine.missions || 0) : 0; LB.doneAt = state.done || 0; }
+    lbRender();
+  };
+  try { // un account anonimo per browser: tiene un solo record per giocatore
+    let { data: { session } } = await sb.auth.getSession();
+    if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
+    LB.uid = session.user.id;
+    LB.put = async row => {
+      const { error } = await sb.from('scores').upsert({ id: LB.uid, nick: row.nick, best: row.best, missions: row.missions, plugs: row.plugs, at: new Date(row.at).toISOString() });
+      if (error) throw error; load();
+    };
+  } catch (e) { LB.readonly = true; LB.err = 'Puoi vedere la classifica ma non salvare il punteggio in questo momento.'; }
+  await load();
+  setInterval(() => { if (document.visibilityState === 'visible') load(); }, 30000);
+}
 async function lbSave() {
-  if (!LB.db || !LB.uid || !NICK || LB.saving || LB.readonly || !LB.synced) return;
+  if (!LB.put || !LB.uid || !NICK || LB.saving || LB.readonly || !LB.synced) return;
   const best = Math.max(Math.floor(state.money), LB.myBest || 0), missions = LB.baseM + Math.max(0, (state.done || 0) - LB.doneAt); // missions add up across games
   const key = best + ':' + missions + ':' + NICK; if (key === LB.lastKey) return;
   LB.saving = true;
-  try { await LB.db.collection('scores').doc(LB.uid).set({ nick: NICK, best, missions, plugs: state.plugs, at: Date.now() }); LB.lastKey = key; LB.myBest = best; }
-  catch (e) { if (e && e.code === 'invalid_argument') { LB.readonly = true; LB.err = 'Puoi vedere la classifica ma non salvare: chiedi al proprietario l’accesso da Collaboratore.'; lbRender(); } }
+  try { await LB.put({ nick: NICK, best, missions, plugs: state.plugs, at: Date.now() }); LB.lastKey = key; LB.myBest = best; }
+  catch (e) { if (LB.supa) { LB.err = 'Salvataggio del punteggio non riuscito: riprovo tra poco.'; lbRender(); } else if (e && e.code === 'invalid_argument') { LB.readonly = true; LB.err = 'Puoi vedere la classifica ma non salvare: chiedi al proprietario l’accesso da Collaboratore.'; lbRender(); } }
   LB.saving = false;
 }
 function lbUpdate(dt) { if ((LB.t -= dt) <= 0) { LB.t = 15; lbSave(); } }
@@ -2670,10 +2703,8 @@ function mpEmote(k) {
 }
 function mpHorn() { if (MP.room && MP.hornT <= 0) { MP.hornT = 1; MP.room.emit('horn', {}).catch(() => { }); } }
 /* ---------- multiplayer fuori da claude.ai: adattatore Supabase Realtime con la stessa interfaccia di room ---------- */
-const SUPA = { url: 'https://dfzfcrvkcttlvtriydtf.supabase.co', key: 'sb_publishable_0rpf_NuzK4XQ2cNxpGzhbw_aMlVKWZJ', channel: 'fischer-city' };
 async function supaRoom() {
-  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
-  const sb = createClient(SUPA.url, SUPA.key, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 10 } } });
+  const sb = await supaClient();
   const myId = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)), peers = new Map(), handlers = {}; let peersCb = null, last = null;
   const ch = sb.channel(SUPA.channel, { config: { presence: { key: myId }, broadcast: { self: false } } });
   const send = (event, payload) => ch.send({ type: 'broadcast', event, payload });
