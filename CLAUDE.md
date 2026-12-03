@@ -1,0 +1,52 @@
+# Fischer City — istruzioni per Claude Code
+
+Videogioco 3D dimostrativo in stile GTA Vice City ambientato nella sede fischer Italia (Padova, Corso Stati Uniti 25).
+Personaggio con abbigliamento fischer, interazioni simpatiche e **mai violente** (anche con gli NPC).
+Lingua dell'interfaccia e dei testi: **italiano**.
+
+## Struttura
+- `src/game.src.html` — TUTTO il gioco: HTML + CSS + un unico `<script type="module">` (three.js 0.160 da cdn.jsdelivr).
+  Contiene il segnaposto `__MAP__` che la build sostituisce con la mappa.
+- `data/map.json` — mappa OSM convertita in metri locali (lat0 45.3916577, lon0 11.9464961). Rigenerabile con
+  `python3 tools/parse.py map.osm 45.3916577 11.9464961 data/map.json`.
+- `tools/build.py` — build → `dist/index.html` (file unico, da pubblicare).
+- `tests/` — test Playwright headless (vedi sotto). Screenshot in `shots/`.
+
+## Regole di lavoro
+- Modifica solo `src/game.src.html`, poi `python3 tools/build.py`. Non modificare `dist/` a mano.
+- Il file è grande (~3000 righe): cerca per ancore (`grep -n`) invece di leggerlo tutto.
+- Dopo ogni modifica: build + `python3 tests/fuzz.py` (nessun errore JS) + uno screenshot mirato. Controlla anche mobile
+  verticale e orizzontale (`tests/mob*.py`): popup, pulsanti, pannelli non devono coprire il personaggio.
+- Nessuna violenza: i mezzi non investono, gli NPC schivano; trapano e calci non hanno effetto sulle persone.
+
+## Sezioni principali del sorgente (cerca questi commenti)
+- `/* ---------- personaggio` — modello del personaggio `makeWorker(outfit, look)`, guardaroba `GARB`, `bendLimbs`, `mergeRig` (NPC leggeri).
+- `fischer Store` — negozio vestiario (`setOutfit`, `shopRender`), salvato in localStorage `fc_wardrobe`.
+- `furgone stile Fiat Ducato` — `ducatoBody`, `cartBody`, `steeringWheel`, `riderUpdate` (pilota visibile su cart/trenino).
+- `missions logic` — `M_DEF`, `startMission`, `endMission`, `missionsUpdate`; etichette dei cerchi in `CIRCLE_INFO` e `SHORT`
+  (ogni nuova missione va aggiunta in **tutti e tre**).
+- `Allestimento Fiera` — `FAIRS` (fiere → prodotti fischer), baia FIERE accanto ai camion, scatole da caricare.
+- `colleghi (NPC)` e `mensa aziendale` — NPC (`NPCS`, `npcUpdate`) e missione a sorpresa "Corsa in mensa" (`MENSA`).
+- `5 posti riservati alla direzione` — missione a sorpresa lavaggio auto dei dirigenti (`exec`, popup `#alert` riducibile).
+- `classifica condivisa` (LB) e `multiplayer` (MP) — usano le capability degli artifact Claude: `claude.use('db')`,
+  `claude.use('user')`, `claude.use('room')`. Fuori da claude.ai si disattivano da sole.
+- `navTarget` — freccia/GPS per ogni missione.
+- Debug: aprire con `#debug` espone `window.__g` (player, vehicles, missions, NPCS, MENSA, FIERA, startMission, ecc.).
+
+## Test
+```
+pip install playwright && python3 -m playwright install chromium
+python3 tools/build.py
+python3 tests/fuzz.py          # input casuali, deve stampare [] (nessun errore)
+python3 tests/mp_test.py       # multiplayer con stanza finta
+python3 tests/lb_test.py       # classifica con database finto
+python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
+```
+Facoltativo, per lavorare offline: copia three.js 0.160 (`build/three.module.js`) in `vendor/three.module.js`.
+Con una variabile `CHROME=/percorso/chrome` i test usano quel browser invece del Chromium di Playwright.
+
+## Pubblicazione
+Il gioco gira come artifact su claude.ai (capability dichiarate: db con regole
+`scores` read:view write:owner, `scores/{self}` read:view write:interact; room con topics `emote`/`horn` = interact; user).
+Si pubblica caricando `dist/index.html` sull'artifact (le pagine pubbliche vanno aggiornate dal proprietario).
+Altrove (hosting statico) gira tutto tranne classifica e multiplayer, che richiedono un backend (es. Supabase).
