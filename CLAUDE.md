@@ -33,6 +33,14 @@ Lingua dell'interfaccia e dei testi: **italiano**.
   classifica = `lbSupa()` sulla tabella `scores` (schema e regole RLS in `supabase/scores.sql`, un utente anonimo per browser),
   multiplayer = `supaRoom()`, adattatore Realtime con la stessa interfaccia di `room` (canale `fischer-city`, broadcast
   `pos`/`ev` + presence per le uscite). Il salvataggio passa sempre da `LB.put`. Lasciando `SUPA.url` vuoto si disattiva.
+- `Padovaland: steccato` — steccato sul confine OSM del parco (`STECC`, spostato verso l'interno lontano dalle strade,
+  ingresso libero sotto l'arco), rampe (fuori/dentro e sopra le piscine), trampolini e micromobilità sparsa nel parco +
+  punto NOLEGGIO all'ingresso. Da chiuso la recinzione rosa è invalicabile (collisione alta).
+- `micromobilità` — tipi `scooter`/`bike`/`skate`/`skates` in `VT` (`micro: true`): `microBody`, pose `microPose`,
+  pattini spostati sulle ginocchia con `microWear`/`microUnwear`; in piscina il mezzo torna a casa e tu nuoti.
+- Decappottabili: stile `cabrio` in `CAR_STYLES` (`cabrioCockpit`) con `cabrioDriver` (guidatrice bionda che saluta);
+  auto in più su `PADO_ROADS` (Viale della Regione Veneto, Via delle Gramogne), traffico con `t.pref`.
+- Movimento a piedi e veicoli a sotto-passi (`collide` ogni ≤25 cm): niente attraversamento dei muri sottili a basso fps.
 - `navTarget` — freccia/GPS per ogni missione.
 - Debug: aprire con `#debug` espone `window.__g` (player, vehicles, missions, NPCS, MENSA, FIERA, startMission, ecc.).
 
@@ -44,6 +52,8 @@ python3 tests/fuzz.py          # input casuali, deve stampare [] (nessun errore)
 python3 tests/mp_test.py       # multiplayer con stanza finta
 python3 tests/supa_test.py     # Supabase finto: due pagine, multiplayer + classifica
 python3 tests/lb_test.py       # classifica con database finto
+python3 tests/pado_test.py     # Padovaland: steccato, rampe, trampolini, micromobilità, decappottabili
+python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopattino
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
 Facoltativo, per lavorare offline: copia three.js 0.160 (`build/three.module.js`) in `vendor/three.module.js`.
