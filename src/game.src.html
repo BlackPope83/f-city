@@ -2669,11 +2669,48 @@ function mpEmote(k) {
   if (MP.room) MP.room.emit('emote', { e: k }).catch(() => { });
 }
 function mpHorn() { if (MP.room && MP.hornT <= 0) { MP.hornT = 1; MP.room.emit('horn', {}).catch(() => { }); } }
+/* ---------- multiplayer fuori da claude.ai: adattatore Supabase Realtime con la stessa interfaccia di room ---------- */
+const SUPA = { url: 'https://dfzfcrvkcttlvtriydtf.supabase.co', key: 'sb_publishable_0rpf_NuzK4XQ2cNxpGzhbw_aMlVKWZJ', channel: 'fischer-city' };
+async function supaRoom() {
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  const sb = createClient(SUPA.url, SUPA.key, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 10 } } });
+  const myId = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)), peers = new Map(), handlers = {}; let peersCb = null, last = null;
+  const ch = sb.channel(SUPA.channel, { config: { presence: { key: myId }, broadcast: { self: false } } });
+  const send = (event, payload) => ch.send({ type: 'broadcast', event, payload });
+  ch.on('broadcast', { event: 'pos' }, ({ payload: m }) => {
+    if (!m || typeof m.id !== 'string' || m.id === myId || !m.p || typeof m.p !== 'object') return;
+    const p = peers.get(m.id) || { peer: m.id, by: m.id, kind: 'viewer', sameTab: false, isMe: false, guest: true };
+    p.presence = m.p; p.updatedAt = Date.now(); peers.set(m.id, p);
+  });
+  ch.on('broadcast', { event: 'ev' }, ({ payload: m }) => { const f = m && typeof m.t === 'string' && handlers[m.t]; if (f && m.id !== myId) f({ peer: m.id, sameTab: false, data: m.d }); });
+  ch.on('presence', { event: 'join' }, () => { if (last) send('pos', { id: myId, p: last }); });   // chi entra mi vede subito
+  ch.on('presence', { event: 'leave' }, ({ leftPresences }) => {
+    const left = (leftPresences || []).map(x => ({ peer: x.id })).filter(l => peers.delete(l.peer)); if (left.length && peersCb) peersCb({ left });
+  });
+  await new Promise((ok, ko) => { const to = setTimeout(() => ko(new Error('timeout')), 15000); ch.subscribe(async st => {
+    if (st === 'SUBSCRIBED') { clearTimeout(to); try { await ch.track({ id: myId }); } catch (e) { } ok(); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { clearTimeout(to); ko(new Error(st)); }
+  }); });
+  // chi sta fermo non invia nulla: ripeto lo stato ogni 5 s e tolgo chi tace da 60 s
+  setInterval(() => {
+    if (last) send('pos', { id: myId, p: last });
+    const left = []; for (const [id, p] of peers) if (Date.now() - p.updatedAt > 60000) { peers.delete(id); left.push({ peer: id }); }
+    if (left.length && peersCb) peersCb({ left });
+  }, 5000);
+  return {
+    supa: true,
+    presence: async p => { last = p; await send('pos', { id: myId, p }); },
+    peers: () => [...peers.values()],
+    onPeers: cb => { peersCb = cb; return () => { }; },
+    on: (t, fn) => { handlers[t] = fn; return () => { }; },
+    emit: async (t, d) => send('ev', { id: myId, t, d }),
+  };
+}
 (async () => {
   let tries = 0; while (!(window.claude && window.claude.use) && tries++ < 30) await new Promise(r => setTimeout(r, 100));
-  if (!(window.claude && window.claude.use)) return;
+  const onClaude = !!(window.claude && window.claude.use);
+  if (!onClaude && !SUPA.url) return;
   try {
-    const room = await claude.use('room'); if (!room) return; MP.room = room;
+    const room = onClaude ? await claude.use('room') : await supaRoom(); if (!room) return; MP.room = room; mpListRender();
     room.onPeers(ch => { for (const p of ch.left) ghostRemove(p.peer); mpListRender(); }, () => { MP.room = null; for (const id of [...MP.ghosts.keys()]) ghostRemove(id); mpListRender(); });
     room.on('horn', m => { if (m.sameTab) return; const g = MP.ghosts.get(m.peer); if (!g) return; ghostBubble(g, 'BEEP BEEP!'); const d = g.pos.distanceTo(player.pos); if (d < 90 && AC) { const v = .14 * (1 - d / 90); tone(392, .45, 'square', v); tone(494, .45, 'square', v * .85); } }, () => { });
     room.on('emote', m => { if (m.sameTab) return; const e = m.data && EMOTES[m.data.e]; if (e) ghostBubble(MP.ghosts.get(m.peer), e); }, () => { });
@@ -2682,7 +2719,7 @@ function mpHorn() { if (MP.room && MP.hornT <= 0) { MP.hornT = 1; MP.room.emit('
 function mpListRender() {
   const box = $('mpList'); if (!box) return; box.innerHTML = '';
   const h = document.createElement('h3'); h.textContent = 'Online adesso'; box.append(h);
-  if (!MP.room) { const p = document.createElement('p'); p.textContent = 'Multiplayer non disponibile: apri il gioco dalla sua pagina su Claude, da connesso.'; box.append(p); return; }
+  if (!MP.room) { const p = document.createElement('p'); p.textContent = 'Multiplayer non disponibile: controlla di essere connesso a internet e ricarica la pagina.'; box.append(p); return; }
   const ul = document.createElement('ol'); const me = document.createElement('li'); me.className = 'me'; const a = document.createElement('b'); a.textContent = '•'; const n = document.createElement('span'); n.textContent = (NICK || 'Tu') + ' (tu)'; const s = document.createElement('small'); s.textContent = player.car ? 'in ' + player.car.name : 'a piedi'; me.append(a, n, s, document.createElement('em')); ul.append(me);
   for (const g of MP.ghosts.values()) { if (!g.seen) continue; const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = '•'; const sp = document.createElement('span'); sp.textContent = g.nick || 'Giocatore'; const sm = document.createElement('small'); sm.textContent = g.lab ? 'in Buca e Fissa' : g.vt ? 'alla guida' : 'a piedi'; li.append(b, sp, sm, document.createElement('em')); ul.append(li); }
   box.append(ul);
@@ -2693,7 +2730,7 @@ function mpUpdate(dt) {
   const room = MP.room; if (!room) { if (MP.online) { MP.online = 0; $('lbBtn').firstChild.textContent = 'Classifica '; } return; }
   // send my presence (absolute state, ~8 per second, only when changed)
   if ((MP.sendT -= dt) <= 0) {
-    MP.sendT = .12; const v = player.car; const t = v ? v.pos : player.pos;
+    MP.sendT = room.supa ? .2 : .12; const v = player.car; const t = v ? v.pos : player.pos;
     const P = { n: NICK.slice(0, 16), x: Math.round(t.x * 20) / 20, y: Math.round(t.y * 20) / 20, z: Math.round(t.z * 20) / 20, a: Math.round((v ? v.a : player.yaw) * 100) / 100, vt: v ? v.type : null, vs: v && v.mesh.userData.style || null, vc: v && v.mesh.userData.base ? v.mesh.userData.base.getHex() : (v ? 0xffffff : null), lab: !!LAB.active, ride: !!player.ride, o: outfitStr(WARD.wear) };
     const key = JSON.stringify(P); if (key !== MP.lastKey) { MP.lastKey = key; room.presence(P).catch(() => { }); }
   }
