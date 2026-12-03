@@ -29,7 +29,9 @@ Lingua dell'interfaccia e dei testi: **italiano**.
 - `colleghi (NPC)` e `mensa aziendale` — NPC (`NPCS`, `npcUpdate`) e missione a sorpresa "Corsa in mensa" (`MENSA`).
 - `5 posti riservati alla direzione` — missione a sorpresa lavaggio auto dei dirigenti (`exec`, popup `#alert` riducibile).
 - `classifica condivisa` (LB) e `multiplayer` (MP) — usano le capability degli artifact Claude: `claude.use('db')`,
-  `claude.use('user')`, `claude.use('room')`. Fuori da claude.ai si disattivano da sole.
+  `claude.use('user')`, `claude.use('room')`. Fuori da claude.ai la classifica si disattiva; il multiplayer passa a
+  **Supabase Realtime** (`SUPA`, `supaRoom()`: adattatore con la stessa interfaccia di `room`, canale `fischer-city`,
+  broadcast `pos`/`ev` + presence per le uscite). Lasciando `SUPA.url` vuoto si disattiva.
 - `navTarget` — freccia/GPS per ogni missione.
 - Debug: aprire con `#debug` espone `window.__g` (player, vehicles, missions, NPCS, MENSA, FIERA, startMission, ecc.).
 
@@ -39,6 +41,7 @@ pip install playwright && python3 -m playwright install chromium
 python3 tools/build.py
 python3 tests/fuzz.py          # input casuali, deve stampare [] (nessun errore)
 python3 tests/mp_test.py       # multiplayer con stanza finta
+python3 tests/supa_test.py     # multiplayer Supabase: due pagine con Supabase finto
 python3 tests/lb_test.py       # classifica con database finto
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
@@ -49,4 +52,4 @@ Con una variabile `CHROME=/percorso/chrome` i test usano quel browser invece del
 Il gioco gira come artifact su claude.ai (capability dichiarate: db con regole
 `scores` read:view write:owner, `scores/{self}` read:view write:interact; room con topics `emote`/`horn` = interact; user).
 Si pubblica caricando `dist/index.html` sull'artifact (le pagine pubbliche vanno aggiornate dal proprietario).
-Altrove (hosting statico) gira tutto tranne classifica e multiplayer, che richiedono un backend (es. Supabase).
+Altrove (hosting statico, es. GitHub Pages) gira tutto, multiplayer compreso via Supabase; solo la classifica resta spenta.
