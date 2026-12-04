@@ -68,6 +68,11 @@ Lingua dell'interfaccia e dei testi: **italiano**.
   fascia bianca; `briseSoleil()` e `roofFascia()` anche sugli uffici. `CW.office` è ritagliato attorno all'ingresso per
   lasciare il portico passante.
 - Confine con il distributore Eni: lati `IVY` di `BOUND` = muro rivestito d'edera (3,1 m) e pino marittimo `PINE` sul confine.
+- Concessionari (`dealers`, `chargers`): Tesla parcheggiate davanti alla vetrina con l'insegna (`edgeToward` + `onEdge`, 4,6 m dal
+  muro) e colonnine fra le auto; davanti al Centro Porsche la giostra più due sportive. Stili in `CAR_STYLES`: `sports` = profilo
+  911 (fari tondi, parafanghi, fascia posteriore: `P911`), `ev` = berlina stile Model 3 (tetto in vetro, fari sottili: `TES`).
+  Le elettriche ogni tanto si scaricano di colpo (`evGlitch`, `v.evNext`; non in missione né sull'auto dei dirigenti): errore nel
+  riquadro, fumetto `myBubble` e imprecazione contro "Ilon Maschio" (`EV_CURSES`, `EV_ERRORS`).
 - `Eni: distributore` — stazione **Enilive** (dalle foto Street View): pensilina con fascia blu e colonne bianche tonde, pompe
   grigie/blu (`pumps`), totem bianco alto con prezzi e "wash", chiosco bianco con fascia blu (OSM 58), cabina gas recintata.
   Autolavaggio nella tettoia OSM 85 (riferimento `WB.at(t, d)`: t lungo la tettoia, d<0 dentro): 6 box self-service con lance,
