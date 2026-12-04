@@ -1103,8 +1103,10 @@ const CAR_STYLES = {
   hatch:  { W: 1.72, wr: .32, ar: .4, wb: [-1.25, 1.25], vb: .3, p: [[-1.92, .32], [-1.98, .7], [-1.9, 1.02], [-1.7, 1.38], [.22, 1.42], [.92, .98], [1.86, .84], [2.02, .6], [2.0, .32]], cab: [2, 3, 4, 5] },
   wagon:  { W: 1.8, wr: .34, ar: .42, wb: [-1.4, 1.4], vb: .3, p: [[-2.3, .32], [-2.34, .7], [-2.26, 1.0], [-2.08, 1.4], [.32, 1.44], [1.05, 1.0], [2.08, .86], [2.3, .62], [2.28, .32]], cab: [2, 3, 4, 5] },
   suv:    { W: 1.9, wr: .4, ar: .5, wb: [-1.42, 1.45], vb: .38, p: [[-2.32, .42], [-2.38, .8], [-2.3, 1.08], [-2.06, 1.62], [.55, 1.68], [1.28, 1.12], [2.18, 1.0], [2.36, .74], [2.32, .42]], cab: [2, 3, 4, 5] },
-  sports: { W: 1.86, wr: .34, ar: .42, wb: [-1.32, 1.36], vb: .26, p: [[-2.2, .28], [-2.26, .66], [-2.1, .82], [-1.45, .86], [-.62, 1.12], [.28, 1.14], [1.02, .82], [2.18, .62], [2.26, .42], [2.22, .28]], cab: [3, 4, 5, 6] },
-  ev:     { W: 1.86, wr: .35, ar: .43, wb: [-1.4, 1.42], vb: .3, p: [[-2.3, .32], [-2.36, .74], [-2.08, .96], [-.55, 1.42], [.38, 1.44], [1.15, .98], [2.2, .8], [2.34, .54], [2.3, .32]], cab: [2, 3, 4, 5] },
+  // sportiva stile 911: tetto che scende fino alla coda, cofano motore posteriore con spoiler ducktail, cofano anteriore basso
+  sports: { W: 1.86, wr: .33, ar: .41, wb: [-1.2, 1.25], vb: .26, p: [[-2.12, .3], [-2.2, .55], [-2.18, .74], [-2.02, .83], [-1.7, .88], [-1.3, .97], [-.9, 1.1], [-.4, 1.26], [0, 1.3], [.35, 1.29], [.85, .98], [1.3, .84], [1.95, .74], [2.18, .52], [2.14, .3]], cab: [6, 7, 9, 10] },
+  // berlina elettrica stile Model 3: muso basso senza griglia, parabrezza molto inclinato, coda corta con labbro
+  ev:     { W: 1.86, wr: .35, ar: .43, wb: [-1.42, 1.45], vb: .3, p: [[-2.3, .34], [-2.36, .66], [-2.28, .88], [-1.7, .98], [-.75, 1.38], [.3, 1.44], [1.12, .98], [2.12, .74], [2.34, .52], [2.3, .34]], cab: [3, 4, 5, 6] },
   cabrio: { W: 1.84, wr: .34, ar: .42, wb: [-1.32, 1.36], vb: .26, open: true, p: [[-2.2, .3], [-2.25, .64], [-2.12, .84], [-1.25, .86], [-1.1, .78], [.55, .78], [.7, .9], [1.2, .84], [2.18, .64], [2.26, .42], [2.22, .3]] }
 };
 const BEV = .07, carGeoCache = {};
@@ -1156,15 +1158,23 @@ function cabrioDriver(car, i) {
   m.position.set(.4, .8 - .94 + .02, -.5); seatPose(m.userData, 0, { arm: -1.05, elb: -.35 }); m.traverse(c => { if (c.isMesh) c.castShadow = false; });
   car.add(m); return m;
 }
+const P911 = { lamp: new THREE.CylinderGeometry(.15, .16, .08, 20), ring: new THREE.TorusGeometry(.16, .025, 6, 20).rotateX(Math.PI / 2), fend: new THREE.SphereGeometry(.42, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(.62, .55, 1.5), bar: new THREE.BoxGeometry(1.7, .07, .05), grille: new THREE.BoxGeometry(.9, .04, .5) };
+const TES = { head: new THREE.BoxGeometry(.48, .06, .07), tail: new THREE.BoxGeometry(.5, .09, .06), roof: new THREE.BoxGeometry(1.5, .04, 1.25), cap: new THREE.CylinderGeometry(.24, .24, .03, 16).rotateZ(Math.PI / 2), capM: lam({ color: 0x9aa0a6 }) };
 const STYLE_POOL = ['sedan', 'hatch', 'wagon', 'suv', 'hatch', 'sedan', 'suv'];
 function smoothCar(style, color) {
   const G = carGeos(style), S = G.S; const g = new THREE.Group(); const body = std({ color, roughness: .32, metalness: .35 });
   const add = (geo, m, x = 0, y = 0, z = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = true; g.add(me); return me; };
   add(G.body, body); if (G.glass) { add(G.glass, carGlassM); add(G.pil, body); } else cabrioCockpit(g, S, body);
   const fz = G.front[0] + BEV - .02, rz = G.rear[0] - BEV + .02, fy = G.front[1] + .02, ry = G.rear[1] + .02;
-  for (const s of [-1, 1]) { add(lightGeo, headM, s * S.W * .33, fy, fz); add(lightGeo, tailM, s * S.W * .34, ry, rz); }
+  if (style === 'sports') { // fari tondi sui parafanghi, fascia luminosa posteriore, prese d'aria
+    for (const s of [-1, 1]) { const l = add(P911.lamp, headM, s * .6, .82, 1.74); l.rotation.x = Math.PI / 2 - .55; add(P911.ring, carTrimM, s * .6, .81, 1.73).rotation.x = Math.PI / 2 - .55; add(P911.fend, body, s * .6, .7, 1.5); add(P911.fend, body, s * .66, .72, -1.25); add(lightGeo, headM, s * .55, .42, 2.17).scale.set(.6, .6, 1); }
+    add(P911.bar, tailM, 0, .74, -2.19); add(P911.grille, carTrimM, 0, .9, -1.82);
+  } else if (style === 'ev') { // fari sottili, niente griglia, tetto in vetro, fanali posteriori a L, cerchi aerodinamici
+    for (const s of [-1, 1]) { add(TES.head, headM, s * .62, .7, 2.3).rotation.y = s * .25; add(TES.tail, tailM, s * .55, .82, -2.33); }
+    add(TES.roof, carGlassM, 0, 1.47, -.2);
+  } else for (const s of [-1, 1]) { add(lightGeo, headM, s * S.W * .33, fy, fz); add(lightGeo, tailM, s * S.W * .34, ry, rz); }
   add(plateGeo, plateM, 0, S.vb + .2, fz + .02); add(plateGeo, plateM, 0, S.vb + .25, rz - .02);
-  const wheels = []; for (const [u, f] of [[S.wb[1], 1], [S.wb[0], 0]]) for (const s of [-1, 1]) { const w = niceWheel(S.wr, .24); w.position.set(s * (S.W / 2 - .1), S.wr, u); g.add(w); wheels.push({ m: w, front: f }); }
+  const wheels = []; for (const [u, f] of [[S.wb[1], 1], [S.wb[0], 0]]) for (const s of [-1, 1]) { const w = niceWheel(S.wr, style === 'sports' && !f ? .3 : .24); w.position.set(s * (S.W / 2 - .1), S.wr, u); if (style === 'ev') { const cap = new THREE.Mesh(TES.cap, TES.capM); cap.position.x = s * .13; w.add(cap); } g.add(w); wheels.push({ m: w, front: f }); }
   g.traverse(c => { if (c.isMesh) c.castShadow = true; });
   g.userData = { body, base: new THREE.Color(color), wheels, style }; return g;
 }
@@ -1703,8 +1713,14 @@ const dealers = [], chargers = [];
   faceSign(pT, [SU, -CU], sgn('TESLA PADOVA', '#f4f4f4', '#c8102e'), 13, 2, 5.6, 0x222222);
   const turntable = (x, z, color, type, name) => { const [X, Z] = freeSpot(x, z); const d = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.4, .14, 40), lam({ color: 0x2a2a30 })); d.position.set(X, .07, Z); scene.add(d); const r = new THREE.Mesh(new THREE.TorusGeometry(3.35, .06, 6, 40), new THREE.MeshBasicMaterial({ color: 0x22d3d9 })); r.rotation.x = Math.PI / 2; r.position.set(X, .16, Z); scene.add(r); const v = addVehicle(type, X, Z, 0, color, { name, turn0: [X, Z] }); dealers.push(v); return v; };
   turntable(252, 142, 0xffd23f, 'sports', 'Saetta Gialla (test drive)');
-  for (const [k, col] of [0xffffff, 0x111111, 0xc8102e].entries()) { const c = centroid(pT); const x = c[0] + SU * 26 + (k - 1) * 4.2 * CU, z = c[1] - CU * 26 + (k - 1) * 4.2 * SU; const [X, Z] = freeSpot(x, z); const v = addVehicle('ev', X, Z, Math.PI - TH, col, { name: 'Elettrica (test drive)' }); dealers.push(v); const post = boxM(.3, 1.4, .3, lam({ color: 0xf4f4f4 })); post.position.set(X - CU * 2.4, .7, Z - SU * 2.4); scene.add(post); chargers.push([X, Z]); const scr = new THREE.Mesh(new THREE.PlaneGeometry(.22, .3), lam({ color: 0x22d3d9, emissive: 0x22d3d9 })); scr.position.set(X - CU * 2.4 + SU * .16, 1.1, Z - SU * 2.4 - CU * .16); scr.rotation.y = Math.PI - TH; scene.add(scr); }
-  turntable(...(() => { const c = centroid(pT); return [c[0] + SU * 26 + 3 * 4.2 * CU, c[1] - CU * 26 + 3 * 4.2 * SU]; })(), 0x9aa4ad, 'ev', 'Elettrica Sport (test drive)');
+  // Tesla: auto parcheggiate davanti alla vetrina (lato con l'insegna), ben fuori dal muro, con colonnine di ricarica fra l'una e l'altra
+  const eT = edgeToward(pT, [SU, -CU]);
+  for (const [k, col] of [0xffffff, 0x111111, 0xc8102e].entries()) { const u = eT.L * .3 + k * 4.4; const [X, Z] = onEdge(eT, u, 4.6); const v = addVehicle('ev', X, Z, eT.ang, col, { name: 'Elettrica (test drive)' }); dealers.push(v); chargers.push([X, Z]);
+    const [cx, cz] = onEdge(eT, u - 2.2, 2.2); const post = boxM(.3, 1.4, .3, lam({ color: 0xf4f4f4 })); post.position.set(cx, .7, cz); post.rotation.y = eT.ang; scene.add(post); addBoxCol(cx, cz, .35, .35, 0, 1.4);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(.22, .3), lam({ color: 0x22d3d9, emissive: 0x22d3d9 })); scr.position.set(cx + eT.n[0] * .16, 1.1, cz + eT.n[1] * .16); scr.rotation.y = eT.ang; scene.add(scr); }
+  turntable(...onEdge(eT, eT.L * .3 + 3 * 4.4 + 2.5, 6.5), 0x9aa4ad, 'ev', 'Elettrica Sport (test drive)');
+  // altre due sportive davanti al Centro Porsche
+  { const eP = edgesOf(pP).filter(e => e.n[0] * -SU + e.n[1] * CU > .9).sort((x, y) => y.L - x.L)[0]; for (const [k, col] of [0xc0c4c8, 0xc8102e].entries()) { const [X, Z] = onEdge(eP, eP.L * (.42 + k * .12), 5); dealers.push(addVehicle('sports', X, Z, eP.ang + .6, col, { name: k ? 'Rossa Corsa (test drive)' : 'Argento Classica (test drive)' })); } }
 }
 
 let svcHold = 0; function svcTip(k, a, b, c) { svcHold = .5; showTip(k, a, b, c); }
@@ -1845,7 +1861,18 @@ const WASH_PORTAL = WB.at(35.2, -2.6), washC = WASH_PORTAL;
   const ne = ctex(128, 128, (g) => { g.fillStyle = '#d50c2f'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(20, 52, 88, 24); });
   { const p = on(67.3, 81.2, 50.5, 4); const po = boxM(.08, 2.2, .08, eniGrey); po.position.set(p[0], 1.1, p[1]); scene.add(po); const s = new THREE.Mesh(new THREE.CircleGeometry(.35, 20), lam({ map: ne })); s.position.set(p[0] - cn[0] * .05, 2.1, p[1] - cn[1] * .05); s.rotation.y = Math.atan2(-cn[0], -cn[1]); scene.add(s); }
 }
-let washT = 0, washPaid = false, fuelMsg = 0, refuel = null;
+let washT = 0, washPaid = false, fuelMsg = 0, refuel = null, evErrT = 0, evErrTxt = '';
+// le elettriche ogni tanto si scaricano di colpo: messaggio d'errore e imprecazione contro "Ilon Maschio"
+const EV_CURSES = ['Mannaggia a te, Ilon Maschio!', 'Ilon Maschio, ridammi i volt!', 'Grazie tante, Ilon Maschio…', 'Ilon Maschio, aggiorna ’sto software!'];
+const EV_ERRORS = ['Errore BMS-404: energia non trovata.', 'Errore 0xE1-L0N: aggiornamento software in corso, guida sospesa.', 'Errore PWR-42: la batteria è andata su Marte.', 'Errore AUTOPILOT: ha deciso di fare una pausa caffè.'];
+function evGlitch(v) {
+  const was = Math.round(v.fuel * 100); v.fuel = 0; v.evNext = rnd(70, 140); fuelMsg = 8; evErrT = 5.5;
+  evErrTxt = EV_ERRORS[Math.floor(Math.random() * EV_ERRORS.length)] + ' Batteria passata da ' + was + '% a 0% senza preavviso. Spingila alle colonnine Tesla.';
+  const c = EV_CURSES[Math.floor(Math.random() * EV_CURSES.length)];
+  if (myBubble) scene.remove(myBubble); myBubble = textSprite(c, 'rgba(255,255,255,.95)', '#c8102e', 560, 76, 'bold 34px Arial', 40); scene.add(myBubble); myBubT = 4;
+  say('«' + c + '»', 4); tone(220, .25, 'sawtooth', .12); tone(165, .35, 'sawtooth', .12, .2); tone(110, .5, 'square', .1, .45);
+}
+
 function serviceUpdate(dt) {
   const v = player.car;
   for (const b of brushes) b.rotation.y += dt * (washT > 0 ? 14 : 1.2);
@@ -1853,6 +1880,8 @@ function serviceUpdate(dt) {
   if (v && !['fork', 'cart', 'tug'].includes(v.type)) {
     const sp = Math.hypot(v.vel.x, v.vel.z); const atPump = pumps.some(p => Math.hypot(p.x - v.pos.x, p.z - v.pos.z) < 3.4);
     const atCharger = chargers.some(p => Math.hypot(p[0] - v.pos.x, p[1] - v.pos.z) < 3.6);
+    if (v.type === 'ev' && !mission && exec.car !== v) { if (v.evNext === undefined) v.evNext = rnd(35, 80); if (sp > 4 && v.fuel > .2 && (v.evNext -= dt) <= 0) evGlitch(v); }
+    if (evErrT > 0) { evErrT -= dt; svcTip('everr', '⚠ Errore del sistema di bordo', evErrTxt, '#ff4f6a'); }
     if (v.type === 'ev') { if (atCharger && sp < .6 && v.fuel < .995) { v.fuel = Math.min(1, v.fuel + dt * .25); svcTip('chg', 'Ricarica in corso', 'Colonnina Tesla: batteria ' + Math.round(v.fuel * 100) + '% (gratis per il test drive).', '#22d3d9'); } else if (atPump && sp < .6) svcTip('evpump', 'È un’auto elettrica!', 'Niente benzina: ricaricala alle colonnine davanti a Tesla Padova.', '#ffd200'); }
     else if (atPump && sp < .6 && v.fuel < .995) { if (!refuel) refuel = { l: 0 }; const add = Math.min(1 - v.fuel, dt * .3); v.fuel += add; refuel.l += add * 55; svcTip('fuel' + Math.round(refuel.l), 'Pieno in corso…', Math.round(refuel.l) + ' litri · € ' + (refuel.l * 1.85).toFixed(2), '#ffd200'); }
     if (refuel && (!atPump || sp > .6 || v.fuel >= .995)) { const cost = Math.round(refuel.l * 1.85 * 100) / 100; cash(-cost); say('Pieno fatto all’Eni: ' + Math.round(refuel.l) + ' litri, € ' + cost.toFixed(2) + '.', 3.5); tone(880, .1, 'square', .12); tone(1320, .12, 'square', .1, .1); refuel = null; }
@@ -3431,10 +3460,10 @@ lbRender();
 /* ---------- multiplayer, fase 1: vedere gli altri (presence), clacson ed emote (eventi), lista online ---------- */
 const MP = { room: null, ghosts: new Map(), online: 0, sendT: 0, lastKey: '', hornT: 0, emoT: 0 };
 const EMOTES = { 1: 'Ciao!', 2: 'Evviva!', 3: 'Forza fischer!' };
-function textSprite(txt, bg, fg, w = 256, h = 64, font = 'bold 30px Arial') {
+function textSprite(txt, bg, fg, w = 256, h = 64, font = 'bold 30px Arial', max = 20) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(2, 2, w - 4, h - 4, 18) : g.rect(2, 2, w - 4, h - 4); g.fill();
-  g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(txt).slice(0, 20), w / 2, h / 2 + 2);
+  g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(txt).slice(0, max), w / 2, h / 2 + 2);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false })); s.renderOrder = 20; s.scale.set(w / 100, h / 100, 1); return s;
 }
 function ghostBody(vt, vs, vc, of) {
