@@ -1,6 +1,6 @@
-# Fischer City
+# Fiscer City
 
-Videogioco 3D (three.js) in stile GTA Vice City ambientato nella sede fischer Italia di Padova.
+Videogioco 3D (three.js) in stile GTA Vice City ambientato nella sede fiscer Italia di Padova.
 
 ```
 python3 tools/build.py      # crea dist/index.html (gioco in un file unico)

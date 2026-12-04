@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Fischer City</title>
+<title>Fiscer City</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Bungee&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /*
 VOICE: Vice City a fine anni '80 trasportata nella zona industriale di Padova, ironica e calda.
 IDEA: il cabinato di un videogioco open world, con HUD da strada e radio sintetica.
-PICTURE: la sede fischer a 3D sotto un tramonto rosa-arancio, a schermo pieno.
-COLOUR and TYPE: rosso fischer #d50c2f, antracite, rosa neon e turchese; Kaushan Script per i titoli, Bungee per soldi e stelle, Rajdhani per i testi.
+PICTURE: la sede fiscer a 3D sotto un tramonto rosa-arancio, a schermo pieno.
+COLOUR and TYPE: rosso fiscer #d50c2f, antracite, rosa neon e turchese; Kaushan Script per i titoli, Bungee per soldi e stelle, Rajdhani per i testi.
 LAYOUT: canvas a tutto schermo, HUD agli angoli come in GTA, schermata titolo centrata.
 */
 :root{--red:#d50c2f;--pink:#ff4fa3;--teal:#22d3d9;--ink:#fff}
@@ -200,14 +200,14 @@ body.mobile #lbPanel{max-height:88vh}body.mobile #lbPanel .lb{padding:10px 12px}
 </head>
 <body>
 <canvas id="gl"></canvas>
-<div id="loading">Caricamento Fischer City…</div>
+<div id="loading">Caricamento Fiscer City…</div>
 
 <div id="title">
   <div class="sun"></div><div class="grid"></div>
   <svg class="palm" style="left:4%" viewBox="0 0 200 300"><path d="M100 300 C96 220 92 150 110 80 L116 82 C102 150 108 220 112 300Z"/><path d="M112 80 C70 40 30 50 0 90 C40 60 80 66 110 86Z M112 80 C150 30 190 40 200 80 C170 56 140 60 114 86Z M110 82 C90 20 60 0 30 10 C70 20 92 50 108 88Z M112 82 C130 20 160 4 190 14 C150 26 128 50 116 88Z M110 84 C80 90 60 120 56 150 C76 116 96 100 112 90Z"/></svg>
   <svg class="palm" style="right:3%;transform:scaleX(-1)" viewBox="0 0 200 300"><path d="M100 300 C96 220 92 150 110 80 L116 82 C102 150 108 220 112 300Z"/><path d="M112 80 C70 40 30 50 0 90 C40 60 80 66 110 86Z M112 80 C150 30 190 40 200 80 C170 56 140 60 114 86Z M110 82 C90 20 60 0 30 10 C70 20 92 50 108 88Z M112 82 C130 20 160 4 190 14 C150 26 128 50 116 88Z"/></svg>
   <div class="card">
-    <h1><span>fischer</span><br>City</h1>
+    <h1><span>fiscer</span><br>City</h1>
     <p class="sub">Padova · Corso Stati Uniti 25 · ore 18:30, il turno sta per finire</p>
     <div class="keys">
       <div><kbd>WASD</kbd>muoviti / guida</div>
@@ -280,7 +280,7 @@ const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x
 const DEBUG = location.hash === '#debug';
 const RED = 0xd50c2f, ANTH = 0x3c3c3b;
 
-/* ---------- Fischer local frame (aligned to Corso Stati Uniti) ---------- */
+/* ---------- Fiscer local frame (aligned to Corso Stati Uniti) ---------- */
 const TH = 20.6 * Math.PI / 180, CU = Math.cos(TH), SU = Math.sin(TH);
 const FO = [-10, 0];
 const F = (u, v) => [FO[0] + u * CU - v * SU, FO[1] + u * SU + v * CU];
@@ -288,8 +288,8 @@ const F = (u, v) => [FO[0] + u * CU - v * SU, FO[1] + u * SU + v * CU];
 const AI = [[0.199139, -0.010336, -75.562899], [0.001031, 0.198439, -161.091111]];
 const PX = (px, py) => [AI[0][0] * px + AI[0][1] * py + AI[0][2], AI[1][0] * px + AI[1][1] * py + AI[1][2]];
 const PXS = a => a.map(p => PX(p[0], p[1]));
-const BOUND = [[-57.6, 33.5], [-1.6, -112.8], [83.3, -80.8], [119.9, -177.1], [127.3, -174.7], [142.0, -168.9], [146.7, -181.4], [225.7, -150.1], [159.0, 31.1], [71.3, 1.5], [59.9, 7.8], [46.8, 48.4], [29.7, 42.6], [22.0, 63.1]]; // fischer property line, from the boundary drawn on the OpenStreetMap view (aligned to OSM within ~0.7 m)
-const GATE = [11, 12], HEDGE = new Set(), IVY = new Set([9, 10]); // IVY: muro rivestito d'edera tra fischer e il distributore Eni
+const BOUND = [[-57.6, 33.5], [-1.6, -112.8], [83.3, -80.8], [119.9, -177.1], [127.3, -174.7], [142.0, -168.9], [146.7, -181.4], [225.7, -150.1], [159.0, 31.1], [71.3, 1.5], [59.9, 7.8], [46.8, 48.4], [29.7, 42.6], [22.0, 63.1]]; // fiscer property line, from the boundary drawn on the OpenStreetMap view (aligned to OSM within ~0.7 m)
+const GATE = [11, 12], HEDGE = new Set(), IVY = new Set([9, 10]); // IVY: muro rivestito d'edera tra fiscer e il distributore Eni
 
 /* ---------- renderer / scene ---------- */
 const canvas = $('gl');
@@ -338,7 +338,7 @@ function ctex(w, h, draw, rx = 1, ry = 1) {
 function noise(g, w, h, n, a, cols) { for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.globalAlpha = a * Math.random(); g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); } g.globalAlpha = 1; }
 function drawLogo(g, x, y, s, txt = '#d50c2f', box = '#4a4a49') {
   g.save(); g.fillStyle = txt; g.font = `bold ${s}px Arial, Helvetica, sans-serif`; g.textBaseline = 'middle';
-  g.fillText('fischer', x, y); const w = g.measureText('fischer').width;
+  g.fillText('fiscer', x, y); const w = g.measureText('fiscer').width;
   g.fillStyle = box; g.fillRect(x + w + s * 0.12, y - s * 0.28, s * 0.95, s * 0.5);
   g.strokeStyle = '#fff'; g.lineWidth = s * 0.05; g.beginPath();
   for (let i = 0; i < 4; i++) { g.moveTo(x + w + s * (0.25 + i * 0.2), y - s * 0.18); g.lineTo(x + w + s * (0.25 + i * 0.2), y + s * 0.12); }
@@ -483,7 +483,7 @@ for (const k in acc) {
 }
 
 /* ---------- buildings ---------- */
-const FISCHER = new Set();
+const FISCER = new Set();
 const TALLER = { 196: 23, 274: 8, 272: 13, 158: 7 };
 const SHOW = { 274: 0x8a929c, 158: 0xffffff };
 const PASTEL = [0xffffff, 0xf3ede4, 0xfbd3d0, 0xd2efe8, 0xe0dbf4, 0xfbe8b8, 0xffffff, 0xe9e9ee, 0xcde6f7, 0xffd9c2];
@@ -508,7 +508,7 @@ function buildOlmoBlock(P) { // Emerson / Banca Adria / All'Olmo building (photo
   faceSign(TP, dir, T.sign('EMERSON', '#ffffff', '#1d3b6e', 'bold 64px Arial'), 4.5, 1.1, PH + 2, 0x111122);
 }
 MAP.b.forEach((b, i) => {
-  const P = clean(b.p); if (P.length < 3) return; const A = area(P); const fis = FISCHER.has(i);
+  const P = clean(b.p); if (P.length < 3) return; const A = area(P); const fis = FISCER.has(i);
   if (i === 196) { buildOlmoBlock(P); return; }
   { const c = centroid(P); if (inPoly(c[0], c[1], BOUND)) return; }
   if (b.t === 'roof') { // canopy
@@ -532,12 +532,12 @@ MAP.b.forEach((b, i) => {
   const roofM = mat(A > 2500 && hash(i + 3) > .45 ? 'rSol' : 'rPl', () => lam({ map: wallTex(A > 2500 && hash(i + 3) > .45 ? T.solar : T.roof, 14, 14) }));
   const m = new THREE.Mesh(g, [roofM, SHOW[i] !== undefined ? mat('show' + i, () => lam({ map: wallTex(T.glass, 5, 4), color: SHOW[i], emissive: 0x0a1622 })) : wall]); m.castShadow = true; m.receiveShadow = true; scene.add(m); m.userData.wall = office || i === 272 ? 'carton' : b.t === 'industrial' ? 'forato' : 'pieno'; wallMeshes.push(m);
   addPolyCol(P, h); BLD.push({ P, h, fis, i });
-  if (fis && A > 1500 && i !== 15) { // red stripe + logo on Fischer halls
+  if (fis && A > 1500 && i !== 15) { // red stripe + logo on Fiscer halls
     const band = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.9, bevelEnabled: false }).rotateX(-Math.PI / 2), mat('fisBand', () => lam({ color: RED })));
     band.scale.set(1.002, 1, 1.002); band.position.y = h - 1.4; scene.add(band);
   }
 });
-// logo signs on long walls of Fischer buildings
+// logo signs on long walls of Fiscer buildings
 function wallSign(tex, x, z, ang, w, h, y, emis = 0x220000) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lam({ map: tex, emissive: emis })); m.position.set(x, y, z); m.rotation.y = ang; scene.add(m); return m; }
 for (const b of BLD) {
   if (!b.fis || b.roof || area(b.P) < 1500 || b.i === 15) continue;
@@ -547,7 +547,7 @@ for (const b of BLD) {
   wallSign(T.logoW, mx + nx * 0.08, mz + nz * 0.08, Math.atan2(nx, nz), 14, 3.5, b.h - 3.5);
 }
 
-/* ---------- fischer campus, rebuilt from the aerial photos ---------- */
+/* ---------- fiscer campus, rebuilt from the aerial photos ---------- */
 function boxM(w, h, d, m) { const g = new THREE.BoxGeometry(w, h, d); const uv = g.attributes.uv; const S = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * S[f][0], uv.getY(i) * S[f][1]); } const me = new THREE.Mesh(g, m); me.castShadow = me.receiveShadow = true; return me; }
 const CPX = {
   ware: [[385, 335], [648, 410], [512, 835], [245, 752]],
@@ -652,7 +652,7 @@ function fireStairs(e, H, fh, atU) { // external steel escape stairs
 campusBld(CW.ware, 10.5, wl(T.wareW, 6, 10.5), rf(T.roofRib, 8));
 campusBld(CW.office, 8, wl(T.fisOffice, 5, 4), lam({ color: 0xcfcfd1 }));
 // ---- palazzo principale, blocco d'ingresso (foto): bianco, brise-soleil, cornicione in cemento, piano superiore a sbalzo
-//      su pilastri tondi = portico davanti all'ingresso (parete rossa + porta a vetri), insegna fischer rossa sulla fascia bianca
+//      su pilastri tondi = portico davanti all'ingresso (parete rossa + porta a vetri), insegna fiscer rossa sulla fascia bianca
 const ENTR_H = 9, PORT_H = 3.6, PORT_D = 4.4, concM = lam({ color: 0xc9c5bc });
 function briseSoleil(P, y0, y1, minL = 6) { for (const e of edgesOf(P)) { if (e.L < minL) continue; const t = T.brise.clone(); t.needsUpdate = true; t.repeat.set(e.L / 3, (y1 - y0) / 1.5); const m = new THREE.Mesh(new THREE.PlaneGeometry(e.L - .4, y1 - y0), new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: .5, side: THREE.DoubleSide })); put(m, e, e.L / 2, (y0 + y1) / 2, .55); for (let u = .3; u < e.L; u += Math.max(2.5, e.L / Math.round(e.L / 3.2))) put(boxM(.08, y1 - y0 + .3, .5, metal), e, u, (y0 + y1) / 2, .3); } }
 function roofFascia(P, h, d = .75) { for (const e of edgesOf(P)) { const f = boxM(e.L + 1.1, d, .55, concM); put(f, e, e.L / 2, h - d / 2 + .15, .22); } }
@@ -676,7 +676,7 @@ const PORTICO = {};
   const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 2.7, 20, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshLambertMaterial({ color: 0xbfe3f2, transparent: true, opacity: .45, side: THREE.DoubleSide })); put(drum, eC, eC.L * .62, 1.35, .1); drum.rotation.y = eC.ang;
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, .18, 20, 1, false, -Math.PI / 2, Math.PI), metal); put(cap, eC, eC.L * .62, 2.78, .1); cap.rotation.y = eC.ang;
   const lg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .28), lam({ map: T.logoRed })); put(lg, eC, eC.L * .62 - 1.7, 2.6, .06);
-  // insegna fischer rossa sulla fascia bianca sopra il portico
+  // insegna fiscer rossa sulla fascia bianca sopra il portico
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.25), lam({ map: T.logoW, emissive: 0x222222 })); put(sg, eS, eS.L / 2, PORT_H + .95, .62);
   // faretti sotto lo sbalzo
   for (let k = 0; k < nP; k++) { const [x, z] = onEdge(eS, .7 + (eS.L - 1.4) * (k + .5) / nP, -PORT_D / 2); const l = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .04, 10), lam({ color: 0xffffff, emissive: 0xfff2c0 })); l.position.set(x, PORT_H - .03, z); scene.add(l); }
@@ -748,7 +748,7 @@ faceSign(CW.hall, [-CU, -SU], T.logoW, 12, 3, 8.8);
 bigCanopy(CW.dock, 7.2, PX(1195, 845), PX(790, 705), 1.3);
 later(() => { const e = edgeToward(CW.dock, [-SU, CU]); const trl = () => { const g = new THREE.Group(); const b = boxM(2.5, 2.9, 12, lam({ color: 0xf2f2f2 })); b.position.y = 2.6; g.add(b); for (const zz of [-4.4, -3.2]) for (const xx of [-1.1, 1.1]) { const w = wheel(.5, .35); w.position.set(xx, .5, zz); g.add(w); } const leg = boxM(.2, 1, .2, steel); leg.position.set(0, .5, 4.5); g.add(leg); return g; };
   for (const u of [e.L * .1, e.L * .25]) { const t = trl(); const [x, z] = onEdge(e, u, 2.8); t.position.set(x, 0, z); t.rotation.y = e.ang + Math.PI; scene.add(t); addBoxCol(x, z, 2.6, 12.2, e.ang, 4); } });
-// ---- logistics hub (north-east): white, solar roof, fischer signs, docks, glazed stair tower, green-roof annex
+// ---- logistics hub (north-east): white, solar roof, fiscer signs, docks, glazed stair tower, green-roof annex
 campusBld(CW.logi, 20, wl(T.logi, 10, 20), rf(T.solar, 12));
 railing(CW.logi, 20);
 faceSign(CW.logi, [-CU, -SU], T.logoW, 18, 4.5, 16.5);
@@ -803,7 +803,7 @@ const gate = { arm: null, open: 0, mid: [0, 0] };
 const flags = [];
 const FLAGPOS = [36.5, 39, 41.5].map(u => [-32.2 + 0.954 * u + 0.299 * 2.2, 39.6 + 0.299 * u - 0.954 * 2.2]);
 {
-  const ft = ctex(64, 256, (g, w, h) => { g.fillStyle = '#d50c2f'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.save(); g.translate(w / 2 + 10, h / 2); g.rotate(-Math.PI / 2); g.font = 'bold 36px Arial'; g.textAlign = 'center'; g.fillText('fischer', 0, 0); g.restore(); });
+  const ft = ctex(64, 256, (g, w, h) => { g.fillStyle = '#d50c2f'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.save(); g.translate(w / 2 + 10, h / 2); g.rotate(-Math.PI / 2); g.font = 'bold 36px Arial'; g.textAlign = 'center'; g.fillText('fiscer', 0, 0); g.restore(); });
   FLAGPOS.forEach(([x, z], k) => { const p = boxM(.15, 9, .15, lam({ color: 0xdddddd })); p.position.set(x, 4.5, z); scene.add(p); const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 4.6, 6, 1), lam({ map: ft, side: THREE.DoubleSide })); fl.geometry.translate(.75, 0, 0); fl.position.set(x, 6.4, z); fl.rotation.y = -TH; scene.add(fl); flags.push(fl); addBoxCol(x, z, .3, .3, 0, 9); });
 }
 
@@ -929,7 +929,7 @@ function hydrant() { const g = new THREE.Group(); const b = new THREE.Mesh(new T
 function lamp() { const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.CylinderGeometry(.08, .12, 8, 6), M.grey); p.position.y = 4; const a = new THREE.Mesh(new THREE.BoxGeometry(.1, .1, 1.6), M.grey); a.position.set(0, 7.9, .75); const h = new THREE.Mesh(new THREE.BoxGeometry(.4, .14, .7), lam({ color: 0xfff2c0, emissive: 0xffe090, emissiveIntensity: .7 })); h.position.set(0, 7.8, 1.4); g.add(p, a, h); return g; }
 // street lamps from OSM
 for (const l of MAP.lamps) { const p = addProp(lamp(), l[0], l[1], { kind: 'lamp', r: .3, h: 8, lie: .15, heavy: true }); p.mesh.rotation.y = hash(l[0]) * 6; }
-// Fischer yard: pallets, cartons, drums, cones
+// Fiscer yard: pallets, cartons, drums, cones
 const UV = (px, py, du, dv) => { const [x, z] = PX(px, py); return [x + du * CU - dv * SU, z + du * SU + dv * CU]; };
 for (let k = 0; k < 8; k++) { const du = (k % 4) * 2.4, dv = Math.floor(k / 4) * 2.6; const [x, z] = [121 + du * CU - dv * SU, -8 + du * SU + dv * CU]; addProp(pallet(4 + (k % 2) * 4), x, z, { kind: 'pallet', r: .8, h: 1.2, lie: .5, heavy: true }); }
 for (let k = 0; k < 14; k++) { const [x, z] = UV(655, 560, (k % 5) * .8, Math.floor(k / 5) * .8); addProp(carton(), x, z, { kind: 'box', r: .45, h: .7, lie: .35 }); }
@@ -944,18 +944,18 @@ for (const [x, z] of HYD) addProp(hydrant(), x, z, { kind: 'hydrant', r: .3, h: 
 T.logoRedT = ctex(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h); drawLogo(g, 40, h / 2 + 4, 84, '#d50c2f', '#3c3c3b'); });
 const GARB = {
   polo_blu: { slot: 'top', name: 'Polo blu (in borghese)', price: 0, def: true, col: 0x3f6fb5, collar: 0x2d568f, sleeve: 'short' },
-  polo_fischer: { slot: 'top', name: 'Polo fischer rossa', price: 120, col: RED, collar: 0xa80a24, sleeve: 'short', logo: 'w', quip: 'Polo fischer: +10 di carisma con i capi reparto.' },
-  polo_antra: { slot: 'top', name: 'Polo fischer antracite', price: 120, col: 0x3c3c3b, collar: RED, sleeve: 'short', logo: 'w', quip: 'Antracite: elegante come un tassello chimico appena estruso.' },
-  camicia_fischer: { slot: 'top', name: 'Camicia fischer', price: 180, col: 0xf3f3f0, collar: 0xffffff, sleeve: 'long', logo: 'r', buttons: true, quip: 'Camicia fischer: pronto per la riunione delle 8:30. Forse.' },
-  gilet_fischer: { slot: 'layer', name: 'Gilet fischer', price: 160, col: RED, yoke: 0x5b5b5e, quip: 'Gilet fischer: visibile anche dal satellite.' },
-  giacca_fischer: { slot: 'layer', name: 'Giacca da lavoro fischer', price: 300, col: RED, yoke: 0x5b5b5e, sleeves: true, quip: 'Giacca da lavoro: ora sei ufficialmente un Fischer-man.' },
-  cap_rosso: { slot: 'cap', name: 'Cappellino fischer rosso', price: 60, col: RED, logo: 'w', quip: 'Cappellino rosso: il sole di Padova non ti fa più paura.' },
-  cap_nero: { slot: 'cap', name: 'Cappellino fischer nero', price: 60, col: 0x232326, logo: 'w', quip: 'Cappellino nero: stile "ho appena montato 400 tasselli".' },
-  cap_bianco: { slot: 'cap', name: 'Cappellino fischer bianco', price: 60, col: 0xf2f2f2, logo: 'r', quip: 'Cappellino bianco: resisterà alla polvere del trapano? No.' },
+  polo_fischer: { slot: 'top', name: 'Polo fiscer rossa', price: 120, col: RED, collar: 0xa80a24, sleeve: 'short', logo: 'w', quip: 'Polo fiscer: +10 di carisma con i capi reparto.' },
+  polo_antra: { slot: 'top', name: 'Polo fiscer antracite', price: 120, col: 0x3c3c3b, collar: RED, sleeve: 'short', logo: 'w', quip: 'Antracite: elegante come un tassello chimico appena estruso.' },
+  camicia_fischer: { slot: 'top', name: 'Camicia fiscer', price: 180, col: 0xf3f3f0, collar: 0xffffff, sleeve: 'long', logo: 'r', buttons: true, quip: 'Camicia fiscer: pronto per la riunione delle 8:30. Forse.' },
+  gilet_fischer: { slot: 'layer', name: 'Gilet fiscer', price: 160, col: RED, yoke: 0x5b5b5e, quip: 'Gilet fiscer: visibile anche dal satellite.' },
+  giacca_fischer: { slot: 'layer', name: 'Giacca da lavoro fiscer', price: 300, col: RED, yoke: 0x5b5b5e, sleeves: true, quip: 'Giacca da lavoro: ora sei ufficialmente un Fiscer-man.' },
+  cap_rosso: { slot: 'cap', name: 'Cappellino fiscer rosso', price: 60, col: RED, logo: 'w', quip: 'Cappellino rosso: il sole di Padova non ti fa più paura.' },
+  cap_nero: { slot: 'cap', name: 'Cappellino fiscer nero', price: 60, col: 0x232326, logo: 'w', quip: 'Cappellino nero: stile "ho appena montato 400 tasselli".' },
+  cap_bianco: { slot: 'cap', name: 'Cappellino fiscer bianco', price: 60, col: 0xf2f2f2, logo: 'r', quip: 'Cappellino bianco: resisterà alla polvere del trapano? No.' },
   sneakers: { slot: 'shoes', name: 'Sneakers bianche', price: 0, def: true, col: 0xf1f1f1, sole: 0xc9c9c9 },
-  scarpe_antinf: { slot: 'shoes', name: 'Scarpe antinfortunistiche fischer', price: 150, col: 0x1d1d20, sole: RED, toe: 0x55585c, quip: 'Scarpe S3: ora puoi calciare i bancali senza piangere.' },
+  scarpe_antinf: { slot: 'shoes', name: 'Scarpe antinfortunistiche fiscer', price: 150, col: 0x1d1d20, sole: RED, toe: 0x55585c, quip: 'Scarpe S3: ora puoi calciare i bancali senza piangere.' },
   jeans: { slot: 'pants', name: 'Jeans', price: 0, def: true, col: 0x3a5478, belt: 0x4a2f1c },
-  pant_lavoro: { slot: 'pants', name: 'Pantaloni da lavoro fischer', price: 140, col: 0x34353a, belt: 0x1a1a1a, patch: RED, refl: true, quip: 'Pantaloni da lavoro: 14 tasche, nessuna per il telefono.' },
+  pant_lavoro: { slot: 'pants', name: 'Pantaloni da lavoro fiscer', price: 140, col: 0x34353a, belt: 0x1a1a1a, patch: RED, refl: true, quip: 'Pantaloni da lavoro: 14 tasche, nessuna per il telefono.' },
   // ---- vestiti strani del mondo del fissaggio: non si comprano, si trovano in giro per la mappa (ODD), poi restano nel guardaroba
   maglia_rete: { slot: 'top', found: true, name: 'Maglia Rete Elettrosaldata', col: 0x5d6268, collar: 0x8d9399, sleeve: 'short', fx: 'rete', quip: 'Maglia a rete elettrosaldata: traspirante e pronta per il getto di calcestruzzo.' },
   polo_fascette: { slot: 'top', found: true, name: 'Polo Fascette Stringicavo', col: 0xf4f4f0, collar: 0x1b1b1b, sleeve: 'short', fx: 'fascette', quip: 'Polo con fascette: ogni volta che respiri senti un “zzzip”.' },
@@ -1019,7 +1019,7 @@ function oddLayer(P, cg, cm, lay, g) {
     for (let i = 1; i < f.length - 1; i++) { const p = f[i]; P(cg('cartA', () => new THREE.CylinderGeometry(.017, .017, .085, 8)), cm(0xb9bcc1), p.x, p.y, p.z + .02, g, false); P(cg('cartT', () => new THREE.ConeGeometry(.017, .03, 8)), cm(RED), p.x, p.y + .057, p.z + .02, g, false);
       P(cg('cartR', () => new THREE.BoxGeometry(.04, .012, .012)), cm(0xd9c08a), p.x, p.y - .02, p.z + .012, g, false); }
   } else if (lay.fx === 'mantello') {
-    const t = oddTex('cart', () => ctex(128, 192, (c, w, h) => { c.fillStyle = '#e9e6de'; c.fillRect(0, 0, w, h); c.fillStyle = '#7d7f84'; for (let y = 14; y < h; y += 30) for (let x = 14; x < w; x += 33) { c.beginPath(); c.arc(x, y, 3.5, 0, 6.3); c.fill(); } c.fillStyle = '#d50c2f'; c.font = 'bold 22px Arial'; c.textAlign = 'center'; c.fillText('fischer', w / 2, h - 12); }));
+    const t = oddTex('cart', () => ctex(128, 192, (c, w, h) => { c.fillStyle = '#e9e6de'; c.fillRect(0, 0, w, h); c.fillStyle = '#7d7f84'; for (let y = 14; y < h; y += 30) for (let x = 14; x < w; x += 33) { c.beginPath(); c.arc(x, y, 3.5, 0, 6.3); c.fill(); } c.fillStyle = '#d50c2f'; c.font = 'bold 22px Arial'; c.textAlign = 'center'; c.fillText('fiscer', w / 2, h - 12); }));
     const cape = P(cg('capeB', () => new THREE.BoxGeometry(.56, .8, .03)), [cm(0xd8d4ca), cm(0xd8d4ca), cm(0xd8d4ca), cm(0xd8d4ca), cm(0xd8d4ca), oddTex('cartM', () => lam({ map: t }))], 0, TY + .2, -(torsoR(.3) * .66 + .08), g); cape.rotation.x = .14; cape.rotation.y = Math.PI;
     for (const sx of [-1, 1]) P(cg('capeS', () => new THREE.BoxGeometry(.045, .02, .3)), cm(RED), sx * .1, TY + .555, -.02, g, false);
     P(cg('capeC', () => { const q = new THREE.TorusGeometry(.085, .014, 6, 20); q.rotateX(Math.PI / 2); return q; }), cm(RED), 0, TY + .56, 0, g, false);
@@ -1060,7 +1060,7 @@ function oddAcc(P, cg, cm, acc, g) {
     P(cg('valB', () => new THREE.BoxGeometry(.4, .3, .13)), cm(RED), 0, TY + .3, -(bz + .075), g);
     P(cg('valH', () => new THREE.BoxGeometry(.14, .03, .03)), cm(0x1b1b1b), 0, TY + .47, -(bz + .075), g, false);
     for (const sx of [-1, 1]) { P(cg('valL', () => new THREE.BoxGeometry(.04, .05, .02)), cm(0xb9bcc1), sx * .12, TY + .42, -(bz + .145), g, false); P(cg('valS', () => new THREE.BoxGeometry(.04, .42, .012)), cm(0x1b1b1b), sx * .1, TY + .3, torsoR(.3) * .66 + .012, g, false); }
-    const lb = P(cg('valT', () => new THREE.PlaneGeometry(.26, .065)), oddTex('valT', () => lam({ map: T.sign('fischer', '#d50c2f', '#ffffff', 'bold 80px Arial') })), 0, TY + .3, -(bz + .142), g, false); lb.rotation.y = Math.PI;
+    const lb = P(cg('valT', () => new THREE.PlaneGeometry(.26, .065)), oddTex('valT', () => lam({ map: T.sign('fiscer', '#d50c2f', '#ffffff', 'bold 80px Arial') })), 0, TY + .3, -(bz + .142), g, false); lb.rotation.y = Math.PI;
   } else if (acc.fx === 'livella') {
     const pts = oddBand(P, cm(acc.col), -1, [.17, .52], [-.17, .04], .075, .035, g, 5); oddBand(P, cm(0x1b1b1b), 1, [.17, .52], [-.12, .1], .03, .01, g, 4);
     for (const i of [1, 3, 4]) { const p = pts[i]; P(cg('livV', () => new THREE.BoxGeometry(.03, .035, .015)), cm(0x6be06b, { emissive: 0x1f6b1f }), p.x, p.y, p.z - .022, g, false); }
@@ -1209,8 +1209,8 @@ function wheel(r, w) { const g = new THREE.Group(); g.rotation.order = 'YXZ'; co
 const VT = {
   sedan: { name: 'Berlina', max: 36, acc: 14, turn: 2.3, r: 1.1, len: 4.4, wid: 1.8 },
   sports: { name: 'Saetta Rosa', max: 50, acc: 22, turn: 2.6, r: 1.1, len: 4.5, wid: 1.9 },
-  van: { name: 'Furgone fischer', max: 29, acc: 10, turn: 2, r: 1.25, len: 5.4, wid: 2.1 },
-  fork: { name: 'Muletto fischer', max: 9, acc: 7, turn: 3.2, r: 1, len: 2.8, wid: 1.3 },
+  van: { name: 'Furgone fiscer', max: 29, acc: 10, turn: 2, r: 1.25, len: 5.4, wid: 2.1 },
+  fork: { name: 'Muletto fiscer', max: 9, acc: 7, turn: 3.2, r: 1, len: 2.8, wid: 1.3 },
   ev: { name: 'Elettrica', max: 46, acc: 26, turn: 2.4, r: 1.1, len: 4.6, wid: 1.9 },
   monster: { name: 'Monster truck', max: 32, acc: 16, turn: 2.1, r: 1.6, len: 5, wid: 3 },
   cart: { name: 'Golf cart Sicurezza', max: 14, acc: 8, turn: 3, r: .9, len: 2.6, wid: 1.3 },
@@ -1345,7 +1345,7 @@ function ducatoBody(color) {
     add(rbox(.1, .42, .24, .03), T2.trim, s * (hw + .3), 1.72, 1.9);
     add(new THREE.BoxGeometry(.03, .08, .06), T2.amber, s * (hw + .03), 1.0, 2.15).castShadow = false; // side repeater
   }
-  // front: black bumper, grille, slanted headlights, fischer badge, plate
+  // front: black bumper, grille, slanted headlights, fiscer badge, plate
   add(rbox(D.W + .02, .4, .32, .06), T2.trim, 0, .6, 2.62);
   add(rbox(1.15, .3, .1, .04), T2.trim, 0, .97, 2.7);
   for (let k = 0; k < 3; k++) add(new THREE.BoxGeometry(1.0, .02, .02), T2.steel, 0, .89 + k * .08, 2.755).castShadow = false;
@@ -1785,7 +1785,7 @@ function oddUpdate(dt) {
       o.got = true; o.g.visible = o.beam.visible = o.ring.visible = false; const it = GARB[o.id];
       if (!WARD.owned.includes(o.id)) WARD.owned.push(o.id); setOutfit({ ...WARD.wear, [it.slot]: o.id });
       sfx('pick'); tone(660, .08, 'triangle', .12); tone(990, .1, 'triangle', .12, .09); const n = oddFound();
-      big('Vestito strano ' + n + '/' + ODD_IDS.length, it.name, 3); say(it.quip + (player.car ? ' (Lo indossi appena scendi.)' : '') + ' Lo ritrovi nel fischer Store.', 4.5);
+      big('Vestito strano ' + n + '/' + ODD_IDS.length, it.name, 3); say(it.quip + (player.car ? ' (Lo indossi appena scendi.)' : '') + ' Lo ritrovi nel fiscer Store.', 4.5);
       if (n === ODD_IDS.length) setTimeout(() => { say('Collezione completa: sei il Re della Moda del Fissaggio! Bonus +$1500.', 6); cash(1500); }, 4600);
     } }
 }
@@ -1797,9 +1797,9 @@ const interact = [];
 // the black plug monument on the lawn (from the aerial view)
 const mascot = new THREE.Group();
 { const [x, z] = PX(290, 900); const m = new THREE.Mesh(plugGeo, std({ color: 0x1d1d20, roughness: .35, metalness: .3 })); m.scale.setScalar(6.5); m.position.y = 2.7; const r = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, .4, 20), lam({ color: 0xdddddd })); r.position.y = .2; mascot.add(m, r); mascot.position.set(x, 0, z); scene.add(mascot); addSeg(x - .8, z, x + .8, z, 6); interact.push({ x, z, r: 3.2, label: 'abbracciare il Monumento al Tassello', act: () => { mascot.userData.b = 1.2; say('«Fissato per la vita!» dice il tassello. +5 morale.', 3); sfx('boing'); } }); }
-// round fischer stone and info totem by the entrance
+// round fiscer stone and info totem by the entrance
 { const [x, z] = PX(334, 896); const d = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, .25, 28), lam({ color: 0xf2f2f2 })); d.rotation.set(Math.PI / 2 - .5, -TH, 0, 'YXZ'); d.position.set(x, .7, z); scene.add(d); const s1 = new THREE.Mesh(new THREE.CircleGeometry(.85, 28), lam({ map: T.logoW })); s1.rotation.set(-.5, -TH, 0, 'YXZ'); s1.position.set(x - SU * .14, .75 + .06, z + CU * .14); scene.add(s1); }
-{ const e = edgeToward(CW.entr, [CU, SU]); const [x, z] = onEdge(e, e.L - 1.3, .3); /* against the west wall of the entrance block: out of the executive aisle */ const t = boxM(1.2, 2.4, .3, lam({ color: RED })); t.position.set(x, 1.2, z); t.rotation.y = e.ang; scene.add(t); const s = new THREE.Mesh(new THREE.PlaneGeometry(1, .26), lam({ map: T.logoRed })); s.position.set(x + e.n[0] * .16, 2.05, z + e.n[1] * .16); s.rotation.y = e.ang; scene.add(s); addBoxCol(x, z, 1.2, .4, e.ang, 2.4); interact.push({ x, z, r: 2.2, label: 'leggere il totem', act: () => say('fischer Italia · Corso Stati Uniti 25, Padova. Il recinto è invalicabile… a meno di una rampa o di un trampolino.', 6) }); }
+{ const e = edgeToward(CW.entr, [CU, SU]); const [x, z] = onEdge(e, e.L - 1.3, .3); /* against the west wall of the entrance block: out of the executive aisle */ const t = boxM(1.2, 2.4, .3, lam({ color: RED })); t.position.set(x, 1.2, z); t.rotation.y = e.ang; scene.add(t); const s = new THREE.Mesh(new THREE.PlaneGeometry(1, .26), lam({ map: T.logoRed })); s.position.set(x + e.n[0] * .16, 2.05, z + e.n[1] * .16); s.rotation.y = e.ang; scene.add(s); addBoxCol(x, z, 1.2, .4, e.ang, 2.4); interact.push({ x, z, r: 2.2, label: 'leggere il totem', act: () => say('fiscer Italia · Corso Stati Uniti 25, Padova. Il recinto è invalicabile… a meno di una rampa o di un trampolino.', 6) }); }
 
 /* ---------- luoghi: bar Olmo e bar Lisbona (visitabili), concessionari Porsche e Tesla ---------- */
 const bars = [];
@@ -1914,7 +1914,7 @@ function trainParcels() { return TUG.carts.reduce((n, c) => n + c.mesh.userData.
 function dropParcel() { for (let k = TUG.carts.length - 1; k >= 0; k--) { const c = TUG.carts[k]; const p = c.mesh.userData.parcels.find(p => p.visible); if (p) { p.visible = false; const w = new V3(); p.getWorldPosition(w); const pr = addProp(carton(.55), w.x, w.z, { kind: 'box', r: .4, h: .55, lie: .3 }); pr.resting = false; pr.mesh.position.y = w.y; pr.vel.set(rnd(-2, 2), 2.5, rnd(-2, 2)); pr.av.set(rnd(-5, 5), rnd(-3, 3), rnd(-5, 5)); sfx('thud'); return; } } }
 cartsFollow(TUG);
 
-/* ---------- Eni: distributore con rifornimento + autolavaggio (accanto all'ingresso fischer) ---------- */
+/* ---------- Eni: distributore con rifornimento + autolavaggio (accanto all'ingresso fiscer) ---------- */
 const ENI_LOT = [[128.1, 104.3], [113.3, 98.4], [67.3, 81.2], [38.4, 69.9], [50.8, 40.2], [128.1, 71.0], [123.9, 81.5]];
 flatPoly(ENI_LOT, .036, lam({ map: T.asphPlain, color: 0xffffff, emissive: 0x303034 }), 5); // asfalto come nelle foto
 const ENI_BLUE = 0x1f4fd1, eniBlue = lam({ color: ENI_BLUE, emissive: 0x081a55 }), eniWhite = lam({ color: 0xf2f3f5 }), eniGrey = lam({ color: 0xb9bdc4 });
@@ -2042,7 +2042,7 @@ function serviceUpdate(dt) {
     if (v.type === 'ev') { if (atCharger && sp < .6 && v.fuel < .995) { v.fuel = Math.min(1, v.fuel + dt * .25); svcTip('chg', 'Ricarica in corso', 'Colonnina Tesla: batteria ' + Math.round(v.fuel * 100) + '% (gratis per il test drive).', '#22d3d9'); } else if (atPump && sp < .6) svcTip('evpump', 'È un’auto elettrica!', 'Niente benzina: ricaricala alle colonnine davanti a Tesla Padova.', '#ffd200'); }
     else if (atPump && sp < .6 && v.fuel < .995) { if (!refuel) refuel = { l: 0 }; const add = Math.min(1 - v.fuel, dt * .3); v.fuel += add; refuel.l += add * 55; svcTip('fuel' + Math.round(refuel.l), 'Pieno in corso…', Math.round(refuel.l) + ' litri · € ' + (refuel.l * 1.85).toFixed(2), '#ffd200'); }
     if (refuel && (!atPump || sp > .6 || v.fuel >= .995)) { const cost = Math.round(refuel.l * 1.85 * 100) / 100; cash(-cost); say('Pieno fatto all’Eni: ' + Math.round(refuel.l) + ' litri, € ' + cost.toFixed(2) + '.', 3.5); tone(880, .1, 'square', .12); tone(1320, .12, 'square', .1, .1); refuel = null; }
-    if (v.fuel <= 0 && fuelMsg <= 0) { fuelMsg = 6; say(v.type === 'ev' ? 'Batteria a zero! Spingila alle colonnine Tesla… o cambia auto.' : 'Serbatoio vuoto! Il distributore Eni è accanto all’ingresso fischer.', 4); }
+    if (v.fuel <= 0 && fuelMsg <= 0) { fuelMsg = 6; say(v.type === 'ev' ? 'Batteria a zero! Spingila alle colonnine Tesla… o cambia auto.' : 'Serbatoio vuoto! Il distributore Eni è accanto all’ingresso fiscer.', 4); }
     fuelMsg -= dt;
   } else if (refuel) refuel = null;
   // car wash
@@ -2125,13 +2125,13 @@ function fieraStart(m) {
   m.destP = FIERA.bayP; m.dest = marker(...FIERA.bayP, 0xffd23f);
   if (player.car !== VAN && Math.hypot(VAN.pos.x - FIERA.bayP[0], VAN.pos.z - FIERA.bayP[1]) > 4) resetVehicle(VAN);
   big(fair.name, 'servono: ' + fair.hint, 4.5);
-  help('Prendi il <kbd>Furgone fischer</kbd> e parcheggialo nella baia gialla <b>FIERE</b> accanto ai camion, poi scendi e carica i prodotti adatti alla <b>' + fair.name + '</b>. Quelli sbagliati non fanno punti.');
+  help('Prendi il <kbd>Furgone fiscer</kbd> e parcheggialo nella baia gialla <b>FIERE</b> accanto ai camion, poi scendi e carica i prodotti adatti alla <b>' + fair.name + '</b>. Quelli sbagliati non fanno punti.');
 }
 function fieraUpdate(dt) {
   const m = mission; if (FIERA.carry && (player.car || player.ride)) fieraDrop();
   let bd = 1.4; FIERA.near = null; for (const b of FIERA.boxes) if (!b.gone && b !== FIERA.carry) { const d = Math.hypot(b.mesh.position.x - player.pos.x, b.mesh.position.z - player.pos.z); if (d < bd) { bd = d; FIERA.near = b; } } $('count').style.display = 'block';
   if (m.phase === 'van') {
-    $('count').textContent = player.car === VAN ? 'Parcheggia nella baia FIERE' : 'Prendi il Furgone fischer';
+    $('count').textContent = player.car === VAN ? 'Parcheggia nella baia FIERE' : 'Prendi il Furgone fiscer';
     if (player.car === VAN && Math.hypot(VAN.pos.x - FIERA.bayP[0], VAN.pos.z - FIERA.bayP[1]) < 3.2 && Math.hypot(VAN.vel.x, VAN.vel.z) < 1.2) {
       VAN.vel.set(0, 0, 0); VAN.pos.set(FIERA.bayP[0], 0, FIERA.bayP[1]); VAN.a = FIERA.bayA; VAN.mesh.position.copy(VAN.pos); VAN.mesh.rotation.set(0, VAN.a, 0);
       m.phase = 'load'; m.t = 60; scene.remove(m.dest); m.dest = null; m.destP = null; fieraSpawn(m.fair); sfx('mission');
@@ -2149,9 +2149,9 @@ function fieraPose(U) { if (!FIERA.carry && !GOM.carry) return; U.armL.rotation.
 const M_DEF = [
   { id: 'train', title: 'Trenino', pos: [TUG.pos.x + Math.sin(TUG.a) * 3.6, TUG.pos.z + Math.cos(TUG.a) * 3.6], desc: 'Porta i pacchi dalla produzione al magazzino est seguendo le linee gialle, passando a nord del palazzo rosso. Fuori dalle linee perdi pacchi!' },
   { id: 'buca', title: 'Buca e Fissa', pos: PX(684, 752), color: 0x22d3d9, desc: '' },
-  { id: 'delivery', title: 'Consegna Express', pos: [VAN.pos.x + Math.sin(VAN.a) * 4.4, VAN.pos.z + Math.cos(VAN.a) * 4.4], desc: 'Il cantiere ha finito i tasselli! Sali sul furgone fischer e consegna prima che il cemento si asciughi.' },
+  { id: 'delivery', title: 'Consegna Express', pos: [VAN.pos.x + Math.sin(VAN.a) * 4.4, VAN.pos.z + Math.cos(VAN.a) * 4.4], desc: 'Il cantiere ha finito i tasselli! Sali sul furgone fiscer e consegna prima che il cemento si asciughi.' },
   { id: 'fork', title: 'Muletto Mania', pos: [FORK.pos.x + Math.sin(FORK.a) * 3.8, FORK.pos.z + Math.cos(FORK.a) * 3.8], desc: 'Porta 3 pallet di tasselli nel piazzale nord, davanti al magazzino logistico. Q alza le forche, E le abbassa.' },
-  { id: 'fiera', title: 'Allestimento Fiera', pos: onEdge(FIERA.e, FIERA.e.L * .62, 8), desc: 'Si parte per una fiera! Porta il furgone fischer nella baia accanto ai camion e caricalo con i prodotti giusti per il tipo di fiera. Quelli fuori tema non fanno punti.' },
+  { id: 'fiera', title: 'Allestimento Fiera', pos: onEdge(FIERA.e, FIERA.e.L * .62, 8), desc: 'Si parte per una fiera! Porta il furgone fiscer nella baia accanto ai camion e caricalo con i prodotti giusti per il tipo di fiera. Quelli fuori tema non fanno punti.' },
   { id: 'paint', title: 'Dipingi di rosso il Rosso', pos: onEdge(edgeToward(CW.red, [-SU, CU]), edgeToward(CW.red, [-SU, CU]).L * .3, 7), desc: 'Il palazzo rosso è sbiadito dal sole! Zaino in spalla e pistolone a spruzzo: ridipingi tutte le pareti. Occhio ai colleghi: se li sporchi paghi tu la lavanderia.' },
   { id: 'cones', title: 'Slalom del Venerdì', pos: [PARK[0] + 8, PARK[1]], desc: 'Prove di frenata: abbatti 15 coni in 45 secondi con un mezzo qualsiasi.' }
 ];
@@ -2201,7 +2201,7 @@ function sfx(k) {
   else if (k === 'fail') { [392, 370, 349, 330].forEach((f, i) => tone(f, .3, 'sawtooth', .12, i * .18)); }
 }
 const STATIONS = [
-  { name: 'Fischer FM 98.4', dj: 'synthwave da magazzino', bpm: 108, prog: [57, 53, 48, 55], wave: 'sawtooth', arp: 'square' },
+  { name: 'Fiscer FM 98.4', dj: 'synthwave da magazzino', bpm: 108, prog: [57, 53, 48, 55], wave: 'sawtooth', arp: 'square' },
   { name: 'Radio Tassello', dj: 'italo disco senza pause', bpm: 122, prog: [50, 50, 46, 48], wave: 'square', arp: 'sawtooth' },
   { name: 'Wave 103 Padova', dj: 'new wave per carrellisti', bpm: 96, prog: [52, 48, 55, 50], wave: 'triangle', arp: 'square' },
   { name: 'Radio spenta', dj: 'solo il rumore del muletto', bpm: 0 }
@@ -2832,7 +2832,7 @@ function coffee() { if (player.boost > 0) { say('Un altro caffè? Il cuore batte
 /* ---------- missions logic ---------- */
 function startMission(d) {
   mission = { def: d, t: 0, n: 0 }; d.mk.visible = false; sfx('mission'); big(d.title); say(d.desc, 6); $('timer').style.display = 'block';
-  if (d.id === 'delivery') { mission.t = 80; if (player.car !== VAN) resetVehicle(VAN); mission.dest = marker(...freeSpot(...SITE), 0xffd23f); mission.destP = freeSpot(...SITE); help('Segui la <kbd>freccia gialla</kbd> (e la linea rosa sul radar): prima il <kbd>Furgone fischer</kbd>, poi il cantiere. Raggiungi il cantiere giallo.', 6); }
+  if (d.id === 'delivery') { mission.t = 80; if (player.car !== VAN) resetVehicle(VAN); mission.dest = marker(...freeSpot(...SITE), 0xffd23f); mission.destP = freeSpot(...SITE); help('Segui la <kbd>freccia gialla</kbd> (e la linea rosa sul radar): prima il <kbd>Furgone fiscer</kbd>, poi il cantiere. Raggiungi il cantiere giallo.', 6); }
   if (d.id === 'fork') { mission.t = 150; if (player.car !== FORK) resetVehicle(FORK); mission.destP = [128, -118]; mission.dest = marker(...mission.destP, 0xffd23f); mission.dest.scale.set(2.2, .6, 2.2); for (const p of props) if (p.kind === 'pallet') { p.delivered = false; } }
   if (d.id === 'train') { mission.t = 150; mission.off = 0; if (player.car !== TUG || Math.hypot(TUG.pos.x - TUG.home[0], TUG.pos.z - TUG.home[1]) > 6) resetTrain(); else TUG.carts.forEach(c => c.mesh.userData.parcels.forEach(p => p.visible = true)); toggleDrill(false); player.car = TUG; player.mesh.visible = false; mission.destP = [100, -16.5]; mission.dest = marker(...mission.destP, 0xffd23f); $('veh').textContent = TUG.name; $('veh').classList.add('on'); vehT = 3; help('Sei alla guida del <b>trenino</b>: resta tra le <kbd>linee gialle</kbd>, passa a nord del palazzo rosso e fermati sotto la pensilina del magazzino est.', 8); }
   if (d.id === 'fiera') fieraStart(mission);
@@ -3013,7 +3013,7 @@ labCamFit();
 function labObj(kind) {
   const g = new THREE.Group(); const B = (w, h, d, c, x = 0, y = 0, z = 0, m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m || lam({ color: c })); me.position.set(x, y, z); g.add(me); return me; };
   if (kind === 'mensola') { B(1.3, .045, .26, 0xb07a48, 0, 0, .13); for (const x of [-.45, .45]) { B(.035, .16, .025, 0x333333, x, -.07, .013); B(.035, .025, .2, 0x333333, x, -.03, .1); } const BC = [0xff4fa3, 0x22d3d9, 0xffd23f, 0x3c3c3b, 0xd50c2f]; for (let k = 0; k < 7; k++) B(.045 + (k % 3) * .01, .2 + (k % 2) * .04, .17, BC[k % 5], -.5 + k * .065, .13 + (k % 2) * .02, .12); const pot = new THREE.Mesh(new THREE.CylinderGeometry(.07, .055, .12, 12), lam({ color: 0xffffff })); pot.position.set(.42, .085, .13); g.add(pot); const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(.11, 1), lam({ color: 0x4f9a3a })); pl.position.set(.42, .22, .13); g.add(pl); }
-  if (kind === 'tv') { B(1.25, .73, .05, 0x111111, 0, 0, .03); const sc = ctex(512, 300, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a1a5e'); gr.addColorStop(.6, '#ff4fa3'); gr.addColorStop(1, '#ffb15e'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(w / 2, h * .72, 70, Math.PI, 0); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 44px Arial'; c.textAlign = 'center'; c.fillText('Fischer FM', w / 2, 70); }); const s = new THREE.Mesh(new THREE.PlaneGeometry(1.18, .66), lam({ map: sc, emissive: 0x442233 })); s.position.z = .056; g.add(s); }
+  if (kind === 'tv') { B(1.25, .73, .05, 0x111111, 0, 0, .03); const sc = ctex(512, 300, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a1a5e'); gr.addColorStop(.6, '#ff4fa3'); gr.addColorStop(1, '#ffb15e'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(w / 2, h * .72, 70, Math.PI, 0); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 44px Arial'; c.textAlign = 'center'; c.fillText('Fiscer FM', w / 2, 70); }); const s = new THREE.Mesh(new THREE.PlaneGeometry(1.18, .66), lam({ map: sc, emissive: 0x442233 })); s.position.z = .056; g.add(s); }
   if (kind === 'pensile') { B(1.5, .7, .34, 0xf4f1ea, 0, 0, .17); B(.01, .66, .005, 0xc8c8c8, 0, 0, .343); for (const x of [-.2, .2]) B(.12, .02, .03, 0x999999, x, -.26, .355); B(1.5, .03, .34, 0xd50c2f, 0, -.365, .17); }
   if (kind === 'specchio') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .02, 48), std({ color: 0xd8eef7, metalness: .9, roughness: .06 })); m.rotation.x = Math.PI / 2; m.position.z = .03; g.add(m); const f = new THREE.Mesh(new THREE.TorusGeometry(.35, .025, 8, 48), lam({ color: 0xff4fa3 })); f.position.z = .035; g.add(f); }
   if (kind === 'libreria') { for (const y of [-.5, 0, .5]) B(2, .035, .3, 0xffffff, 0, y, .15); for (const x of [-1, 1]) B(.035, 1.04, .3, 0xffffff, x, 0, .15); const BC = [0xff4fa3, 0x22d3d9, 0xffd23f, 0x3c3c3b, 0xd50c2f, 0x7a5cff]; for (let r = 0; r < 2; r++) for (let k = 0; k < 18; k++) B(.05, .3 + (k % 3) * .05, .2, BC[(k + r) % 6], -.9 + k * .1, -.32 + r * .5 + (k % 3) * .025, .14); }
@@ -3023,7 +3023,7 @@ function labObj(kind) {
 function labUI() {
   const L = LV[LAB.lvl];
   const shown = [...new Set(L.holes.map(h => matAt(L, h[0])))].map(m => LAB.reveal.has(m) ? WNAME[m] : '???').join(' | ');
-  $('lLvl').textContent = 'fischer Academy · Livello ' + (LAB.lvl + 1) + '/' + LV.length; $('lName').textContent = L.name; $('lWall').textContent = 'Parete: ' + shown;
+  $('lLvl').textContent = 'fiscer Academy · Livello ' + (LAB.lvl + 1) + '/' + LV.length; $('lName').textContent = L.name; $('lWall').textContent = 'Parete: ' + shown;
   $('lTime').textContent = Math.max(0, Math.ceil(LAB.t)) + 's'; $('lTime').style.color = LAB.t < 10 ? '#ff4f6a' : '#fff'; $('lScore').textContent = LAB.score + ' pt';
   const tools = [['hand', '1', 'Mano', 'bussa sul muro'], ['drill', '2', LAB.hasDrill ? 'Trapano' : 'Prendi il trapano', 'fora sulle croci']];
   let html = tools.map(([k, n, a, b]) => `<button data-tool="${k}" class="${LAB.tool === k ? 'on' : ''}"><kbd>${n}</kbd><b>${a}</b><small>${b}</small></button>`).join('');
@@ -3039,7 +3039,7 @@ function openLab() {
   LAB.active = true; document.body.classList.add('inlab'); try { document.exitPointerLock(); } catch (e) { }
   LAB.lvl = 0; LAB.score = 0; LAB.done = 0; LAB.inv = { sx: 9, duo: 4, hm: 7 }; LAB.hasDrill = false; LAB.tool = 'hand'; LAB.phase = 'intro'; LAB.table.visible = true; LAB.drill.visible = false; labCamFit();
   labLevel(0, true);
-  labShowCard(`<h2>Buca e Fissa</h2><p class="lead">Appendi mobili, TV e pensili sulle pareti della fischer Academy. Sbagli il tassello? L’oggetto cade ed è game over.</p>
+  labShowCard(`<h2>Buca e Fissa</h2><p class="lead">Appendi mobili, TV e pensili sulle pareti della fiscer Academy. Sbagli il tassello? L’oggetto cade ed è game over.</p>
   <ol><li>Prendi il <b>trapano</b> dal carrello rosso (o premi 2).</li><li>Fora sulle <b>croci rosse</b>: tieni premuto col mouse, oppure tocca la croce col dito. La polvere ti dice che parete è.</li><li>Scegli il <b>tassello</b> giusto e infilalo in ogni foro.</li><li>Premi <b>Fissa!</b></li></ol>
   <div class="legend">${Object.values(PLUGS).map(p => `<span><b>${p.name}</b> ${p.hint}</span>`).join('')}</div>
   <p class="small">Le scorte di tasselli valgono per tutta la partita: il DuoPower va bene ovunque, ma ne hai solo 4. Usa il tassello specifico per fare più punti.</p>
@@ -3171,7 +3171,7 @@ const aimRay = new THREE.Raycaster(); aimRay.far = 40;
 const paintPack = (() => { const g = new THREE.Group(), red = lam({ color: 0xd50c2f }), dk = lam({ color: 0x2b2b30 }), gy = lam({ color: 0xbfc3c8 });
   const frame = boxM(.42, .5, .1, dk); frame.position.set(0, 1.28, -.2); g.add(frame);
   for (const x of [-.1, .1]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.095, .095, .56, 14), red); t.position.set(x, 1.3, -.31); g.add(t); const c = new THREE.Mesh(new THREE.SphereGeometry(.095, 12, 8), gy); c.position.set(x, 1.59, -.31); c.scale.y = .5; g.add(c); }
-  const lab = new THREE.Mesh(new THREE.PlaneGeometry(.36, .14), lam({ map: T.sign('fischer', '#d50c2f', '#fff', 'bold 60px Arial') })); lab.position.set(0, 1.2, -.415); lab.rotation.y = Math.PI; g.add(lab);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(.36, .14), lam({ map: T.sign('fiscer', '#d50c2f', '#fff', 'bold 60px Arial') })); lab.position.set(0, 1.2, -.415); lab.rotation.y = Math.PI; g.add(lab);
   const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(.12, 1.06, -.32), new V3(.3, .95, -.25), new V3(.34, 1.0, .05), new V3(.3, 1.2, .2)]), 16, .025, 6), dk); g.add(hose);
   g.visible = false; return g; })();
 player.mesh.add(paintPack);
@@ -3198,7 +3198,7 @@ function paintStart() {
 function paintEnd(ok) {
   for (const n of NPCS) if (n.splat) { n.mesh.remove(n.splat); n.splat = null; }
   PAINT.on = false; PAINT.spray = false; paintPack.visible = paintGun.visible = false; $('cross').style.display = 'none'; $('cross').style.left = $('cross').style.top = ''; camPitch = Math.max(camPitch, -.1);
-  if (ok) { paintClear(true); say('Il Rosso è tornato rosso fischer!' + (PAINT.fines ? ' Lavanderia pagata ai colleghi: $' + PAINT.fines + '.' : ' E nessun collega macchiato, complimenti!'), 5); }
+  if (ok) { paintClear(true); say('Il Rosso è tornato rosso fiscer!' + (PAINT.fines ? ' Lavanderia pagata ai colleghi: $' + PAINT.fines + '.' : ' E nessun collega macchiato, complimenti!'), 5); }
   else paintClear(false);
 }
 // abbandono della missione "Dipingi di rosso il Rosso": Q (o "Abbandona" su mobile) due volte entro 3 secondi
@@ -3240,7 +3240,7 @@ function paintUpdate(dt) {
   const now = performance.now();
   for (const n of NPCS) { if (!n.mesh.visible || n.mode === 'gone') continue; const c = _pB.set(n.pos.x, (n.pos.y || 0) + 1.1, n.pos.z); const t = clamp(_pD.dot(c.clone().sub(_pA)), 0, dist + .5); const q = _pA.clone().addScaledVector(_pD, t); if (q.distanceTo(c) > .9 + t * .03) continue;
     if (now - (PAINT.hitCd.get(n) || 0) < 3500) continue; PAINT.hitCd.set(n, now); PAINT.fines += 40; cash(-40); n.hop = .5; sfx('fail');
-    npcBubble(n, ['Ehi! La lavanderia la paghi tu!', 'La mia camicia nuova!', 'Rosso fischer… anche su di me?!', 'Mira il palazzo, non me!'][Math.floor(Math.random() * 4)]); say('Hai spruzzato ' + (n.name || 'un collega') + ': -$40 di lavanderia.', 2.5);
+    npcBubble(n, ['Ehi! La lavanderia la paghi tu!', 'La mia camicia nuova!', 'Rosso fiscer… anche su di me?!', 'Mira il palazzo, non me!'][Math.floor(Math.random() * 4)]); say('Hai spruzzato ' + (n.name || 'un collega') + ': -$40 di lavanderia.', 2.5);
     if (!n.splat) { n.splat = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), lam({ color: 0xd50c2f })); n.splat.scale.set(1.2, .5, .25); n.splat.position.set(0, 1.25, .2); n.mesh.add(n.splat); } }
 }
 
@@ -3250,10 +3250,10 @@ const WALL_LBL = { pieno: 'muro pieno', forato: 'mattone forato', carton: 'paret
 const WOBJ = [
   { name: 'Quadro', make() { const g = new THREE.Group(); const f = new THREE.Mesh(new THREE.BoxGeometry(1.1, .8, .06), lam({ color: 0xffd23f })); f.position.z = .03; const t = ctex(256, 180, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a1a5e'); gr.addColorStop(.6, '#ff4fa3'); gr.addColorStop(1, '#ffb15e'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(w / 2, h * .75, 46, Math.PI, 0); c.fill(); c.fillStyle = '#1b1033'; c.fillRect(40, 60, 8, 80); c.fillRect(200, 70, 8, 70); }); const p = new THREE.Mesh(new THREE.PlaneGeometry(.98, .68), lam({ map: t })); p.position.z = .062; g.add(f, p); return g; } },
   { name: 'Orologio', make() { const g = new THREE.Group(); const d = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .06, 32), lam({ color: 0xffffff })); d.rotation.x = Math.PI / 2; d.position.z = .03; const r = new THREE.Mesh(new THREE.TorusGeometry(.42, .04, 8, 32), lam({ color: RED })); r.position.z = .05; const h1 = new THREE.Mesh(new THREE.BoxGeometry(.04, .26, .01), lam({ color: 0x111111 })); h1.position.set(0, .12, .07); const h2 = new THREE.Mesh(new THREE.BoxGeometry(.03, .34, .01), lam({ color: 0x111111 })); h2.position.set(.1, .05, .075); h2.rotation.z = -1.1; g.add(d, r, h1, h2); g.userData.spin = h2; return g; } },
-  { name: 'Insegna fischer', make() { const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.BoxGeometry(2, .5, .05), [lam({ color: 0xdddddd }), lam({ color: 0xdddddd }), lam({ color: 0xdddddd }), lam({ color: 0xdddddd }), lam({ map: T.logoW, emissive: 0x221111 }), lam({ color: 0xdddddd })]); p.position.z = .025; g.add(p); return g; } },
+  { name: 'Insegna fiscer', make() { const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.BoxGeometry(2, .5, .05), [lam({ color: 0xdddddd }), lam({ color: 0xdddddd }), lam({ color: 0xdddddd }), lam({ color: 0xdddddd }), lam({ map: T.logoW, emissive: 0x221111 }), lam({ color: 0xdddddd })]); p.position.z = .025; g.add(p); return g; } },
   { name: 'Mensola con pianta', make() { const g = new THREE.Group(); const s = new THREE.Mesh(new THREE.BoxGeometry(1, .05, .3), lam({ color: 0xb07a48 })); s.position.set(0, 0, .15); const pot = new THREE.Mesh(new THREE.CylinderGeometry(.1, .08, .18, 12), lam({ color: 0xff8fc8 })); pot.position.set(.2, .12, .15); const pl = new THREE.Mesh(new THREE.IcosahedronGeometry(.17, 1), lam({ color: 0x4f9a3a })); pl.position.set(.2, .32, .15); const bk = new THREE.Mesh(new THREE.BoxGeometry(.3, .22, .18), lam({ color: 0x22d3d9 })); bk.position.set(-.25, .135, .14); g.add(s, pot, pl, bk); return g; } },
   { name: 'Specchio', make() { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .03, 40), std({ color: 0xd8eef7, metalness: .9, roughness: .06 })); m.rotation.x = Math.PI / 2; m.position.z = .03; const f = new THREE.Mesh(new THREE.TorusGeometry(.46, .035, 8, 40), lam({ color: 0x22d3d9 })); f.position.z = .04; g.add(m, f); return g; } },
-  { name: 'Poster Fischer FM', make() { const g = new THREE.Group(); const t = ctex(256, 360, (c, w, h) => { c.fillStyle = '#1b1446'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff4fa3'; c.font = 'italic bold 46px Georgia'; c.textAlign = 'center'; c.fillText('Fischer FM', w / 2, 70); c.fillStyle = '#22d3d9'; c.font = 'bold 30px Arial'; c.fillText('98.4', w / 2, 115); for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffd23f' : '#ff4fa3'; c.fillRect(30, 160 + i * 22, w - 60, 10); } }); const p = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.12), lam({ map: t })); p.position.z = .02; g.add(p); return g; } }
+  { name: 'Poster Fiscer FM', make() { const g = new THREE.Group(); const t = ctex(256, 360, (c, w, h) => { c.fillStyle = '#1b1446'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff4fa3'; c.font = 'italic bold 46px Georgia'; c.textAlign = 'center'; c.fillText('Fiscer FM', w / 2, 70); c.fillStyle = '#22d3d9'; c.font = 'bold 30px Arial'; c.fillText('98.4', w / 2, 115); for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffd23f' : '#ff4fa3'; c.fillRect(30, 160 + i * 22, w - 60, 10); } }); const p = new THREE.Mesh(new THREE.PlaneGeometry(.8, 1.12), lam({ map: t })); p.position.z = .02; g.add(p); return g; } }
 ];
 const DN2 = 400; const dGeo = new THREE.BufferGeometry(); const dPos = new Float32Array(DN2 * 3), dVel = new Float32Array(DN2 * 3), dLife = new Float32Array(DN2); dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
 const dustPts = new THREE.Points(dGeo, new THREE.PointsMaterial({ color: 0xe6d6bc, size: .09, transparent: true, opacity: .9, depthWrite: false })); dustPts.frustumCulled = false; scene.add(dustPts); let dIdx = 0;
@@ -3325,13 +3325,13 @@ function drillUpdate(dt) {
   else { player.mesh.userData.armR.rotation.z = 0; tipMark.visible = false; }
 }
 // competitor vans in traffic
-const BRANDS = [{ name: 'Hilti', bg: '#c8102e', fg: '#ffffff', body: 0xc8102e }, { name: 'Friulsider', bg: '#1f4f9c', fg: '#ffffff', body: 0x1f4f9c }, { name: 'ETW', bg: '#f4f4f4', fg: '#e8721c', body: 0xe8721c }];
+const BRANDS = [{ name: 'Ilti', bg: '#c8102e', fg: '#ffffff', body: 0xc8102e }, { name: 'Firulsider', bg: '#1f4f9c', fg: '#ffffff', body: 0x1f4f9c }, { name: 'ITW', bg: '#f28c00', fg: '#ffffff', body: 0xf28c00 }];
 for (const b of BRANDS) b.tex = ctex(512, 256, (g, w, h) => { g.fillStyle = b.bg; g.fillRect(0, 0, w, h); g.fillStyle = b.fg; g.globalAlpha = .25; g.fillRect(0, h * .72, w, 18); g.globalAlpha = 1; g.font = 'bold 92px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b.name, w / 2, h * .42); });
 function brandVan(b) { const mesh = carBody('van', 0xffffff); const sm = lam({ map: b.tex }); for (const p of mesh.userData.sides) p.material = sm; mesh.userData.body.color.setHex(b.bg === '#f4f4f4' ? 0xf4f4f4 : b.body); mesh.userData.base.copy(mesh.userData.body.color); mesh.rotation.order = 'YXZ'; scene.add(mesh); return mesh; }
 function addRival(b, far) { const t = { mesh: brandVan(b), pos: new V3(), a: 0, r: 1.25, brand: b, flat: false }; spawnTraffic(t, far); traffic.push(t); return t; }
 for (let k = 0; k < 6; k++) addRival(BRANDS[k % 3], false);
 // tutte le auto del traffico si possono "catturare": ti metti davanti, l'auto si ferma e chi guida te la presta (con il sorriso)
-const WALKERS = [], LEND_LINES = ['«Tienila pure, oggi lavoro da casa!»', '«Me la riporti col pieno, eh?»', '«Per un collega fischer questo e altro!»', '«Occhio che i freni sono timidi.»', '«Vai pure, io prendo il monopattino.»', '«Basta che non mi cambi le stazioni radio!»'];
+const WALKERS = [], LEND_LINES = ['«Tienila pure, oggi lavoro da casa!»', '«Me la riporti col pieno, eh?»', '«Per un collega fiscer questo e altro!»', '«Occhio che i freni sono timidi.»', '«Vai pure, io prendo il monopattino.»', '«Basta che non mi cambi le stazioni radio!»'];
 let cabSeq = 100;
 function borrowCar(t) {
   traffic.splice(traffic.indexOf(t), 1); t.mesh.rotation.z = 0; const type = t.kind || 'sedan', cab = !!t.cabrio;
@@ -3352,13 +3352,13 @@ function borrowCar(t) {
   }, 15000);
 }
 // in cambio dell'auto: doccia di scatoline rosse DuoPower su chi te l'ha prestata, che esulta e ringrazia
-const DUO_THANKS = ['«Grazie! DuoPower a volontà!»', '«Evviva! Tasselli per tutta la vita!»', '«Che pioggia meravigliosa! Grazie!»', '«Finalmente appendo tutti i quadri!»', '«Grazie fischer! Meglio della lotteria!»', '«Scatoline rosse! Che regalo!»'];
+const DUO_THANKS = ['«Grazie! DuoPower a volontà!»', '«Evviva! Tasselli per tutta la vita!»', '«Che pioggia meravigliosa! Grazie!»', '«Finalmente appendo tutti i quadri!»', '«Grazie fiscer! Meglio della lotteria!»', '«Scatoline rosse! Che regalo!»'];
 const DUO_BOX = { geo: new THREE.BoxGeometry(.24, .15, .11), mat: null, showers: [] };
 function duoMat() {
   if (DUO_BOX.mat) return DUO_BOX.mat;
   const side = ctex(256, 160, (g, w, h) => { g.fillStyle = '#d50c2f'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(0, h * .62, w, h * .2);
     g.fillStyle = '#9aa0a6'; g.fillRect(w * .12, h * .3, w * .5, h * .14); g.fillStyle = '#d50c2f'; g.fillRect(w * .62, h * .3, w * .14, h * .14);
-    g.fillStyle = '#fff'; g.font = 'bold 34px Arial'; g.fillText('fischer', 12, 40); g.fillStyle = '#d50c2f'; g.font = 'bold 26px Arial'; g.fillText('DuoPower', 14, h * .78); });
+    g.fillStyle = '#fff'; g.font = 'bold 34px Arial'; g.fillText('fiscer', 12, 40); g.fillStyle = '#d50c2f'; g.font = 'bold 26px Arial'; g.fillText('DuoPower', 14, h * .78); });
   const red = lam({ color: 0xd50c2f }), f = lam({ map: side });
   return DUO_BOX.mat = [red, red, red, red, f, f];
 }
@@ -3401,7 +3401,7 @@ function stealRival(t) {
   const v = Object.assign({ type: 'van', ...VT.van, mesh: t.mesh, pos: t.pos.clone(), a: t.a, fuel: .8, dirt: .5, vel: new V3(), vy: 0, steer: 0, fork: 0, air: 0, pitch: 0, spin: 0, home: [t.pos.x, t.pos.z, t.a], sunk: 0, cargo: null }, { name: 'Furgone ' + t.brand.name, brand: t.brand, flat: t.flat });
   if (v.flat) v.max *= .55; t.mesh.rotation.z = 0; vehicles.push(v);
   player.car = v; player.mesh.visible = false; toggleDrill(false); sfx('door'); state.caught = (state.caught || 0) + 1; cash(250); chaos(7);
-  big('Furgone ' + t.brand.name + ' catturato!', '+ $250', 3.5); say('Ora portalo all’officina fischer (cerchio verde) per il rebranding: +$500.', 5);
+  big('Furgone ' + t.brand.name + ' catturato!', '+ $250', 3.5); say('Ora portalo all’officina fiscer (cerchio verde) per il rebranding: +$500.', 5);
   $('veh').textContent = v.name + (v.flat ? ' (gomma a terra)' : ''); $('veh').classList.add('on'); vehT = 3;
   setTimeout(() => addRival(t.brand, true), 15000);
 }
@@ -3410,7 +3410,7 @@ function rebrandUpdate(dt) {
   rebrandMk.rotation.y += dt; const v = player.car;
   if (v && v.brand && Math.hypot(v.pos.x - REBRAND[0], v.pos.z - REBRAND[1]) < 5 && Math.hypot(v.vel.x, v.vel.z) < 4) {
     const old = v.mesh; const nm = carBody('van', 0xffffff); nm.rotation.order = 'YXZ'; nm.position.copy(old.position); nm.rotation.copy(old.rotation); scene.remove(old); scene.add(nm); v.mesh = nm;
-    const was = v.brand.name; v.brand = null; v.flat = false; v.max = VT.van.max; v.name = 'Furgone fischer (ex ' + was + ')';
+    const was = v.brand.name; v.brand = null; v.flat = false; v.max = VT.van.max; v.name = 'Furgone fiscer (ex ' + was + ')';
     cash(500); state.rebrand = (state.rebrand || 0) + 1; sfx('mission'); for (let k = 0; k < 40; k++) emit(v.pos.x, 2, v.pos.z, rnd(-3, 3), rnd(2, 6), rnd(-3, 3));
     big('Rebranding completato!', 'ex ' + was + ' · + $500', 3.5);
   }
@@ -3418,14 +3418,14 @@ function rebrandUpdate(dt) {
 
 /* ---------- etichette sui cerchi + avvisi (cerchi vicini, furgoni della concorrenza in vista) ---------- */
 const CIRCLE_INFO = {
-  buca: ['Cerchio azzurro · Buca e Fissa', 'Minigioco della fischer Academy: fora il muro, scegli il tassello giusto e appendi mobili e TV. Entra a piedi nel cerchio per iniziare.', '#22d3d9'],
-  delivery: ['Missione · Consegna Express', 'Porta il furgone fischer al cantiere prima che scada il tempo. Entra nel cerchio per iniziare (a piedi o già a bordo del mezzo).', '#ff4fa3'],
+  buca: ['Cerchio azzurro · Buca e Fissa', 'Minigioco della fiscer Academy: fora il muro, scegli il tassello giusto e appendi mobili e TV. Entra a piedi nel cerchio per iniziare.', '#22d3d9'],
+  delivery: ['Missione · Consegna Express', 'Porta il furgone fiscer al cantiere prima che scada il tempo. Entra nel cerchio per iniziare (a piedi o già a bordo del mezzo).', '#ff4fa3'],
   fork: ['Missione · Muletto Mania', 'Carica 3 pallet col muletto (F alza e abbassa le forche) e portali nel piazzale nord. Entra nel cerchio per iniziare (a piedi o già a bordo del mezzo).', '#ff4fa3'],
   train: ['Missione · Trenino', 'Guida il trenino portapacchi dalla produzione al magazzino est seguendo le due linee gialle. Entra nel cerchio per iniziare (a piedi o già a bordo del mezzo).', '#ff4fa3'],
-  fiera: ['Missione · Allestimento Fiera', 'Parcheggia il furgone fischer nella baia FIERE accanto ai camion e caricalo coi prodotti giusti per la fiera estratta: elettricista, carpentiere, edilizia, hobbysta o idraulico. Entra nel cerchio per iniziare (a piedi o col furgone).', '#ff4fa3'],
+  fiera: ['Missione · Allestimento Fiera', 'Parcheggia il furgone fiscer nella baia FIERE accanto ai camion e caricalo coi prodotti giusti per la fiera estratta: elettricista, carpentiere, edilizia, hobbysta o idraulico. Entra nel cerchio per iniziare (a piedi o col furgone).', '#ff4fa3'],
   paint: ['Missione · Dipingi di rosso il Rosso', 'Il palazzo rosso è sbiadito: prendi lo zaino col pistolone a spruzzo e ridipingi tutte le pareti (almeno il 90%). Se spruzzi i colleghi paghi la lavanderia! Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
   cones: ['Missione · Slalom del Venerdì', 'Abbatti 15 coni in 45 secondi con un mezzo qualsiasi. Entra nel cerchio per iniziare (a piedi o già a bordo del mezzo).', '#ff4fa3'],
-  rebrand: ['Cerchio verde · Officina rebranding', 'Porta qui un furgone della concorrenza catturato: lo ridipingiamo fischer (+$500).', '#3ad36a']
+  rebrand: ['Cerchio verde · Officina rebranding', 'Porta qui un furgone della concorrenza catturato: lo ridipingiamo fiscer (+$500).', '#3ad36a']
 };
 function labelSprite(title, sub, col) {
   const t = ctex(512, 150, (g, w, h) => { g.fillStyle = 'rgba(16,10,40,.82)'; g.beginPath(); g.roundRect ? g.roundRect(4, 4, w - 8, h - 8, 24) : g.rect(4, 4, w - 8, h - 8); g.fill(); g.strokeStyle = col; g.lineWidth = 6; g.stroke(); g.textAlign = 'center'; g.fillStyle = col; g.font = 'bold 50px Arial, sans-serif'; g.fillText(title, w / 2, 66); g.fillStyle = '#fff'; g.font = '30px Arial, sans-serif'; g.fillText(sub, w / 2, 112); });
@@ -3446,14 +3446,14 @@ function hintsUpdate(dt) {
   let near = null; for (const c of circles) { if (!c.mk.visible || (c.def && mission)) continue; const d = Math.hypot(c.x - player.pos.x, c.z - player.pos.z); if (d < 14 && (!near || d < near.d)) near = { c, d }; }
   if (near && !(near.c.id === 'rebrand' && player.car && player.car.brand)) { const [t, s, col] = CIRCLE_INFO[near.c.id]; return showTip('c' + near.c.id, t, s, col); }
   // 2) driving a captured rival van
-  const v = player.car; if (v && v.brand) { const d = Math.round(Math.hypot(REBRAND[0] - v.pos.x, REBRAND[1] - v.pos.z)); return showTip('drive' + Math.round(d / 10), 'Furgone ' + v.brand.name + ' catturato', 'Portalo al cerchio verde (officina fischer, dentro il recinto): ' + d + ' m.', '#3ad36a'); }
+  const v = player.car; if (v && v.brand) { const d = Math.round(Math.hypot(REBRAND[0] - v.pos.x, REBRAND[1] - v.pos.z)); return showTip('drive' + Math.round(d / 10), 'Furgone ' + v.brand.name + ' catturato', 'Portalo al cerchio verde (officina fiscer, dentro il recinto): ' + d + ' m.', '#3ad36a'); }
   // 3) a rival van in view
   let seen = null; for (const t of traffic) { if (!t.brand) continue; const d = t.pos.distanceTo(player.pos); if (d > 85) continue; _v.copy(t.pos).setY(1.5).project(camera); if (_v.z < 1 && Math.abs(_v.x) < 1 && Math.abs(_v.y) < 1 && (!seen || d < seen.d)) { const dir = t.pos.clone().setY(1.5).sub(camera.position); const L = dir.length(); aimRay.set(camera.position, dir.normalize()); aimRay.far = L; const blk = aimRay.intersectObjects(wallMeshes, false).length; aimRay.far = 40; if (!blk) seen = { t, d }; } }
   if (seen) { rivalLinger = 1.5; const t = seen.t; return showTip('r' + t.brand.name + (t.flat ? 'f' : ''), 'Furgone ' + t.brand.name + ' in vista!', t.flat ? 'Ha la gomma a terra: avvicinati e premi E per catturarlo, poi portalo al cerchio verde.' : 'Fermalo: F estrae il trapano, clic su una gomma (o sbarragli la strada). Poi E per catturarlo e portalo al cerchio verde.', '#ff4f6a'); }
   if ((rivalLinger -= .25) > 0) return; hideTip();
 }
 
-/* ---------- navigatore: percorso sulle strade reali (+ vialetti interni fischer) verso l'obiettivo della missione ---------- */
+/* ---------- navigatore: percorso sulle strade reali (+ vialetti interni fiscer) verso l'obiettivo della missione ---------- */
 const NAV = { nodes: [], adj: [], key: new Map(), route: null, target: null, label: '', t: 0, lastKey: '' };
 function navNode(x, z, campus) { const k = Math.round(x * 2) + ',' + Math.round(z * 2); if (NAV.key.has(k)) return NAV.key.get(k); const i = NAV.nodes.length; NAV.nodes.push({ x, z, c: campus ?? inPoly(x, z, BOUND) }); NAV.adj.push([]); NAV.key.set(k, i); return i; }
 function navEdge(a, b) { if (a === b) return; const d = Math.hypot(NAV.nodes[a].x - NAV.nodes[b].x, NAV.nodes[a].z - NAV.nodes[b].z); NAV.adj[a].push([b, d]); NAV.adj[b].push([a, d]); }
@@ -3487,8 +3487,8 @@ function navTarget() {
   if (!mission && exec.phase === 2) return player.car === exec.car ? [washC, 'Autolavaggio'] : [[exec.car.pos.x, exec.car.pos.z], 'Auto del ' + exec.role];
   const v = player.car;
   if (mission) { const id = mission.def.id;
-    if (id === 'delivery') return v === VAN ? [mission.destP, 'Cantiere'] : [[VAN.pos.x, VAN.pos.z], 'Furgone fischer'];
-    if (id === 'fiera') { if (mission.phase === 'van') return v === VAN ? [FIERA.bayP, 'Baia FIERE'] : [[VAN.pos.x, VAN.pos.z], 'Furgone fischer']; return FIERA.carry ? [fieraBack(), 'Retro del furgone'] : [FIERA.stage, 'Scatole sui pallet']; }
+    if (id === 'delivery') return v === VAN ? [mission.destP, 'Cantiere'] : [[VAN.pos.x, VAN.pos.z], 'Furgone fiscer'];
+    if (id === 'fiera') { if (mission.phase === 'van') return v === VAN ? [FIERA.bayP, 'Baia FIERE'] : [[VAN.pos.x, VAN.pos.z], 'Furgone fiscer']; return FIERA.carry ? [fieraBack(), 'Retro del furgone'] : [FIERA.stage, 'Scatole sui pallet']; }
     if (id === 'train') return v === TUG ? [mission.destP, 'Magazzino est'] : [[TUG.pos.x, TUG.pos.z], 'Trenino'];
     if (id === 'fork') { if (v !== FORK) return [[FORK.pos.x, FORK.pos.z], 'Muletto']; if (FORK.cargo) return [mission.destP, 'Piazzale nord']; const p = props.filter(p => p.kind === 'pallet' && !p.delivered && !p.attached).sort((a, b) => a.mesh.position.distanceTo(FORK.pos) - b.mesh.position.distanceTo(FORK.pos))[0]; return p ? [[p.mesh.position.x, p.mesh.position.z], 'Pallet'] : null; }
     if (id === 'paint') return paintNav();
@@ -3526,7 +3526,7 @@ if (WP) {
   // closed fence with "work in progress" signs all around the park
   const fm = new THREE.MeshLambertMaterial({ map: T.fence, transparent: true, alphaTest: .5, side: THREE.DoubleSide, color: 0xffd0e8 });
   for (let i = 0; i < WP.length; i++) { const a = WP[i], b = WP[(i + 1) % WP.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .3) continue; const t = T.fence.clone(); t.needsUpdate = true; t.repeat.set(L / 2.4, 1); const m = new THREE.Mesh(new THREE.PlaneGeometry(L, 2.4), new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: .5, side: THREE.DoubleSide, color: 0xffb3d9 })); m.position.set((a[0] + b[0]) / 2, 1.2, (a[1] + b[1]) / 2); m.rotation.y = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); scene.add(m); PADO.fence.push(m); PADO.segs.push(addSeg(a[0], a[1], b[0], b[1], 14)); }
-  const west = WP.reduce((a, b) => b[0] < a[0] ? b : a); const st = T.sign('CHIUSO · completa una missione fischer', '#1b1446', '#ffd23f', 'bold 30px Arial');
+  const west = WP.reduce((a, b) => b[0] < a[0] ? b : a); const st = T.sign('CHIUSO · completa una missione fiscer', '#1b1446', '#ffd23f', 'bold 30px Arial');
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), lam({ map: st, emissive: 0x222222, side: THREE.DoubleSide })); sg.position.set(west[0] - .4, 3.2, west[1]); sg.rotation.y = -Math.PI / 2; scene.add(sg); PADO.fence.push(sg);
   // the 4 metal columns under the slide tower, with loose base plates
   if (SLIDE) { const { tx, tz } = SLIDE; for (const [dx, dz] of [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]]) { const x = tx + dx, z = tz + dz; const col = boxM(.45, 3.2, .45, std({ color: 0xb9bec4, metalness: .7, roughness: .35 })); col.position.set(x, 1.6, z); scene.add(col); const pl = new THREE.Mesh(new THREE.BoxGeometry(.9, .06, .9), lam({ color: 0xc8202a, emissive: 0x440000 })); pl.position.set(x, .04, z); pl.rotation.z = .08; scene.add(pl); PADO.plates.push({ x, z, mesh: pl, done: false, bolts: [] }); } }
@@ -3590,7 +3590,7 @@ function lbRender() {
   const meI = rows.findIndex(r => r.id === LB.uid);
   for (const [id, n] of [['lbTitle', 5], ['lbList', 10]]) {
     const box = $(id); if (!box) continue; box.innerHTML = '';
-    const h = document.createElement('h3'); h.textContent = 'Classifica Fischer City'; box.append(h);
+    const h = document.createElement('h3'); h.textContent = 'Classifica Fiscer City'; box.append(h);
     if (LB.err && !rows.length) { const p = document.createElement('p'); p.textContent = LB.err; box.append(p); continue; }
     if (!LB.ready) { const p = document.createElement('p'); p.textContent = 'Caricamento classifica…'; box.append(p); continue; }
     if (!rows.length) { const p = document.createElement('p'); p.textContent = 'Ancora nessun punteggio: il primo posto è libero!'; box.append(p); continue; }
@@ -3662,7 +3662,7 @@ lbRender();
 
 /* ---------- multiplayer, fase 1: vedere gli altri (presence), clacson ed emote (eventi), lista online ---------- */
 const MP = { room: null, ghosts: new Map(), online: 0, sendT: 0, lastKey: '', hornT: 0, emoT: 0 };
-const EMOTES = { 1: 'Ciao!', 2: 'Evviva!', 3: 'Forza fischer!' };
+const EMOTES = { 1: 'Ciao!', 2: 'Evviva!', 3: 'Forza fiscer!' };
 function textSprite(txt, bg, fg, w = 256, h = 64, font = 'bold 30px Arial', max = 20) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(2, 2, w - 4, h - 4, 18) : g.rect(2, 2, w - 4, h - 4); g.fill();
@@ -3765,7 +3765,7 @@ function mpUpdate(dt) {
     if (key !== g.key) { if (g.mesh) scene.remove(g.mesh); g.mesh = ghostBody(vt, vs, vc, of); g.mesh.rotation.order = 'YXZ'; g.mesh.traverse(c => { if (c.isMesh) { c.castShadow = false; } }); scene.add(g.mesh); g.key = key; g.vt = vt; if (!g.seen) { g.pos.set(+pr.x, +pr.y || 0, +pr.z); g.a = +pr.a || 0; } }
     const nick = typeof pr.n === 'string' && pr.n.trim() ? pr.n.trim().slice(0, 16) : 'Giocatore';
     if (nick !== g.nick) { g.nick = nick; if (g.label) scene.remove(g.label); g.label = textSprite(nick, 'rgba(13,8,32,.8)', '#7fe7ff'); scene.add(g.label); mpListRender(); }
-    if (!g.seen) { g.seen = true; say(nick + ' è entrato a Fischer City!', 3); mpListRender(); }
+    if (!g.seen) { g.seen = true; say(nick + ' è entrato a Fiscer City!', 3); mpListRender(); }
     g.tgt.set(+pr.x, +pr.y || 0, +pr.z); g.ta = +pr.a || 0; g.lab = !!pr.lab; g.stale = now - p.updatedAt > 30000;
   }
   if (online !== MP.online) { MP.online = online; $('lbBtn').firstChild.textContent = online ? 'Classifica · ' + online + ' online ' : 'Classifica '; mpListRender(); }
@@ -3783,7 +3783,7 @@ function mpUpdate(dt) {
   }
 }
 
-/* ---------- fischer Store (ufficio marketing, palazzo principale): vestiario brandizzato ---------- */
+/* ---------- fiscer Store (ufficio marketing, palazzo principale): vestiario brandizzato ---------- */
 function setOutfit(o) {
   WARD.wear = outfitOk(o); wardSave();
   const old = player.mesh, m = makeWorker(WARD.wear);
@@ -3830,7 +3830,7 @@ T.storeSign = ctex(1024, 192, (g, w, h) => {
   const fp = [[-W / 2, 0], [W / 2, 0], [W / 2, D], [-W / 2, D]].map(([x, z]) => { const p = new V3(x, 0, z).applyAxisAngle(new V3(0, 1, 0), g.rotation.y).add(g.position); return [p.x, p.z]; });
   addPolyCol(fp, H);
   const [ix, iz] = onEdge(e, u, D + 1.6); SHOP.x = ix; SHOP.z = iz;
-  interact.push({ x: ix, z: iz, r: 2.4, label: 'entrare nel fischer Store (vestiario)', act: () => shopToggle(true) });
+  interact.push({ x: ix, z: iz, r: 2.4, label: 'entrare nel fiscer Store (vestiario)', act: () => shopToggle(true) });
 }
 function shopUpdate(dt) { if (SHOP.spin) SHOP.spin.rotation.y += dt * .6; if ($('shop').style.display === 'block' && Math.hypot(player.pos.x - SHOP.x, player.pos.z - SHOP.z) > 6) shopToggle(false); }
 function shopToggle(on) {
@@ -3839,7 +3839,7 @@ function shopToggle(on) {
 }
 function shopRender() {
   const B = $('shopBody'); B.innerHTML = '';
-  const h = document.createElement('h3'); h.textContent = 'fischer Store'; const p = document.createElement('p'); p.innerHTML = 'Ufficio Marketing · saldo <b>$' + Math.floor(state.money) + '</b>'; B.append(h, p);
+  const h = document.createElement('h3'); h.textContent = 'fiscer Store'; const p = document.createElement('p'); p.innerHTML = 'Ufficio Marketing · saldo <b>$' + Math.floor(state.money) + '</b>'; B.append(h, p);
   for (const slot of SLOTS) {
     const h4 = document.createElement('h4'); h4.textContent = SLOT_NAME[slot]; B.append(h4);
     for (const [id, it] of Object.entries(GARB)) {
@@ -3879,7 +3879,7 @@ const NPC_LINES = [
   'Occhio col muletto: l’ultimo che ha corso ha rifatto il corso sicurezza. Due volte.',
   'Ho appeso una mensola nel cartongesso col DuoHM. Regge anche il mio umore del lunedì.',
   'Riunione alle 14? Meglio fissare… un appuntamento. Ah ah. Scusa.',
-  'Se vedi un furgone Hilti fai finta di niente. Anzi no: fermalo!',
+  'Se vedi un furgone Ilti fai finta di niente. Anzi no: fermalo!',
   'Il venerdì in mensa c’è il baccalà mantecato. Il venerdì è il mio giorno preferito.',
   'Sai il colmo per un tassello? Non riuscire a fare presa sui colleghi.',
   'Ho lasciato il trapano in carica dal 2019. Adesso è MOLTO carico.',
@@ -3889,10 +3889,10 @@ const NPC_LINES = [
   'Hai visto il trenino dei pacchi? Io lo chiamo Orient Express. Lui non risponde.',
   'Padovaland apre solo a chi lavora sodo. Io ci vado col pensiero, di solito alle 17:29.',
   'Oggi ho fatto 12.000 passi: tutti tra la scrivania e la macchinetta.',
-  'Lo sai che il rosso fischer si vede anche dal satellite? L’ho letto su un tassello.',
+  'Lo sai che il rosso fiscer si vede anche dal satellite? L’ho letto su un tassello.',
   'Il mio capo dice che sono un ancorante chimico: lento a partire, poi non mi muove nessuno.'
 ];
-const NPC_FAN = ['Bella la divisa! L’hai presa al fischer Store del Marketing?', 'Con quel gilet fischer sembri appena uscito da un catalogo!', 'Che stile! Anch’io voglio il cappellino fischer.'];
+const NPC_FAN = ['Bella la divisa! L’hai presa al fiscer Store del Marketing?', 'Con quel gilet fiscer sembri appena uscito da un catalogo!', 'Che stile! Anch’io voglio il cappellino fiscer.'];
 const NPC_DODGE = ['Ehi, piano!', 'Occhio!', 'Uh! Freno a mano!', 'C’è chi corre…', 'Precedenza ai pedoni!', 'Ma è un rally?'];
 const NPC_SKIN = [0xf0bf98, 0xe8b48c, 0xc68a62, 0x8d5a3c, 0xf5d0b0, 0xd9a27a], NPC_HAIR = [0x3a2618, 0x17120e, 0x6b4a2a, 0xb8925a, 0x9a9a9a, 0x8a3b1f, 0xd8c08a];
 const NPC_TOPS = [null, null, 0x2e7d4f, 0xf2f2f2, 0xf39c12, 0x1f3b73, 0x7a3e9d, 0x9fc5e8, 0xe8a0b4];
@@ -3937,7 +3937,7 @@ function npcTalk(n) {
   const line = fan ? NPC_FAN[Math.floor(Math.random() * NPC_FAN.length)] : NPC_LINES[(n.said++ * 7 + n.i * 5) % NPC_LINES.length];
   npcBubble(n, 'Ciao!'); say(n.name + ' · ' + n.role + ': «' + line + '»', 5.5); tone(660, .07, 'triangle', .1);
 }
-function npcGreet() { for (const n of NPCS) if (n.mode !== 'gone' && Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z) < 12) { n.wave = 1.6; n.talkT = 1.6; n.yaw = Math.atan2(player.pos.x - n.pos.x, player.pos.z - n.pos.z); npcBubble(n, ['Ciao!', 'Ehilà!', 'Buongiorno!', 'Forza fischer!'][n.i % 4]); } }
+function npcGreet() { for (const n of NPCS) if (n.mode !== 'gone' && Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z) < 12) { n.wave = 1.6; n.talkT = 1.6; n.yaw = Math.atan2(player.pos.x - n.pos.x, player.pos.z - n.pos.z); npcBubble(n, ['Ciao!', 'Ehilà!', 'Buongiorno!', 'Forza fiscer!'][n.i % 4]); } }
 function npcNewTarget(n) { const t = campusSpot([n.pos.x, n.pos.z], 8, 45, null, 40) || campusSpot(null); if (t) { let los = null; for (let k = 0; k < 6 && !los; k++) { const c = campusSpot([n.pos.x, n.pos.z], 8, 45, null, 20); if (c && clearLine([n.pos.x, n.pos.z], c)) los = c; } n.tgt = los || t; } }
 function npcWalk(n, dt, spd) {
   const tx = (n.detour || n.tgt)[0], tz = (n.detour || n.tgt)[1]; const dx = tx - n.pos.x, dz = tz - n.pos.z, d = Math.hypot(dx, dz);
@@ -4130,7 +4130,7 @@ function start() {
   NICK = nk; try { localStorage.setItem('fc_nick', nk); } catch (e) { }
   state.started = true; document.body.classList.add('started'); $('title').style.display = 'none'; initAudio(); if (AC && AC.state === 'suspended') AC.resume();
   station = STATIONS.length - 1; nextStation();
-  help('Benvenuto a <b>Fischer City</b>! Il recinto rosso sul radar è invalicabile: esci dal cancello, con una <kbd>rampa</kbd> o con un <kbd>trampolino</kbd>. Il <kbd>trapano</kbd> (tasto F o pulsante Trapano) fora i muri e le gomme dei furgoni della concorrenza. Cerchi rosa = missioni, cerchio azzurro = <kbd>Buca e Fissa</kbd>. E Padovaland si apre dopo la prima missione…', 10);
+  help('Benvenuto a <b>Fiscer City</b>! Il recinto rosso sul radar è invalicabile: esci dal cancello, con una <kbd>rampa</kbd> o con un <kbd>trampolino</kbd>. Il <kbd>trapano</kbd> (tasto F o pulsante Trapano) fora i muri e le gomme dei furgoni della concorrenza. Cerchi rosa = missioni, cerchio azzurro = <kbd>Buca e Fissa</kbd>. E Padovaland si apre dopo la prima missione…', 10);
 }
 $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });

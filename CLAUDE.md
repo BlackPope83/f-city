@@ -3,6 +3,8 @@
 Videogioco 3D dimostrativo in stile GTA Vice City ambientato nella sede fischer Italia (Padova, Corso Stati Uniti 25).
 Personaggio con abbigliamento fischer, interazioni simpatiche e **mai violente** (anche con gli NPC).
 Lingua dell'interfaccia e dei testi: **italiano**.
+Marchi nelle scritte visibili (sicurezza legale): **Fiscer** (non Fischer), concorrenti **Ilti**, **Firulsider**, **ITW** (arancione)
+in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, `gilet_fischer`, canale `fischer-city`).
 
 ## Struttura
 - `src/game.src.html` — TUTTO il gioco: HTML + CSS + un unico `<script type="module">` (three.js 0.160 da cdn.jsdelivr).
