@@ -184,8 +184,9 @@ body.mobile #radio.on{transform:translateX(-50%)}body.mobile #radio small{font-s
 body.mobile #prompt,body.mobile #veh{display:none!important}
 body.mobile #timer{top:4px;font-size:20px}body.mobile #count{top:30px;font-size:13px}
 @media (orientation:portrait){
-body.mobile #help{top:44px;max-width:min(250px,62vw)}
-body.mobile #tip,body.mobile #alert{right:auto;left:8px;top:34px;width:min(250px,57vw);transform:translateX(calc(-100% - 24px))}
+body.mobile #count{left:8px;top:32px;transform:none;max-width:56vw;text-align:left;font-size:12px;line-height:1.35}
+body.mobile #help{top:70px;max-width:min(250px,62vw)}
+body.mobile #tip,body.mobile #alert{right:auto;left:8px;top:70px;width:min(250px,57vw);transform:translateX(calc(-100% - 24px))}
 body.mobile #tip.on,body.mobile #alert.on{transform:none}
 body.mobile #alert.min{width:auto;max-width:57vw}
 body.mobile #alert.on:not(.min) ~ #tip{transform:translateX(calc(-100% - 24px))}
@@ -2130,6 +2131,7 @@ function fieraStart(m) {
 function fieraUpdate(dt) {
   const m = mission; if (FIERA.carry && (player.car || player.ride)) fieraDrop();
   let bd = 1.4; FIERA.near = null; for (const b of FIERA.boxes) if (!b.gone && b !== FIERA.carry) { const d = Math.hypot(b.mesh.position.x - player.pos.x, b.mesh.position.z - player.pos.z); if (d < bd) { bd = d; FIERA.near = b; } } $('count').style.display = 'block';
+  fieraTag(m.phase === 'load' && !FIERA.carry && !player.car && FIERA.near ? FIERA.near : null);
   if (m.phase === 'van') {
     $('count').textContent = player.car === VAN ? 'Parcheggia nella baia FIERE' : 'Prendi il Furgone fiscer';
     if (player.car === VAN && Math.hypot(VAN.pos.x - FIERA.bayP[0], VAN.pos.z - FIERA.bayP[1]) < 3.2 && Math.hypot(VAN.vel.x, VAN.vel.z) < 1.2) {
@@ -2138,11 +2140,20 @@ function fieraUpdate(dt) {
       big('Si carica!', '60 secondi · ' + m.fair.name, 3); say('Scendi dal furgone: le scatole sono sui pallet davanti al magazzino. Prendi con E, carica con E dietro il furgone. Servono ' + m.fair.hint + '.', 6);
     }
   } else {
-    $('count').textContent = m.fair.name.replace('Fiera dell’', '').replace('Fiera del ', '') + ' · giusti ' + m.n + '/' + m.need + (m.wrong ? ' · sbagliati ' + m.wrong : '');
+    $('count').textContent = (FIERA.carry ? 'In mano: ' + FIERA.carry.name + ' · ' : '') + m.fair.name.replace('Fiera dell’', '').replace('Fiera del ', '') + ' · giusti ' + m.n + '/' + m.need + (m.wrong ? ' · sbagliati ' + m.wrong : '');
     if (m.t <= 0) { const ok = m.n > 0; if (ok) say(m.n + ' prodotti giusti su ' + m.need + ' caricati per la ' + m.fair.name + (m.wrong ? ', e ' + m.wrong + ' fuori tema.' : '.'), 5); endMission(ok, m.n * 90); }
   }
 }
-function fieraEnd() { fieraClear(); }
+function fieraEnd() { fieraClear(); fieraTag(null); }
+// etichetta sopra la scatola più vicina: il nome del prodotto si legge anche su mobile (dove il prompt è nascosto)
+const FIERA_TAG = {};
+function fieraTag(b) {
+  const name = b ? b.name : null;
+  if (FIERA.tag && FIERA.tagName !== name) { scene.remove(FIERA.tag); FIERA.tag = null; FIERA.tagName = null; }
+  if (!b) return;
+  if (!FIERA.tag) { const sp = FIERA_TAG[name] || (FIERA_TAG[name] = textSprite('📦 ' + name, 'rgba(27,20,70,.92)', '#ffd23f', 512, 72, 'bold 36px Arial', 40)); sp.scale.set(2.3, .33, 1); FIERA.tag = sp; FIERA.tagName = name; scene.add(sp); }
+  FIERA.tag.position.set(b.mesh.position.x, .82 + Math.sin(ftime * 3) * .03, b.mesh.position.z);
+}
 // carrying pose: both arms forward around the box, a bit slower
 function fieraPose(U) { if (!FIERA.carry && !GOM.carry) return; U.armL.rotation.set(-1.15, 0, .18); U.armR.rotation.set(-1.15, 0, -.18); U.elbows[0].rotation.x = U.elbows[1].rotation.x = -.55; }
 
@@ -2269,7 +2280,8 @@ if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('mobile'
 function actionLabel() {
   const p = player; if (p.car) return 'Scendi';
   if (SPORT.on) return 'Colpo';
-  if (interact.some(it => Math.hypot(it.x - p.pos.x, it.z - p.pos.z) < it.r)) return 'Usa';
+  const it = interact.find(it => Math.hypot(it.x - p.pos.x, it.z - p.pos.z) < it.r);
+  if (it) { if (it.act === fieraLoad) return 'Carica'; if (it.act === fieraDrop) return 'Posa'; if (FIERA.near && it === FIERA.near.it) return 'Prendi'; return 'Usa'; }
   const r = traffic.find(t => Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z) < 4.8); if (r && ((r.cur || 0) < .8 || r.crashed > 0)) return 'Cattura';
   if (vehicles.some(v => !v.sunk && Math.hypot(v.pos.x - p.pos.x, v.pos.z - p.pos.z) < 4.2)) return 'Sali';
   return 'Calcia';
