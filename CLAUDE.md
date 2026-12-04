@@ -32,7 +32,9 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
 - `furgone stile Fiat Ducato` — `ducatoBody`, `cartBody`, `steeringWheel`, `riderUpdate` (pilota visibile su cart/trenino).
 - `missions logic` — `M_DEF`, `startMission`, `endMission`, `missionsUpdate`; etichette dei cerchi in `CIRCLE_INFO` e `SHORT`
   (ogni nuova missione va aggiunta in **tutti e tre**).
-- `Allestimento Fiera` — `FAIRS` (fiere → prodotti fischer), baia FIERE accanto ai camion, scatole da caricare.
+- `Allestimento Fiera` — `FAIRS` (fiere → prodotti fischer), baia FIERE accanto ai camion, scatole da caricare. Su mobile il
+  prompt è nascosto: etichetta 3D col prodotto sopra la scatola più vicina (`fieraTag`), pulsante Prendi/Carica/Posa
+  (`actionLabel`) e "In mano: …" nella riga `#count` (in verticale `#count` sta in alto a sinistra, aiuto/avvisi più sotto).
 - `colleghi (NPC)` e `mensa aziendale` — NPC (`NPCS`, `npcUpdate`) e missione a sorpresa "Corsa in mensa" (`MENSA`).
 - `5 posti riservati alla direzione` — missione a sorpresa lavaggio auto dei dirigenti (`exec`, popup `#alert` riducibile).
 - Missioni a sorpresa (mensa e lavaggio): il popup `execAlert(title, text, onAccept)` ha il pulsante **Accetta** (o Invio,
@@ -123,6 +125,7 @@ python3 tests/paint_quit_test.py  # abbandono della missione Dipingi il Rosso (P
 python3 tests/mob_paint.py     # mobile verticale/orizzontale con pistolone e pulsante Spruzza
 python3 tests/accept_test.py    # mensa/lavaggio: niente freccia finché non si accetta (anche mobile)
 python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopattino
+python3 tests/mob_fiera.py     # mobile: prodotto delle scatole leggibile nell'Allestimento Fiera
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
 Facoltativo, per lavorare offline: copia three.js 0.160 (`build/three.module.js`) in `vendor/three.module.js`.
