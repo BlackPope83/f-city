@@ -76,6 +76,11 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   il trapezio), corrimano bianco/rossi e frecce gialle sul corridoio. `inRampLane(x, z, pad, land)` = corridoio d'accesso
   (`RAMP_LANE` = 18 m) e, con `land`, zona d'atterraggio: `nearRamp` lo usa per tenere lontani alberi e palme, `laneFree`
   sposta di lato lampioni e oggetti (`addProp`).
+  Oltre a quelle fisse (~40 in tutto) se ne generano altre: **rotonde** (vie OSM `junction=roundabout/circular`, in `RB_JUMPS`):
+  rampa esterna rivolta al centro per saltare l'anello e, sulle rotonde grandi (Corso), seconda rampa sull'isola per ripartire
+  oltre; **strade** (`DRIVE`, non svincoli/autostrade): una ogni ~160 m a lato della carreggiata, lati e versi alternati, ≥70 m
+  fra rampe. Ogni posizione passa da `rampFree` (impronta fuori da carreggiata, acqua, edifici, muri `wallNear`, zone `noGo`:
+  sede fischer, Padovaland, gommista; rincorsa e atterraggio liberi).
 - Spartitraffico del Corso (`MEDIAN`): ogni aiuola passa da `medianOk` (centro, angoli e lati fuori da `onCarriageway`), altrimenti
   si restringe o si scarta: niente erba sull'asfalto vicino a incroci e svincoli.
 - Movimento a piedi e veicoli a sotto-passi (`collide` ogni ≤25 cm): niente attraversamento dei muri sottili a basso fps.
@@ -135,6 +140,7 @@ python3 tests/accept_test.py    # mensa/lavaggio: niente freccia finché non si 
 python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopattino
 python3 tests/mob_fiera.py     # mobile: prodotto delle scatole leggibile nell'Allestimento Fiera
 python3 tests/veh_test.py      # trenino, muletto e monster truck con il pilota visibile
+python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del Corso
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
 Facoltativo, per lavorare offline: copia three.js 0.160 (`build/three.module.js`) in `vendor/three.module.js`.

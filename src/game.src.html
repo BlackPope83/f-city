@@ -868,11 +868,38 @@ const inWater = (x, z) => WATER.some(w => inPoly(x, z, w)) || POOLS.some(w => in
 const greenfield = MAP.g.find(g => g.t === 'greenfield'); const SITE = greenfield ? centroid(clean(greenfield.p)) : [300, -60];
 const bigPark = MAP.p.map(clean).sort((a, b) => area(b) - area(a))[0]; const PARK = bigPark ? centroid(bigPark) : [300, 0];
 // tutte le rampe [x, z, angolo, lunghezza, larghezza, altezza]: definite qui, prima di alberi, palme, lampioni e oggetti, così il corridoio d'accesso resta libero
-const RAMP_SPOTS = [];
+const RAMP_SPOTS = [], RB_JUMPS = [];
 { const r1 = freeSpot(SITE[0] - 30, SITE[1]); RAMP_SPOTS.push([r1[0], r1[1], Math.PI / 2 - TH, 12, 6, 3]); const r2 = freeSpot(PARK[0] - 25, PARK[1] + 18); RAMP_SPOTS.push([r2[0], r2[1], -TH, 10, 5, 2.4]); const r3 = PX(232, 925); RAMP_SPOTS.push([r3[0], r3[1], -TH, 9, 5, 2.6], [-35, 64.5, Math.PI - TH, 8, 5, 2.8]);
   // Padovaland: 6 per saltare lo steccato (dentro e fuori) e 4 per saltare le piscine
   for (const [x, z, a] of [[508.3, -194.9, 0], [514.3, -180.8, 3.139], [763.6, 10.4, -2.951], [755, -2.2, .19], [449.3, 38.4, 2.791], [431.8, -7.4, -1.921],
     [574.3, -95, 3.142], [649.9, -26.5, 1.571], [671.6, -72.8, 1.571], [616.6, -85.5, 0]]) RAMP_SPOTS.push([x, z, a, 7, 4.5, 2.8]);
+  // rotonde: rampa sul bordo puntata al centro per saltare l'anello col traffico; se l'isola è grande, seconda rampa sull'isola per uscire dall'altra parte
+  const wallNear = (x, z, r) => { const k0 = Math.floor(x / CELL), l0 = Math.floor(z / CELL); for (let a = k0 - 1; a <= k0 + 1; a++) for (let b = l0 - 1; b <= l0 + 1; b++) for (const q of grid.get(gk(a, b)) || []) { if (q[4] < .5) continue; const ex = q[2] - q[0], ez = q[3] - q[1], l2 = ex * ex + ez * ez || 1, t = clamp(((x - q[0]) * ex + (z - q[1]) * ez) / l2, 0, 1); if (Math.hypot(x - q[0] - ex * t, z - q[1] - ez * t) < r) return true; } return false; };
+  const noGo = (x, z) => inPoly(x, z, BOUND) || (x > 415 && x < 785 && z > -215 && z < 55) || Math.hypot(x - 540, z + 570) < 50;
+  const rampFree = (x, z, a, len, w, run, land, pad = .6) => { const sn = Math.sin(a), cs = Math.cos(a), w0 = w * 1.45, P = (u, v) => [x + v * cs + u * sn, z - v * sn + u * cs];
+    for (let u = -len / 2; u <= len / 2 + .01; u += 1) for (let v = -w0 / 2 - pad; v <= w0 / 2 + pad + .01; v += (w0 + 2 * pad) / 6) { const [X, Z] = P(u, v); if (onCarriageway(X, Z) || blocked(X, Z) || inWater(X, Z) || noGo(X, Z)) return false; }
+    for (let u = -len / 2 - run; u < len / 2 + land; u += 1.5) { if (u > -len / 2 - 1 && u < len / 2 + 1) continue; for (const v of [-w0 / 2, 0, w0 / 2]) { const [X, Z] = P(u, v); if (blocked(X, Z) || inWater(X, Z) || wallNear(X, Z, .6)) return false; } }
+    return true; };
+  { const ws = MAP.r.filter(r => r.j === 'roundabout' || r.j === 'circular'), cl = [];
+    for (const r of ws) { let c = cl.find(c => c.some(q => q.p.some(a => r.p.some(b => Math.hypot(a[0] - b[0], a[1] - b[1]) < 30)))); if (!c) cl.push(c = []); c.push(r); }
+    for (const c of cl) { const pts = c.flatMap(r => r.p), cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      const R = pts.reduce((s, p) => s + Math.hypot(p[0] - cx, p[1] - cz), 0) / pts.length, hw = (RW[c[0].t] || 8) / 2, ri = R - hw - .6, big = ri >= 10;
+      const len = big ? 8 : 9, w = 4.5, h = big ? 2.8 : 3.4; let best = null;
+      for (const [ww, pad] of [[w, .6], [3.6, .15]]) for (let k = 0; k < 120 && !best; k++) { const th = k * Math.PI / 60 + .3, dx = Math.cos(th), dz = Math.sin(th);
+        for (const gap of [2.5, 3.5, 5, 7, 9]) { const d0 = R + hw + gap + len / 2, x = cx + dx * d0, z = cz + dz * d0, a = Math.atan2(-dx, -dz); if (rampFree(x, z, a, len, ww, 14, 0, pad)) { best = [x, z, a, len, ww, h, dx, dz]; break; } } }
+      if (!best) continue; RAMP_SPOTS.push(best.slice(0, 6)); RB_JUMPS.push({ x: cx, z: cz, R, outer: best.slice(0, 3) });
+      if (big) { const s0 = Math.min(4.5, ri - 4.6); RAMP_SPOTS.push([cx - best[6] * s0, cz - best[7] * s0, best[2], 8, 4, 2.4]); } } }
+  // rampe lungo le strade: sul bordo della carreggiata (fuori dal traffico), allineate alla strada, una ogni ~160 m
+  { let side = 1, dir = 1;
+    MAP.r.forEach((r, i) => { if (!DRIVE.has(r.t) || r.j || /_link$|motorway/.test(r.t)) return; const hw = RW[r.t] / 2; let next = 70 + (i * 37) % 90, run = 0;
+      for (let k = 1; k < r.p.length; k++) { const A = r.p[k - 1], B = r.p[k], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 1) continue; const tx = (B[0] - A[0]) / L, tz = (B[1] - A[1]) / L;
+        for (let u = 0; u < L; u += 4) { if (run + u < next) continue; if (u < 6 || u > L - 6) continue;
+          const len = 8, w = 4, h = 2.6, o = hw + w * 1.45 / 2 + 1, x0 = A[0] + tx * u, z0 = A[1] + tz * u; let ok = false;
+          for (const sd of [side, -side]) { const x = x0 - tz * o * sd, z = z0 + tx * o * sd, a = Math.atan2(tx * dir, tz * dir);
+            if (RAMP_SPOTS.some(q => Math.hypot(q[0] - x, q[1] - z) < 70) || RB_JUMPS.some(q => Math.hypot(q.x - x, q.z - z) < q.R + 30)) continue;
+            if (x < BOUNDS.x0 + 40 || x > BOUNDS.x1 - 40 || z < BOUNDS.z0 + 40 || z > BOUNDS.z1 - 40 || !rampFree(x, z, a, len, w, 16, 16)) continue; RAMP_SPOTS.push([x, z, a, len, w, h]); ok = true; side = -sd; dir = -dir; break; }
+          next = run + u + (ok ? 160 : 25); }
+        run += L; } }); }
   for (const q of RAMP_SPOTS) addRamp(...q); }
 // trampolines: the other way over the fence (on foot)
 const tramps = [];
@@ -4284,7 +4311,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
