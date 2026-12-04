@@ -514,10 +514,10 @@ MAP.b.forEach((b, i) => {
   if (b.t === 'roof') { // canopy
     const sh = new THREE.Shape(P.map(p => new THREE.Vector2(p[0], -p[1])));
     const g = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
-    const m = new THREE.Mesh(g, [mat('canTop', () => lam({ color: 0xd9d9dc })), i === 146 ? mat('canEni', () => lam({ color: 0xffd200, emissive: 0x332a00 })) : mat(fis ? 'canRed' : 'canGrey', () => lam({ color: fis ? RED : 0x9a9aa2 }))]);
+    const m = new THREE.Mesh(g, [i === 85 ? mat('canWashT', () => lam({ color: 0xe6dcc4 })) : mat('canTop', () => lam({ color: 0xd9d9dc })), i === 146 ? mat('canEni', () => lam({ color: 0x1f4fd1, emissive: 0x081a55 })) : i === 85 ? mat('canWash', () => lam({ color: 0xd8cfb8 })) : mat(fis ? 'canRed' : 'canGrey', () => lam({ color: fis ? RED : 0x9a9aa2 }))]);
     m.position.y = fis || i === 146 ? 5.2 : 4.4; if (i === 146) m.scale.y = 1.8; m.castShadow = true; m.receiveShadow = true; scene.add(m);
     const postM = mat('post', () => lam({ color: 0x777777 }));
-    P.slice(0, 10).forEach(p => { const po = new THREE.Mesh(new THREE.BoxGeometry(0.3, m.position.y, 0.3), postM); po.position.set(p[0], m.position.y / 2, p[1]); scene.add(po); addBoxCol(p[0], p[1], 0.4, 0.4, 0, 5); });
+    P.slice(0, 10).forEach(p => { const po = new THREE.Mesh(i === 146 ? new THREE.CylinderGeometry(.22, .22, m.position.y, 12) : new THREE.BoxGeometry(0.3, m.position.y, 0.3), i === 146 ? mat('postW', () => lam({ color: 0xf2f3f5 })) : postM); po.position.set(p[0], m.position.y / 2, p[1]); scene.add(po); addBoxCol(p[0], p[1], 0.4, 0.4, 0, 5); });
     BLD.push({ P, h: 0.5, roof: true }); return;
   }
   let h = TALLER[i] || (b.h ? +b.h : b.l ? b.l * 3.4 + 1 : 0);
@@ -1743,27 +1743,107 @@ cartsFollow(TUG);
 
 /* ---------- Eni: distributore con rifornimento + autolavaggio (accanto all'ingresso fischer) ---------- */
 const ENI_LOT = [[128.1, 104.3], [113.3, 98.4], [67.3, 81.2], [38.4, 69.9], [50.8, 40.2], [128.1, 71.0], [123.9, 81.5]];
-flatPoly(ENI_LOT, .036, lam({ map: T.side, color: 0xe9e6df }), 6);
+flatPoly(ENI_LOT, .036, lam({ map: T.asphPlain, color: 0xffffff, emissive: 0x303034 }), 5); // asfalto come nelle foto
+const ENI_BLUE = 0x1f4fd1, eniBlue = lam({ color: ENI_BLUE, emissive: 0x081a55 }), eniWhite = lam({ color: 0xf2f3f5 }), eniGrey = lam({ color: 0xb9bdc4 });
+// scritta sul piano (vernice a terra): up = direzione in cui si legge
+function eniDecal(tex, w, h, x, z, up, y = .07) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, Math.atan2(-up[0], -up[1]), 0); m.position.set(x, y, z); m.renderOrder = 1; scene.add(m); return m; }
+const ENI_TXT = {}; const eniTxt = (t, c = '#ffffff') => ENI_TXT[t + c] || (ENI_TXT[t + c] = ctex(512, 128, (g, w, h) => { g.fillStyle = c; g.font = 'bold 92px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 4); }));
+const ENI_ARROW = ctex(128, 256, (g, w, h) => { g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(64, 6); g.lineTo(120, 96); g.lineTo(84, 96); g.lineTo(84, 250); g.lineTo(44, 250); g.lineTo(44, 96); g.lineTo(8, 96); g.closePath(); g.fill(); });
 const pumps = [];
 {
   const C = centroid(OB(146)); const ax = [-.32, .95];
-  for (const s of [-1, 1]) { const x = C[0] + CU * 2.6 * s, z = C[1] + SU * 2.6 * s; const isl = boxM(1, .2, 6.5, lam({ color: 0xd8d8d8 })); isl.position.set(x, .1, z); isl.rotation.y = Math.atan2(ax[0], ax[1]); scene.add(isl);
-    for (const t of [-1.6, 1.6]) { const px = x + ax[0] * t, pz = z + ax[1] * t; const g = new THREE.Group(); g.position.set(px, 0, pz); g.rotation.y = Math.atan2(ax[0], ax[1]) + Math.PI / 2; scene.add(g); const b = boxM(.6, 1.8, .9, lam({ color: 0xffd200 })); b.position.y = 1.1; g.add(b); const top = boxM(.62, .25, .92, lam({ color: 0x1b1b1b })); top.position.y = 2.1; g.add(top); for (const sd of [-1, 1]) { const scr = new THREE.Mesh(new THREE.PlaneGeometry(.45, .3), lam({ color: 0x9ff0a8, emissive: 0x3a8a40 })); scr.position.set(sd * .31, 1.55, 0); scr.rotation.y = sd * Math.PI / 2; g.add(scr); } addBoxCol(px, pz, .7, .7, 0, 2); pumps.push({ x: px, z: pz }); } }
-  // price totem by the Corso
-  const tx = 72, tz = 84; const pole = boxM(.4, 6, .4, lam({ color: 0x1b1b1b })); pole.position.set(tx, 3, tz); scene.add(pole); addBoxCol(tx, tz, .5, .5, 0, 6);
-  const tt = ctex(256, 384, (g, w, h) => { g.fillStyle = '#ffd200'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1b1b'; g.font = 'bold 96px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('eni', w / 2, 100); g.fillStyle = '#1b1b1b'; g.fillRect(14, 140, w - 28, 230); g.fillStyle = '#9ff0a8'; g.font = 'bold 30px Arial'; g.textAlign = 'left'; g.fillText('Benzina', 26, 190); g.fillText('Diesel', 26, 260); g.fillText('Lavaggio', 26, 330); g.textAlign = 'right'; g.fillText('1,85', w - 26, 190); g.fillText('1,75', w - 26, 260); g.fillText('8,00', w - 26, 330); });
-  const sg = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.3, .3), [lam({ color: 0x1b1b1b }), lam({ color: 0x1b1b1b }), lam({ color: 0x1b1b1b }), lam({ color: 0x1b1b1b }), lam({ map: tt, emissive: 0x332200 }), lam({ map: tt, emissive: 0x332200 })]); sg.position.set(tx, 5.2, tz); sg.rotation.y = -TH; scene.add(sg);
-  // canopy fascia text
-  const P = OB(146); faceSign(P, [-SU, CU], T.sign('eni  ·  self & servito', '#ffd200', '#1b1b1b', 'bold 56px Arial'), 9, 1, 5.0, 0x221a00); faceSign(P, [SU, -CU], T.sign('eni', '#ffd200', '#1b1b1b', 'bold 80px Arial'), 5, 1, 5.0, 0x221a00);
+  for (const s of [-1, 1]) { const x = C[0] + CU * 2.6 * s, z = C[1] + SU * 2.6 * s; const isl = boxM(1.1, .22, 6.8, lam({ color: 0xdedfe2 })); isl.position.set(x, .11, z); isl.rotation.y = Math.atan2(ax[0], ax[1]); scene.add(isl);
+    for (const e of [-3.25, 3.25]) { const bo = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .9, 8), lam({ color: 0xffd200 })); bo.position.set(x + ax[0] * e, .55, z + ax[1] * e); scene.add(bo); } // paracolpi gialli
+    for (const t of [-1.6, 1.6]) { const px = x + ax[0] * t, pz = z + ax[1] * t; const g = new THREE.Group(); g.position.set(px, 0, pz); g.rotation.y = Math.atan2(ax[0], ax[1]) + Math.PI / 2; scene.add(g);
+      const b = boxM(.6, 1.7, .95, eniGrey); b.position.y = 1.05; g.add(b); const band = boxM(.62, .32, .97, eniBlue); band.position.y = 2.06; g.add(band); const cap = boxM(.66, .08, 1, eniWhite); cap.position.y = 2.26; g.add(cap);
+      for (const sd of [-1, 1]) { const scr = new THREE.Mesh(new THREE.PlaneGeometry(.42, .28), lam({ color: 0x9fd8ff, emissive: 0x2a5a8a })); scr.position.set(sd * .31, 1.55, 0); scr.rotation.y = sd * Math.PI / 2; g.add(scr);
+        for (const k of [-.28, 0, .28]) { const n = new THREE.Mesh(new THREE.BoxGeometry(.06, .22, .08), lam({ color: [0x2ecc40, 0xffd200, 0x1b1b1b][(k / .28 + 1) | 0] })); n.position.set(sd * .33, 1.05, k); g.add(n); } }
+      addBoxCol(px, pz, .7, .7, 0, 2); pumps.push({ x: px, z: pz }); } }
+  // totem bianco alto con prezzi, vicino al Corso
+  const tx = 72, tz = 84, tt = ctex(256, 768, (g, w, h) => { g.fillStyle = '#f4f5f7'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f4fd1'; g.font = 'bold 62px Arial'; g.textAlign = 'center'; g.fillText('enilive', w / 2, 92); g.fillRect(24, 128, w - 48, 6);
+    const rows = [['Gasolio', '1,619'], ['Super', '1,759'], ['Metano', '1,289'], ['HVOlution', '1,699']]; rows.forEach(([n, p], k) => { const y = 170 + k * 108; g.fillStyle = '#1f4fd1'; g.fillRect(22, y, w - 44, 92); g.fillStyle = '#ffffff'; g.font = 'bold 24px Arial'; g.textAlign = 'left'; g.fillText(n, 34, y + 30); g.fillStyle = '#111'; g.fillRect(34, y + 40, w - 68, 44); g.fillStyle = '#ff9a1f'; g.font = 'bold 40px monospace'; g.textAlign = 'right'; g.fillText(p, w - 44, y + 78); });
+    g.fillStyle = '#1f4fd1'; g.font = 'bold 30px Arial'; g.textAlign = 'center'; g.fillText('self 24h', w / 2, 640); g.fillStyle = '#22b6e8'; g.font = 'bold 54px Arial'; g.fillText('wash', w / 2, 714); });
+  const sg = new THREE.Mesh(new THREE.BoxGeometry(2, 6.6, .45), [eniWhite, eniWhite, eniWhite, eniWhite, lam({ map: tt, emissive: 0x1a1a22 }), lam({ map: tt, emissive: 0x1a1a22 })]); sg.position.set(tx, 3.6, tz); sg.rotation.y = -TH; sg.castShadow = true; scene.add(sg);
+  const base = boxM(2.4, .3, .8, eniGrey); base.position.set(tx, .15, tz); base.rotation.y = -TH; scene.add(base); addBoxCol(tx, tz, 2.2, .7, TH, 7);
+  // fascia della pensilina
+  const P = OB(146); faceSign(P, [-SU, CU], T.sign('enilive  ·  self & servito', '#1f4fd1', '#ffffff', 'bold 56px Arial'), 9, 1, 5.0, 0x0a1a55); faceSign(P, [SU, -CU], T.sign('enilive', '#1f4fd1', '#ffffff', 'bold 72px Arial'), 5, 1, 5.0, 0x0a1a55);
+  // chiosco bianco basso con fascia blu sotto la pensilina piccola (OSM 58)
+  const K = OB(58), kc = centroid(K), KP = K.map(p => [kc[0] + (p[0] - kc[0]) * .78, kc[1] + (p[1] - kc[1]) * .78]);
+  const kMesh = (pts, h, y, m) => { const sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1]))); const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); const me = new THREE.Mesh(g, m); me.position.y = y; me.castShadow = me.receiveShadow = true; scene.add(me); return me; };
+  kMesh(KP, 2.6, 0, eniWhite); kMesh(KP, .7, 2.6, eniBlue); addPolyCol(KP, 3.3); BLD.push({ P: KP, h: 3.3 });
+  const kd = edgeToward(KP, [-SU, CU]); const gl = lam({ color: 0x9fc6e0, emissive: 0x16324a, transparent: true, opacity: .85 }); wallPanel(ctex(8, 8, (g) => { g.fillStyle = '#9fc6e0'; g.fillRect(0, 0, 8, 8); }), kd, kd.L * .5, 1.25, kd.L * .7, 2.1, .04, 0x16324a);
+  wallPanel(T.sign('enilive  café  ·  shop', '#1f4fd1', '#ffffff', 'bold 52px Arial'), kd, kd.L * .5, 2.95, kd.L * .8, .55, .05, 0x0a1a55);
+  // cabina gas/elettrica recintata con tubi gialli
+  const cx = 120.5, cz = 75.8, ca = -TH; const cab = new THREE.Group(); cab.position.set(cx, 0, cz); cab.rotation.y = ca; scene.add(cab);
+  const box = boxM(2.4, 1.7, 1, lam({ color: 0xa7abb1 })); box.position.y = .85; cab.add(box);
+  const yel = lam({ color: 0xffcc00 }); for (const s of [-.7, 0, .7]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 1.2, 8), yel); p.position.set(s, .6, .75); cab.add(p); const q = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .5, 8), yel); q.rotation.x = Math.PI / 2; q.position.set(s, 1.15, .55); cab.add(q); }
+  const yp = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 3.4, 8), yel); yp.position.set(1.7, 1.7, .9); cab.add(yp);
+  const fen = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2, 2.6), new THREE.MeshLambertMaterial({ color: 0x9aa0a6, transparent: true, opacity: .28, depthWrite: false })); fen.position.set(0, 1, .4); cab.add(fen);
+  for (const [fx, fz] of [[-2.1, -.9], [2.1, -.9], [-2.1, 1.7], [2.1, 1.7]]) { const po = boxM(.08, 2, .08, eniGrey); po.position.set(fx, 1, fz); cab.add(po); }
+  addBoxCol(cx + Math.sin(ca) * .4, cz + Math.cos(ca) * .4, 4.2, 2.6, ca, 2);
 }
-// car wash in the long Eni shelter (OSM roof 85)
-const WASH = OB(85); const washC = centroid(WASH); const brushes = [];
+// autolavaggio: tettoia lunga (OSM 85) con 6 box self-service + portale automatico, aspiratori e segnaletica a terra
+const WASH = OB(85); const brushes = [];
+const WB = (() => { const A = [49.4, 40.6], B = [87.2, 54.9], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L]; return { A, L, u, n: [-u[1], u[0]], at: (t, d) => [A[0] + u[0] * t - u[1] * d, A[1] + u[1] * t + u[0] * d], ang: -Math.atan2(u[1], u[0]) }; })();
+const WASH_PORTAL = WB.at(35.2, -2.6), washC = WASH_PORTAL;
 {
-  const ang = Math.atan2(CU, SU); // brushes face along the tunnel
-  for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, 2.6, 14), lam({ color: 0x3aa0ff })); b.position.set(washC[0] + SU * 2.1 * s, 1.4, washC[1] - CU * 2.1 * s); scene.add(b); brushes.push(b); }
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 3.6, 14), lam({ color: 0xff4fa3 })); top.rotation.order = 'YXZ'; top.rotation.set(0, Math.atan2(-CU, -SU), Math.PI / 2); top.position.set(washC[0], 2.9, washC[1]); scene.add(top); brushes.push(top);
-  const arch = boxM(.3, 3.8, .3, lam({ color: 0xffd200 })); for (const s of [-1, 1]) { const a = arch.clone(); a.position.set(washC[0] + SU * 2.7 * s, 1.9, washC[1] - CU * 2.7 * s); scene.add(a); }
-  faceSign(WASH, [-CU, -SU], T.sign('AUTOLAVAGGIO', '#22d3d9', '#ffffff', 'bold 64px Arial'), 4.5, 1, 3.4, 0x113344);
+  const { at, u, n, ang } = WB, grp = (t, d, y = 0) => { const g = new THREE.Group(); const p = at(t, d); g.position.set(p[0], y, p[1]); g.rotation.y = ang; scene.add(g); return g; };
+  // piazzale in asfalto davanti alla tettoia
+  flatPoly([at(.8, 0), at(40.4, 0), at(40.4, 11), at(.8, 11)], .05, lam({ map: T.asphPlain, color: 0xe0e0e4, emissive: 0x1c1c20 }), 5);
+  flatPoly([at(.8, -.2), at(40.4, -.2), at(40.4, -5.2), at(.8, -5.2)], .055, lam({ color: 0x8d9096 }), 1); // pavimento box
+  // muro di fondo azzurro-grigio
+  const back = grp(20.6, -5.05); const bw = boxM(39.6, 2.6, .22, lam({ color: 0x9fb2c6 })); bw.position.y = 1.3; back.add(bw); const bs = boxM(39.6, .3, .24, eniBlue); bs.position.y = 2.45; back.add(bs);
+  addBoxCol(...at(20.6, -5.05), 39.6, .3, Math.atan2(-u[1], u[0]), 2.6);
+  // divisori sospesi + numeri + lance
+  const T6 = [0, 1, 2, 3, 4, 5, 6].map(k => 1 + k * 4.95);
+  T6.forEach((t, k) => { const g = grp(t, -2.6); const pan = boxM(.06, 1.6, 5, lam({ color: 0xe9eef4 })); pan.position.y = 3.4; g.add(pan); const st = boxM(.07, .22, 5.02, eniBlue); st.position.y = 2.65; g.add(st); const po = boxM(.16, 4.4, .16, eniGrey); po.position.set(0, 2.2, -2.4); g.add(po); addBoxCol(...at(t, -4.9), .25, .25, 0, 3);
+    stripe(at(t, .1), at(t, 3.6), .14, 0xffffff, .075); });
+  for (let k = 0; k < 6; k++) { const t = (T6[k] + T6[k + 1]) / 2; const g = grp(t, -4.8);
+    const bx = boxM(.9, 1.5, .35, eniWhite); bx.position.set(0, 1.25, .1); g.add(bx); const pn = new THREE.Mesh(new THREE.PlaneGeometry(.7, .5), lam({ color: ENI_BLUE, emissive: 0x0a1a55 })); pn.position.set(0, 1.62, .28); g.add(pn);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(.3, .16), lam({ color: 0x9fd8ff, emissive: 0x2a5a8a })); scr.position.set(0, 1.62, .29); g.add(scr);
+    const num = new THREE.Mesh(new THREE.PlaneGeometry(.6, .6), lam({ map: T.sign(String(k + 1), '#1f4fd1', '#ffffff', 'bold 110px Arial'), emissive: 0x0a1a55 })); num.scale.x = .25; num.position.set(0, 2.25, .12); num.scale.set(1, 1, 1); g.add(num);
+    // braccio rotante con tubo e lancia
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2.6, 6), eniGrey); arm.rotation.x = Math.PI / 2; arm.position.set(0, 4.1, 1.3); g.add(arm);
+    const hose = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 2.3, 6), lam({ color: 0x1b1b1b })); hose.position.set(0, 2.95, 2.55); g.add(hose);
+    const lance = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .9, 6), lam({ color: 0xd0d3d8 })); lance.position.set(0, 1.6, 2.55); lance.rotation.x = .25; g.add(lance);
+    const grate = new THREE.Mesh(new THREE.PlaneGeometry(.5, 4), lam({ color: 0x3b3d42 })); grate.rotation.x = -Math.PI / 2; grate.position.set(0, .07, 2.4); g.add(grate); }
+  // portale automatico (spazzole che girano)
+  { const g = grp(35.2, -2.6); const fr = lam({ color: 0xf2f3f5 });
+    for (const s of [-1, 1]) { const c = boxM(.55, 3.4, 1.3, fr); c.position.set(s * 2.9, 1.7, 0); g.add(c); const bl = boxM(.57, .5, 1.32, eniBlue); bl.position.set(s * 2.9, 2.9, 0); g.add(bl); addBoxCol(...at(35.2 + s * 2.9, -2.6), .6, 1.3, 0, 3.5); }
+    const beam = boxM(6.4, .6, 1.4, fr); beam.position.y = 3.7; g.add(beam); const bb = new THREE.Mesh(new THREE.PlaneGeometry(6, .5), lam({ map: T.sign('lavaggio automatico', '#1f4fd1', '#ffffff', 'bold 48px Arial'), emissive: 0x0a1a55 })); bb.position.set(0, 3.7, .71); g.add(bb);
+    for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, 2.6, 14), lam({ color: 0x3aa0ff })); b.position.set(s * 2.05, 1.45, 0); g.add(b); brushes.push(b); }
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 3.6, 14), lam({ color: 0x22b6e8 })); top.rotation.order = 'ZYX'; top.rotation.z = Math.PI / 2; top.position.y = 2.95; g.add(top); brushes.push(top);
+    for (const s of [-1, 1]) { const rl = new THREE.Mesh(new THREE.BoxGeometry(.12, .06, 9.4), lam({ color: 0x6b6f76 })); rl.position.set(s * 2.9, .09, 0); g.add(rl); } }
+  // cassa self-service e aspiratori
+  { const g = grp(30.6, 1.2); const c = boxM(.9, 1.9, .7, eniWhite); c.position.y = .95; g.add(c); const p = new THREE.Mesh(new THREE.PlaneGeometry(.7, 1), lam({ map: T.sign('CASSA', '#1f4fd1', '#ffffff', 'bold 80px Arial'), emissive: 0x0a1a55 })); p.position.set(0, 1.3, .36); g.add(p); addBoxCol(...at(30.6, 1.2), .9, .7, 0, 2); }
+  for (const t of [4, 11, 18, 25]) { const g = grp(t, 10.2); const col = new THREE.Mesh(new THREE.CylinderGeometry(.28, .32, 1.5, 12), eniWhite); col.position.y = .75; g.add(col); const hd = new THREE.Mesh(new THREE.CylinderGeometry(.34, .3, .35, 12), eniBlue); hd.position.y = 1.65; g.add(hd);
+    const hs = new THREE.Mesh(new THREE.TorusGeometry(.42, .04, 6, 18, Math.PI * 1.4), lam({ color: 0x1b1b1b })); hs.position.set(0, 1.25, .2); g.add(hs); const lb = new THREE.Mesh(new THREE.PlaneGeometry(.5, .2), lam({ map: T.sign('ASPIRA', '#1f4fd1', '#ffffff', 'bold 80px Arial') })); lb.position.set(0, 1.1, .33); g.add(lb); addBoxCol(...at(t, 10.2), .7, .7, 0, 1.8);
+    stripe(at(t - 3, 7), at(t - 3, 11), .12, 0xffffff, .075); }
+  // segnaletica a terra: corsia d'ingresso da est, uscita verso il Corso
+  eniDecal(eniTxt('LAVAGGIO'), 4.4, 1.1, ...at(37, 7.9), [-u[0], -u[1]]); eniDecal(ENI_ARROW, 1.1, 2.4, ...at(32.5, 7.9), [-u[0], -u[1]]); eniDecal(ENI_ARROW, 1.3, 2.6, ...at(35.2, 3.4), [-n[0], -n[1]]);
+  eniDecal(eniTxt('USCITA'), 4, 1, ...at(4.5, 7.9), [-u[0], -u[1]]); eniDecal(ENI_ARROW, 1.1, 2.4, ...at(9, 7.9), [-u[0], -u[1]]); eniDecal(ENI_ARROW, 1.1, 2.4, ...at(2.2, 9.4), n);
+  for (let t = 2; t < 40; t += 2.2) stripe(at(t, 4.8), at(t + 1.2, 4.8), .12, 0xffffff, .075); // linea tratteggiata
+  faceSign(WASH, [-SU, CU], T.sign('enilive  wash  ·  self service  ·  lavaggio automatico', '#1f4fd1', '#ffffff', 'bold 30px Arial'), 20, .5, 4.65, 0x0a1a55);
+  faceSign(WASH, [-CU, -SU], T.sign('WASH', '#1f4fd1', '#ffffff', 'bold 72px Arial'), 4.2, .5, 4.65, 0x0a1a55);
+}
+// lungo il Corso: aiuola in ghiaia con siepi basse, isola semicircolare con furgoni parcheggiati, strisce pedonali e sbarre
+{
+  const cu = [CU, SU], cn = [SU, -CU]; // lungo il Corso, verso l'interno del lotto
+  const on = (x, z, a, b) => [x + cu[0] * a + cn[0] * b, z + cu[1] * a + cn[1] * b];
+  const grav = lam({ map: T.side, color: 0xcbbfa6 }), hedge = lam({ color: 0x3d7a34 });
+  const bed = (a0, a1, x, z) => { flatPoly([on(x, z, a0, .6), on(x, z, a1, .6), on(x, z, a1, 2.6), on(x, z, a0, 2.6)], .06, grav, 2); for (let a = a0 + .6; a < a1 - .4; a += 1.3) { const h = new THREE.Mesh(new THREE.SphereGeometry(.55, 8, 6), hedge); const p = on(x, z, a, 1.6); h.position.set(p[0], .35, p[1]); h.scale.y = .7; scene.add(h); } };
+  bed(-14, -4, 67.3, 81.2); bed(4, 13, 67.3, 81.2); // ai lati del totem
+  bed(-26, -20, 67.3, 81.2);
+  // isola semicircolare in ghiaia con furgoni (angolo ovest, verso il Corso)
+  const ic = on(38.4, 69.9, 9, 1); const pts = []; for (let k = 0; k <= 16; k++) { const t = k / 16 * Math.PI; pts.push([ic[0] + cu[0] * Math.cos(t) * 7 + cn[0] * Math.sin(t) * 7, ic[1] + cu[1] * Math.cos(t) * 7 + cn[1] * Math.sin(t) * 7]); }
+  flatPoly(pts, .065, grav, 3); for (let k = 0; k <= 16; k += 2) { const h = new THREE.Mesh(new THREE.SphereGeometry(.45, 8, 6), hedge); h.position.set(pts[k][0], .3, pts[k][1]); h.scale.y = .7; scene.add(h); }
+  [[0xc8102e, -3.4], [0xc8102e, -.6], [0x2e8b3a, 2.2]].forEach(([col, a]) => { const v = ducatoBody(col); const p = on(ic[0], ic[1], a, 3.6); v.position.set(p[0], 0, p[1]); v.rotation.y = Math.atan2(cn[0], cn[1]); scene.add(v); addBoxCol(p[0], p[1], 2.1, 5.4, Math.atan2(cn[0], cn[1]), 2.6); });
+  // strisce pedonali sul marciapiede all'ingresso del lavaggio e sbarre bianche/rosse
+  for (let k = 0; k < 7; k++) stripe(on(67.3, 81.2, -18 + k * .9, -.6), on(67.3, 81.2, -18 + k * .9, 2.2), .45, 0xffffff, .08);
+  const bar = ctex(64, 16, (g, w, h) => { for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#d50c2f'; g.fillRect(i * 16, 0, 16, h); } });
+  for (const [a, b] of [[-29, 3], [46, 3]]) { const p = on(67.3, 81.2, a, b); const po = boxM(.2, 1.1, .2, lam({ color: 0x333333 })); po.position.set(p[0], .55, p[1]); scene.add(po); const ar = new THREE.Mesh(new THREE.BoxGeometry(3.2, .1, .1), lam({ map: bar })); ar.position.set(p[0] + cu[0] * 1.6, 1.05, p[1] + cu[1] * 1.6); ar.rotation.y = -TH; scene.add(ar); }
+  const ne = ctex(128, 128, (g) => { g.fillStyle = '#d50c2f'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(20, 52, 88, 24); });
+  { const p = on(67.3, 81.2, 50.5, 4); const po = boxM(.08, 2.2, .08, eniGrey); po.position.set(p[0], 1.1, p[1]); scene.add(po); const s = new THREE.Mesh(new THREE.CircleGeometry(.35, 20), lam({ map: ne })); s.position.set(p[0] - cn[0] * .05, 2.1, p[1] - cn[1] * .05); s.rotation.y = Math.atan2(-cn[0], -cn[1]); scene.add(s); }
 }
 let washT = 0, washPaid = false, fuelMsg = 0, refuel = null;
 function serviceUpdate(dt) {
