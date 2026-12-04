@@ -68,6 +68,11 @@ Lingua dell'interfaccia e dei testi: **italiano**.
   fascia bianca; `briseSoleil()` e `roofFascia()` anche sugli uffici. `CW.office` è ritagliato attorno all'ingresso per
   lasciare il portico passante.
 - Confine con il distributore Eni: lati `IVY` di `BOUND` = muro rivestito d'edera (3,1 m) e pino marittimo `PINE` sul confine.
+- `Eni: distributore` — stazione **Enilive** (dalle foto Street View): pensilina con fascia blu e colonne bianche tonde, pompe
+  grigie/blu (`pumps`), totem bianco alto con prezzi e "wash", chiosco bianco con fascia blu (OSM 58), cabina gas recintata.
+  Autolavaggio nella tettoia OSM 85 (riferimento `WB.at(t, d)`: t lungo la tettoia, d<0 dentro): 6 box self-service con lance,
+  portale automatico con spazzole (`washC` = `WASH_PORTAL`), cassa, aspiratori, scritte a terra (`eniDecal`: LAVAGGIO/USCITA,
+  frecce), siepi su ghiaia lungo il Corso, isola semicircolare con furgoni parcheggiati, sbarre e divieto d'accesso.
 - Pensilina rossa tra palazzo principale e produzione: niente auto parcheggiate; a metà pensilina il parcheggio `MPARK`
   (area verde, rastrelliere, cartello) con bici, monopattini e monocicli elettrici guidabili.
 - `navTarget` — freccia/GPS per ogni missione.
