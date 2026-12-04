@@ -49,7 +49,7 @@ Lingua dell'interfaccia e dei testi: **italiano**.
 - `Spazio 21: campi da padel` — `COURTS` (2 padel + 1 beach volley accanto alla cupola), minigioco `SPORT` contro un NPC:
   `sportStart`, `sportHit`, `ballStep`, `sportPredict`, `sportUpdate`, `sportEnd`. Si inizia **guardando l'avversario** e premendo
   E (`sportLook`: direzione del personaggio o della telecamera, fino a 24 m). In partita E = colpisci (mobile "Colpo"), Q = esci.
-- `micromobilità` — tipi `scooter`/`bike`/`skate`/`skates` in `VT` (`micro: true`): `microBody`, pose `microPose`,
+- `micromobilità` — tipi `scooter`/`bike`/`skate`/`skates`/`uni` (monociclo elettrico) in `VT` (`micro: true`): `microBody`, pose `microPose`,
   pattini spostati sulle ginocchia con `microWear`/`microUnwear`; in piscina il mezzo torna a casa e tu nuoti.
 - Traffico: **tutte le auto si catturano** (ti metti davanti, si fermano, E): `borrowCar` le trasforma in veicoli guidabili, chi
   guidava scende e se ne va salutando (`WALKERS`); dopo 15 s un'altra auto la rimpiazza. I furgoni della concorrenza restano
@@ -68,6 +68,8 @@ Lingua dell'interfaccia e dei testi: **italiano**.
   fascia bianca; `briseSoleil()` e `roofFascia()` anche sugli uffici. `CW.office` è ritagliato attorno all'ingresso per
   lasciare il portico passante.
 - Confine con il distributore Eni: lati `IVY` di `BOUND` = muro rivestito d'edera (3,1 m) e pino marittimo `PINE` sul confine.
+- Pensilina rossa tra palazzo principale e produzione: niente auto parcheggiate; a metà pensilina il parcheggio `MPARK`
+  (area verde, rastrelliere, cartello) con bici, monopattini e monocicli elettrici guidabili.
 - `navTarget` — freccia/GPS per ogni missione.
 - `trapano sempre in mano` — `handDrill` nella mano **destra** (`elbows[0]`/`armL` = lato destro del personaggio). Fora solo dove
   la punta tocca davvero: `aimHit()` lancia un raggio lungo l'asse del trapano fino alla punta contro `DRILLABLE` (tutto il mondo
