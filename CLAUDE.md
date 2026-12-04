@@ -57,7 +57,8 @@ Lingua dell'interfaccia e dei testi: **italiano**.
 - `micromobilità` — tipi `scooter`/`bike`/`skate`/`skates`/`uni` (monociclo elettrico) in `VT` (`micro: true`): `microBody`, pose `microPose`,
   pattini spostati sulle ginocchia con `microWear`/`microUnwear`; in piscina il mezzo torna a casa e tu nuoti.
 - Traffico: **tutte le auto si catturano** (ti metti davanti, si fermano, E): `borrowCar` le trasforma in veicoli guidabili, chi
-  guidava scende e se ne va salutando (`WALKERS`); dopo 15 s un'altra auto la rimpiazza. I furgoni della concorrenza restano
+  guidava scende, viene sommerso da una doccia di scatoline DuoPower (`duoShower`, `DUO_BOX`, mucchio ai piedi), esulta
+  saltellando e ringrazia (`DUO_THANKS`), poi se ne va (`WALKERS`); dopo 15 s un'altra auto la rimpiazza. I furgoni della concorrenza restano
   con `stealRival` (rebranding).
 - Decappottabili: stile `cabrio` in `CAR_STYLES` (`cabrioCockpit`) con `cabrioDriver` (bionde, biondi, mori e more che salutano);
   guidandola il personaggio si vede al volante (`SEATS.cabrio`);
@@ -113,6 +114,7 @@ python3 tests/lb_test.py       # classifica con database finto
 python3 tests/pado_test.py     # Padovaland: steccato, rampe, trampolini, micromobilità, decappottabili
 python3 tests/spazio21_test.py  # noleggio su pedane, gommista + monster truck, padel e beach volley
 python3 tests/traffic_test.py   # cattura di auto e decappottabili, guidatori vari
+python3 tests/duo_test.py       # doccia di DuoPower sul proprietario dell'auto catturata, che esulta e ringrazia
 python3 tests/drill_test.py     # trapano nella destra, fori dove tocca la punta (muro, albero, Buca e Fissa)
 python3 tests/paint_test.py    # Dipingi di rosso il Rosso: spruzzo, lavanderia colleghi, completamento
 python3 tests/paint_quit_test.py  # abbandono della missione Dipingi il Rosso (PC e mobile)

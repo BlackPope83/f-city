@@ -3341,8 +3341,8 @@ function borrowCar(t) {
   let d = t.driver; if (d) t.mesh.remove(d); else { const i = Math.floor(Math.random() * 40); d = makeWorker(OUTFIT_DEF, { lite: true, skin: [0xf0bf98, 0xf5d0b0, 0xe8b48c, 0xc68e64][i % 4], hair: [0xf3d27a, 0x2b1b10, 0x3a2416, 0x9a9a9a][(i >> 2) % 4], long: i % 2 === 0, topCol: CAB_TOPS[i % CAB_TOPS.length], pantsCol: [0x2b2b2f, 0x1d3557, 0xb59b6d][i % 3] }); d.traverse(c => { if (c.isMesh) c.castShadow = false; }); }
   const side = new V3(Math.cos(t.a), 0, -Math.sin(t.a)); const U = d.userData;
   for (const o of [U.legL, U.legR, U.armL, U.armR, ...U.knees, ...U.elbows]) o.rotation.set(0, 0, 0);
-  d.scale.setScalar(1); d.position.set(t.pos.x + side.x * 2, 0, t.pos.z + side.z * 2); d.rotation.set(0, Math.atan2(side.x, side.z), 0); scene.add(d);
-  WALKERS.push({ m: d, U, t: 9, dir: side, anim: 0 });
+  d.scale.setScalar(1); d.position.set(t.pos.x + side.x * 2.8, 0, t.pos.z + side.z * 2.8); d.rotation.set(0, Math.atan2(-side.x, -side.z), 0); scene.add(d);
+  WALKERS.push({ m: d, U, t: 11, dir: side, anim: 0, y0: 0 }); duoShower(d.position.x, d.position.z, WALKERS[WALKERS.length - 1]);
   player.car = v; player.mesh.visible = false; toggleDrill(false); sfx('door'); $('veh').textContent = v.name; $('veh').classList.add('on'); vehT = 3;
   big((cab ? 'Decappottabile' : v.name) + ' in prestito!', '', 2.5); say(LEND_LINES[Math.floor(Math.random() * LEND_LINES.length)], 4);
   setTimeout(() => { // un'altra auto prende il suo posto nel traffico
@@ -3351,11 +3351,50 @@ function borrowCar(t) {
     const n = { mesh, pos: new V3(), a: 0, r: 1.15, kind: type, pref: t.pref, cabrio: cab }; if (cab) n.driver = cabrioDriver(mesh, cabSeq++); spawnTraffic(n, true); traffic.push(n);
   }, 15000);
 }
+// in cambio dell'auto: doccia di scatoline rosse DuoPower su chi te l'ha prestata, che esulta e ringrazia
+const DUO_THANKS = ['«Grazie! DuoPower a volontà!»', '«Evviva! Tasselli per tutta la vita!»', '«Che pioggia meravigliosa! Grazie!»', '«Finalmente appendo tutti i quadri!»', '«Grazie fischer! Meglio della lotteria!»', '«Scatoline rosse! Che regalo!»'];
+const DUO_BOX = { geo: new THREE.BoxGeometry(.24, .15, .11), mat: null, showers: [] };
+function duoMat() {
+  if (DUO_BOX.mat) return DUO_BOX.mat;
+  const side = ctex(256, 160, (g, w, h) => { g.fillStyle = '#d50c2f'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(0, h * .62, w, h * .2);
+    g.fillStyle = '#9aa0a6'; g.fillRect(w * .12, h * .3, w * .5, h * .14); g.fillStyle = '#d50c2f'; g.fillRect(w * .62, h * .3, w * .14, h * .14);
+    g.fillStyle = '#fff'; g.font = 'bold 34px Arial'; g.fillText('fischer', 12, 40); g.fillStyle = '#d50c2f'; g.font = 'bold 26px Arial'; g.fillText('DuoPower', 14, h * .78); });
+  const red = lam({ color: 0xd50c2f }), f = lam({ map: side });
+  return DUO_BOX.mat = [red, red, red, red, f, f];
+}
+function duoShower(x, z, w) {
+  const N = 60, im = new THREE.InstancedMesh(DUO_BOX.geo, duoMat(), N); im.castShadow = true; im.frustumCulled = false; scene.add(im);
+  const B = []; for (let k = 0; k < N; k++) { const r = Math.sqrt(Math.random()) * 1.2, a = Math.random() * 6.283;
+    B.push({ p: new V3(x + Math.cos(a) * r, 4 + Math.random() * 5, z + Math.sin(a) * r), v: new V3(rnd(-.4, .4), -rnd(0, 2), rnd(-.4, .4)), r: new THREE.Euler(rnd(0, 6), rnd(0, 6), rnd(0, 6)), s: new V3(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)), rest: false }); }
+  const sh = { im, B, t: 0, life: 13, x, z }; DUO_BOX.showers.push(sh); if (w) w.shower = sh; sfx('cash'); setTimeout(() => sfx('pick'), 600); setTimeout(() => sfx('cash'), 1300); return sh;
+}
+const _dq = new THREE.Quaternion(), _dm = new THREE.Matrix4(), _ds = new V3();
+function duoUpdate(dt) {
+  for (let i = DUO_BOX.showers.length - 1; i >= 0; i--) { const sh = DUO_BOX.showers[i]; sh.t += dt;
+    const fade = Math.min(1, Math.max(0, (sh.life - sh.t) / 1.5));
+    sh.B.forEach((b, k) => {
+      if (!b.rest) { b.v.y -= 9.8 * dt; b.p.addScaledVector(b.v, dt); b.r.x += b.s.x * dt; b.r.y += b.s.y * dt; b.r.z += b.s.z * dt;
+        const gy = groundH(b.p.x, b.p.z) + .075 + .42 * Math.max(0, 1 - Math.hypot(b.p.x - sh.x, b.p.z - sh.z) / 1.1);
+        if (b.p.y < gy) { b.p.y = gy; if (b.v.y < -2.5) { b.v.y *= -.3; b.v.x *= .5; b.v.z *= .5; b.s.multiplyScalar(.4); } else { b.rest = true; b.r.x = 0; b.r.z = 0; } } }
+      _dq.setFromEuler(b.r); _ds.setScalar(fade || .001); _dm.compose(b.p, _dq, _ds); sh.im.setMatrixAt(k, _dm);
+    });
+    sh.im.instanceMatrix.needsUpdate = true;
+    if (sh.t > sh.life) { scene.remove(sh.im); DUO_BOX.showers.splice(i, 1); }
+  }
+}
 function walkersUpdate(dt) {
+  duoUpdate(dt);
   for (let i = WALKERS.length - 1; i >= 0; i--) { const w = WALKERS[i]; w.t -= dt; const U = w.U;
-    if (w.t > 7.6) { U.armR.rotation.set(-2.8, 0, .3 + Math.sin(ftime * 11) * .3); U.legL.rotation.x = U.legR.rotation.x = 0; }
-    else { w.anim += dt * 6; w.m.position.addScaledVector(w.dir, dt * 1.5); const sw = Math.sin(w.anim) * .6; U.legL.rotation.x = sw; U.legR.rotation.x = -sw; U.armL.rotation.x = -sw * .8; U.armR.rotation.set(sw * .8, 0, 0); }
-    bendLimbs(U, false); if (w.t <= 0) { scene.remove(w.m); WALKERS.splice(i, 1); } }
+    if (w.t > 9.8) { U.armR.rotation.set(-2.8, 0, .3 + Math.sin(ftime * 11) * .3); U.armL.rotation.set(0, 0, 0); U.legL.rotation.x = U.legR.rotation.x = 0; }
+    else if (w.t > 5.2) { // sommerso dalle scatoline: esulta saltellando a braccia alzate e ringrazia
+      if (!w.cheer) { w.cheer = true; w.bubble = textSprite(DUO_THANKS[Math.floor(Math.random() * DUO_THANKS.length)], 'rgba(255,255,255,.95)', '#c8102e', 560, 72, 'bold 30px Arial', 60); w.bubble.scale.multiplyScalar(.72); scene.add(w.bubble); w.bubT = 4.4; sfx('boing'); }
+      const j = Math.abs(Math.sin(ftime * 7)); w.m.position.y = j * .28; U.armR.rotation.set(-2.9, 0, .35 + j * .3); U.armL.rotation.set(-2.9, 0, -.35 - j * .3);
+      U.legL.rotation.x = U.legR.rotation.x = -j * .4; w.m.rotation.y += dt * (w.t > 7.2 ? 0 : 2.2);
+    }
+    else { if (w.cheer !== 2) { w.cheer = 2; w.m.position.y = 0; w.m.rotation.y = Math.atan2(w.dir.x, w.dir.z); U.armL.rotation.set(0, 0, 0); U.legL.rotation.set(0, 0, 0); U.legR.rotation.set(0, 0, 0); } w.anim += dt * 6; w.m.position.addScaledVector(w.dir, dt * 1.5); const sw = Math.sin(w.anim) * .6; U.legL.rotation.x = sw; U.legR.rotation.x = -sw; U.armL.rotation.x = -sw * .8; U.armR.rotation.set(sw * .8, 0, 0); }
+    bendLimbs(U, false);
+    if (w.bubble) { w.bubT -= dt; w.bubble.position.set(w.m.position.x, w.m.position.y + 2.75, w.m.position.z); if (w.bubT <= 0) { scene.remove(w.bubble); w.bubble = null; } }
+    if (w.t <= 0) { scene.remove(w.m); if (w.bubble) scene.remove(w.bubble); WALKERS.splice(i, 1); } }
 }
 function stealRival(t) {
   traffic.splice(traffic.indexOf(t), 1);
@@ -4097,7 +4136,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 $('loading').remove();
 hud(); requestAnimationFrame(frame);
 }
