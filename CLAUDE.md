@@ -63,6 +63,11 @@ Lingua dell'interfaccia e dei testi: **italiano**.
   `paintPack` + pistolone `paintGun` (mano destra), V / tasto sinistro / mobile "Spruzza" tenuti premuti; `paintAt` dipinge con
   raggio `PAINT.R`, completata al 90% (`PAINT.GOAL`). Mira lungo il pitch completo (la telecamera si ferma prima, il mirino sale
   sullo schermo). Collega colpito dallo spruzzo: -$40 di lavanderia (`PAINT.fines`), fumetto e macchia; niente trapano né mezzi.
+- Palazzo principale (`palazzo principale, blocco d'ingresso`): `CW.entr` con piano terra arretrato (`PORTICO.core`), piano
+  superiore a sbalzo su pilastri tondi (`PORT_H`, `PORT_D`), parete rossa con porta girevole a vetri, insegna fischer sulla
+  fascia bianca; `briseSoleil()` e `roofFascia()` anche sugli uffici. `CW.office` è ritagliato attorno all'ingresso per
+  lasciare il portico passante.
+- Confine con il distributore Eni: lati `IVY` di `BOUND` = muro rivestito d'edera (3,1 m) e pino marittimo `PINE` sul confine.
 - `navTarget` — freccia/GPS per ogni missione.
 - `trapano sempre in mano` — `handDrill` nella mano **destra** (`elbows[0]`/`armL` = lato destro del personaggio). Fora solo dove
   la punta tocca davvero: `aimHit()` lancia un raggio lungo l'asse del trapano fino alla punta contro `DRILLABLE` (tutto il mondo
