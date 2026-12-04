@@ -29,7 +29,11 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   viti, casco punta da trapano, pantaloni metro, slot `acc`: valigetta, livella, collana di rondelle). Non si comprano: sono
   sparsi in città (puntini viola sul radar, in negozio "In città"), si raccolgono passandoci sopra e si indossano subito.
   Disegnati da `oddTop`, `oddLayer`, `oddCap`, `oddShoe`, `oddMetro`, `oddAcc`; tutti e 12 = bonus $1500.
-- `furgone stile Fiat Ducato` — `ducatoBody`, `cartBody`, `steeringWheel`, `riderUpdate` (pilota visibile su cart/trenino).
+- `furgone stile Fiat Ducato` — `ducatoBody`, `cartBody`, `steeringWheel`, `riderUpdate` (pilota visibile in `SEATS`: cart, trenino,
+  muletto, monster truck, decappottabile).
+- `mezzi da magazzino più realistici` — `tugBody` (trattore elettrico con tettuccio, sedile, gancio), `forkBody` (muletto con
+  contrappeso, montante, carrello `userData.forks` mobile, griglia reggicarico), `monsterBody` + `monsterWheel` (telaio tubolare,
+  ammortizzatori con molle, cabina con vetri trasparenti). Kit comune `vxKit` (`S`, `TB` tubo tra due punti, `fender`, `lamp`).
 - `missions logic` — `M_DEF`, `startMission`, `endMission`, `missionsUpdate`; etichette dei cerchi in `CIRCLE_INFO` e `SHORT`
   (ogni nuova missione va aggiunta in **tutti e tre**).
 - `Allestimento Fiera` — `FAIRS` (fiere → prodotti fischer), baia FIERE accanto ai camion, scatole da caricare. Su mobile il
@@ -126,6 +130,7 @@ python3 tests/mob_paint.py     # mobile verticale/orizzontale con pistolone e pu
 python3 tests/accept_test.py    # mensa/lavaggio: niente freccia finché non si accetta (anche mobile)
 python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopattino
 python3 tests/mob_fiera.py     # mobile: prodotto delle scatole leggibile nell'Allestimento Fiera
+python3 tests/veh_test.py      # trenino, muletto e monster truck con il pilota visibile
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
 Facoltativo, per lavorare offline: copia three.js 0.160 (`build/three.module.js`) in `vendor/three.module.js`.
