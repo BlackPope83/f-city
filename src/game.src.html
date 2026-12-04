@@ -43,6 +43,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #alert{left:50%;top:54px;transform:translateX(-50%) translateY(-8px);width:min(520px,90vw);background:linear-gradient(135deg,#1b1446f2,#4a1d5ef2);border:3px solid #22d3d9;border-radius:12px;padding:10px 16px;font-size:17px;line-height:1.3;opacity:0;transition:opacity .3s,transform .3s;box-shadow:0 0 24px #22d3d966,4px 4px 0 #0008}
 #alert.on{opacity:1;transform:translateX(-50%);pointer-events:auto;cursor:pointer}
 #alert .amin{position:absolute;top:6px;right:8px;width:30px;height:30px;border-radius:50%;border:2px solid #22d3d9;background:#0006;color:#22d3d9;font:16px Bungee,sans-serif;line-height:1;cursor:pointer;padding:0}
+#alert .aok{display:block;margin-top:6px;padding:4px 14px;border-radius:999px;border:2px solid #ffd23f;background:#ffd23f;color:#1b1446;font:14px Bungee,sans-serif;cursor:pointer}#alert.min .aok{display:inline-block;margin:0 0 0 8px;padding:2px 10px;font-size:12px}
 #alert .amin::before{content:'–'}#alert.min .amin::before{content:'+'}
 #alert.min{width:auto;padding:6px 46px 6px 12px;border-radius:999px}#alert.min span{display:none}#alert.min b{display:inline;font-size:14px;margin:0 8px 0 0}#alert.min i{display:inline;margin:0;font-size:14px}
 #alert b{padding-right:34px}#alert b{display:block;font:20px Bungee,sans-serif;color:#22d3d9;margin-bottom:2px}#alert i{display:block;font:700 15px Rajdhani,sans-serif;font-style:normal;color:#ffd23f;margin-top:4px}
@@ -172,7 +173,7 @@ body.mobile #tip b{font-size:13px}body.mobile #tip.on{transform:none}
 body.mobile #alert{left:auto;right:150px;top:52px;width:min(290px,36vw);font-size:12px;padding:6px 40px 6px 10px;opacity:0;transform:translateX(calc(100% + 170px));transition:transform .35s ease,opacity .35s}
 body.mobile #alert.on{opacity:1;transform:none}body.mobile #alert b{font-size:12px}body.mobile #alert span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:11px}body.mobile #alert i{font-size:12px}
 body.mobile #alert .amin{width:26px;height:26px;font-size:13px;top:4px;right:6px}
-body.mobile #alert.min{padding:4px 38px 4px 10px}body.mobile #alert.min span,body.mobile #alert.min b{display:none}body.mobile #alert.min i{display:block;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.mobile #alert.min{min-height:26px;display:flex;align-items:center}
+body.mobile #alert.min{padding:4px 38px 4px 10px}body.mobile #alert.min span,body.mobile #alert.min b{display:none}body.mobile #alert.min i{display:block;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.mobile #alert.min{min-height:26px;display:flex;align-items:center}body.mobile #alert .aok{font-size:12px;padding:3px 10px;margin-top:4px}body.mobile #alert.min .aok{margin:0 0 0 6px;padding:2px 8px;font-size:11px;flex:none}
 body.mobile #alert.on:not(.min) ~ #tip{transform:translateX(calc(100% + 170px))}
 body.mobile #sub{left:50%;top:auto;bottom:8px;width:min(420px,44vw);font-size:13px;line-height:1.25;background:#000a;padding:5px 10px;border-radius:8px;text-shadow:none;opacity:1;transform:translateX(calc(-50% - 75vw));transition:transform .35s ease}
 body.mobile #sub.on{transform:translateX(-50%)}
@@ -1414,7 +1415,8 @@ const EXEC_MSGS = [
 const exec = { phase: 0, next: rnd(60, 90), t: 0, car: null, splats: null, msg: '' };
 function execSplats(v, col, n) { const g = new THREE.Group(); const m = lam({ color: col }); for (let k = 0; k < n; k++) { const s = new THREE.Mesh(new THREE.CircleGeometry(rnd(.08, .22), 8), m); s.rotation.x = -Math.PI / 2; s.position.set(rnd(-.8, .8), k % 3 ? 1.54 : .98, k % 3 ? rnd(-1.1, .7) : rnd(1, 2.1)); g.add(s); } for (let k = 0; k < n / 2; k++) { const s = new THREE.Mesh(new THREE.CircleGeometry(rnd(.08, .18), 8), m); s.position.set(k % 2 ? .91 : -.91, rnd(.45, .85), rnd(-2, 2)); s.rotation.y = k % 2 ? Math.PI / 2 : -Math.PI / 2; g.add(s); } v.mesh.add(g); return g; }
 let alertAuto = 0;
-function execAlert(title, text) { const A = $('alert'); A.innerHTML = ''; const b = document.createElement('b'); b.textContent = title; const s = document.createElement('span'); s.textContent = text; const t = document.createElement('i'); t.id = 'alertT'; const m = document.createElement('button'); m.className = 'amin'; m.type = 'button'; m.setAttribute('aria-label', 'Riduci o espandi l’avviso'); A.append(m, b, s, t); A.classList.remove('min'); A.classList.add('on'); alertAuto = IS_MOB() ? 4 : 7; }
+let alertAcc = null; // azione del pulsante "Accetta" del popup (Invio da tastiera)
+function execAlert(title, text, onAccept) { const A = $('alert'); A.innerHTML = ''; alertAcc = onAccept || null; const b = document.createElement('b'); b.textContent = title; const s = document.createElement('span'); s.textContent = text; const t = document.createElement('i'); t.id = 'alertT'; const m = document.createElement('button'); m.className = 'amin'; m.type = 'button'; m.setAttribute('aria-label', 'Riduci o espandi l’avviso'); A.append(m, b, s, t); if (onAccept) { const ok = document.createElement('button'); ok.className = 'aok'; ok.type = 'button'; ok.textContent = IS_MOB() ? 'Accetta' : 'Accetta (Invio)'; const go = e => { e.stopPropagation(); e.preventDefault(); if (alertAcc) alertAcc(); }; ok.addEventListener('click', go); ok.addEventListener('touchstart', go, { passive: false }); A.append(ok); } A.classList.remove('min'); A.classList.add('on'); alertAuto = IS_MOB() ? 4 : 7; }
 function alertToggle(force) { const A = $('alert'); const min = force !== undefined ? force : !A.classList.contains('min'); A.classList.toggle('min', min); alertAuto = 0; }
 $('alert').addEventListener('click', e => { e.stopPropagation(); alertToggle(); });
 $('alert').addEventListener('touchstart', e => { e.stopPropagation(); }, { passive: true });
@@ -1423,11 +1425,12 @@ function execStart() {
   const v = free[Math.floor(Math.random() * free.length)]; const s = execStalls.find(s => s.car === v);
   if (Math.hypot(v.pos.x - s.x, v.pos.z - s.z) > 2) resetVehicle(v);
   const M2 = EXEC_MSGS[Math.floor(Math.random() * EXEC_MSGS.length)];
-  v.dirt = 1; exec.splats = execSplats(v, M2.mess, M2.n); exec.car = v; exec.role = s.role; exec.phase = 1; exec.t = 30; exec.msg = M2.t.replace('{r}', s.role);
-  execAlert('Allarme lavaggio!', exec.msg + ' Raggiungi la sua auto entro 30 secondi (posti riservati a sinistra delle sbarre).');
+  v.dirt = 1; exec.splats = execSplats(v, M2.mess, M2.n); exec.car = v; exec.role = s.role; exec.phase = 1; exec.acc = false; exec.t = 30; exec.msg = M2.t.replace('{r}', s.role);
+  execAlert('Allarme lavaggio!', exec.msg + ' Raggiungi la sua auto entro 30 secondi (posti riservati a sinistra delle sbarre).', execAccept);
   tone(1200, .12, 'square', .15); tone(900, .12, 'square', .15, .15); tone(1200, .12, 'square', .15, .3);
 }
-function execEnd(ok) {
+function execAccept() { if (exec.phase !== 1 || exec.acc) return; exec.acc = true; execAlert('Missione accettata', 'Segui la freccia fino all’auto del ' + exec.role + ' (posti riservati a sinistra delle sbarre).'); tone(880, .1, 'square', .14); tone(1320, .14, 'square', .12, .1); }
+function execEnd(ok) { alertAcc = null;
   if (ok) setTimeout(markDone, 0);
   $('alert').classList.remove('on'); $('execT').style.display = 'none';
   if (exec.splats) { exec.car.mesh.remove(exec.splats); exec.splats = null; }
@@ -1442,7 +1445,7 @@ function execUpdate(dt) {
   const v = exec.car;
   if (exec.phase === 1) {
     const me = player.car ? player.car.pos : player.pos;
-    if (player.car === v || Math.hypot(me.x - v.pos.x, me.z - v.pos.z) < 5) { exec.phase = 2; exec.t = 60; execAlert('Missione accettata', 'Hai 1 minuto: porta l’auto del ' + exec.role + ' all’autolavaggio Eni e lavala!'); tone(880, .1, 'square', .14); tone(1320, .14, 'square', .12, .1); return; }
+    if (player.car === v || Math.hypot(me.x - v.pos.x, me.z - v.pos.z) < 5) { exec.phase = 2; exec.acc = true; exec.t = 60; execAlert('Missione accettata', 'Hai 1 minuto: porta l’auto del ' + exec.role + ' all’autolavaggio Eni e lavala!'); tone(880, .1, 'square', .14); tone(1320, .14, 'square', .12, .1); return; }
     if (exec.t <= 0) { execEnd(false); say('Troppo tardi: il ' + exec.role + ' ha preso il taxi. Missione persa.', 4); }
   } else {
     if (v.dirt < .05) return execEnd(true);
@@ -2949,8 +2952,8 @@ function navRoute(fx, fz, tx, tz) {
 function navTarget() {
   if (!mission && PADO.fix === 1) { const it = PADO.items.filter(i => !i.got).sort((a, b) => Math.hypot(a.x - player.pos.x, a.z - player.pos.z) - Math.hypot(b.x - player.pos.x, b.z - player.pos.z))[0]; if (it) return [[it.x, it.z], 'FAZ II PLUS']; }
   if (!mission && PADO.fix === 2) { const p = PADO.plates.find(p => !p.done); if (p) return [[p.x, p.z], 'Colonne della torre']; }
-  if (!mission && MENSA.phase === 1 && !MENSA.queue.includes('P')) return [MENSA.app, 'Mensa'];
-  if (!mission && exec.phase === 1) return [[exec.car.pos.x, exec.car.pos.z], 'Auto del ' + exec.role];
+  if (!mission && MENSA.phase === 1 && MENSA.acc && !MENSA.queue.includes('P')) return [MENSA.app, 'Mensa'];
+  if (!mission && exec.phase === 1 && exec.acc) return [[exec.car.pos.x, exec.car.pos.z], 'Auto del ' + exec.role];
   if (!mission && exec.phase === 2) return player.car === exec.car ? [washC, 'Autolavaggio'] : [[exec.car.pos.x, exec.car.pos.z], 'Auto del ' + exec.role];
   const v = player.car;
   if (mission) { const id = mission.def.id;
@@ -3499,17 +3502,19 @@ T.mensaMenu = ctex(256, 384, (g, w, h) => { g.fillStyle = '#1f2a22'; g.fillRect(
 }
 function mSlot(k) { const e = MENSA.e; if (k === 0) return onEdge(e, MENSA.u, 1.3); const row = Math.ceil(k / 2), col = k % 2; return onEdge(e, MENSA.u + row * .78 - (col ? .35 : 0), 1.15 + col * .9 + row * .08); }
 function mensaStart() {
-  MENSA.phase = 1; MENSA.t = 70; MENSA.queue = []; MENSA.serveT = 5; MENSA.dish = MENSA_DISH[Math.floor(Math.random() * MENSA_DISH.length)]; MENSA.warnCar = 0;
+  MENSA.phase = 1; MENSA.acc = false; MENSA.t = 70; MENSA.queue = []; MENSA.serveT = 5; MENSA.dish = MENSA_DISH[Math.floor(Math.random() * MENSA_DISH.length)]; MENSA.warnCar = 0;
   for (const n of NPCS) {
     n.asked = false; n.detour = null; n.stuck = 0; n.talkT = 0; n.wait = 0;
     const dDoor = Math.hypot(n.pos.x - MENSA.door[0], n.pos.z - MENSA.door[1]), dMe = Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z);
     if (n.mode === 'gone' || dDoor < 30 || dMe > 30) { const p = campusSpot(MENSA.app, 32, 115, MENSA.app); if (p) n.pos.set(p[0], 0, p[1]); } // they come out of the offices
     n.mode = 'mensa'; n.tgt = MENSA.app; n.spd = rnd(2.1, 3.3); n.last.copy(n.pos);
   }
-  execAlert('Corsa in mensa!', 'Oggi c’è ' + MENSA.dish + '! La mensa (piano terra del palazzo rosso, lato est) ha aperto: arriva prima dei colleghi, o troverai la coda. Il pranzo finisce tra 70 secondi.');
+  execAlert('Corsa in mensa!', 'Oggi c’è ' + MENSA.dish + '! La mensa (piano terra del palazzo rosso, lato est) ha aperto: arriva prima dei colleghi, o troverai la coda. Il pranzo finisce tra 70 secondi.', mensaAccept);
   tone(523, .12, 'triangle', .15); tone(659, .12, 'triangle', .15, .14); tone(784, .2, 'triangle', .15, .28);
 }
+function mensaAccept() { if (MENSA.phase !== 1 || MENSA.acc) return; MENSA.acc = true; execAlert('Missione accettata', 'Oggi c’è ' + MENSA.dish + '! Segui la freccia fino alla mensa (piano terra del palazzo rosso, lato est) e arriva prima dei colleghi.'); tone(784, .1, 'triangle', .14); tone(1046, .14, 'triangle', .12, .1); }
 function mensaEnd(ok) {
+  alertAcc = null;
   MENSA.phase = 0; MENSA.next = rnd(300, 420); $('alert').classList.remove('on'); $('execT').style.display = 'none';
   for (const n of NPCS) { if (n.mode === 'gone') { n.pos.set(MENSA.door[0] + rnd(-1, 1), 0, MENSA.door[1] + rnd(-1, 1)); n.pos.add(new V3(MENSA.e.n[0], 0, MENSA.e.n[1]).multiplyScalar(1.6)); } n.mode = 'wander'; n.tgt = null; n.wait = rnd(0, 4); n.spd = rnd(1.1, 1.5); n.detour = null; }
   MENSA.queue = [];
@@ -3557,6 +3562,7 @@ function gameStep(now) {
   if (LAB.active) { labUpdate(dt); radioTick(); for (const k in pressed) delete pressed[k]; return; }
   for (const t of tramps) { const u = t.mesh.userData; if (u.sq > 0) { u.sq -= dt; t.mesh.children[0].position.y = .55 - Math.sin(u.sq / .35 * Math.PI) * .25; } }
   if (state.started) {
+    if ((pressed.Enter || pressed.NumpadEnter) && alertAcc && $('alert').classList.contains('on')) alertAcc();
     if (SPORT.on) { if (pressed.KeyE) { sportSwing(); delete pressed.KeyE; } if (pressed.KeyQ) { sportEnd(null); delete pressed.KeyQ; } delete pressed.KeyF; }
     if (pressed.KeyE) { if (player.car) { enterExit(); delete pressed.KeyE; } else if (!player.ride && !interact.some(it => Math.hypot(it.x - player.pos.x, it.z - player.pos.z) < it.r) && (vehicles.some(v => !v.sunk && Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z) < 4.2) || traffic.some(t => t.brand && Math.hypot(t.pos.x - player.pos.x, t.pos.z - player.pos.z) < 4.8))) { enterExit(); delete pressed.KeyE; } }
     if (pressed.KeyF) { const v = player.car; if (!v) toggleDrill(); else if (v.type === 'fork') { v.forkTarget = v.fork > .5 || (v.forkTarget || 0) > .5 ? 0 : 1.3; tone(v.forkTarget ? 520 : 380, .12, 'square', .1); } }
