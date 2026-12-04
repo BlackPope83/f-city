@@ -289,7 +289,7 @@ const AI = [[0.199139, -0.010336, -75.562899], [0.001031, 0.198439, -161.091111]
 const PX = (px, py) => [AI[0][0] * px + AI[0][1] * py + AI[0][2], AI[1][0] * px + AI[1][1] * py + AI[1][2]];
 const PXS = a => a.map(p => PX(p[0], p[1]));
 const BOUND = [[-57.6, 33.5], [-1.6, -112.8], [83.3, -80.8], [119.9, -177.1], [127.3, -174.7], [142.0, -168.9], [146.7, -181.4], [225.7, -150.1], [159.0, 31.1], [71.3, 1.5], [59.9, 7.8], [46.8, 48.4], [29.7, 42.6], [22.0, 63.1]]; // fischer property line, from the boundary drawn on the OpenStreetMap view (aligned to OSM within ~0.7 m)
-const GATE = [11, 12], HEDGE = new Set();
+const GATE = [11, 12], HEDGE = new Set(), IVY = new Set([9, 10]); // IVY: muro rivestito d'edera tra fischer e il distributore Eni
 
 /* ---------- renderer / scene ---------- */
 const canvas = $('gl');
@@ -369,6 +369,10 @@ T.fisOffice = ctex(256, 256, (g, w, h) => {
   g.fillStyle = '#2f4a5a'; g.fillRect(0, 96, w, 110); g.fillStyle = '#6f97ab'; for (let x = 4; x < w; x += 42) g.fillRect(x, 102, 36, 98);
   g.fillStyle = '#f4f2ee'; for (let x = 0; x < w; x += 42) g.fillRect(x, 96, 4, 110); g.fillStyle = '#cfcac2'; g.fillRect(0, 206, w, 50);
 });
+T.ivy = ctex(256, 256, (g, w, h) => { g.fillStyle = '#2f5a24'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const x = Math.random() * w, y = Math.random() * h, r = 2 + Math.random() * 5; g.fillStyle = ['#244a1c', '#3b6e2c', '#4f8738', '#1d3b17', '#5d9a40'][i % 5]; g.beginPath(); g.ellipse(x, y, r, r * .7, Math.random() * 3, 0, 6.283); g.fill(); } });
+T.entrUp = ctex(256, 256, (g, w, h) => { g.fillStyle = '#f2f1ec'; g.fillRect(0, 0, w, h); g.fillStyle = '#3b4f5c'; g.fillRect(0, 62, w, 128); g.fillStyle = '#7fa3b8'; for (let x = 5; x < w; x += 64) g.fillRect(x, 68, 54, 116); g.fillStyle = '#e6e4de'; for (let x = 0; x < w; x += 64) g.fillRect(x, 62, 5, 128); g.fillStyle = '#d9d6cf'; g.fillRect(0, 252, w, 4); });
+T.entrLow = ctex(256, 256, (g, w, h) => { g.fillStyle = '#e9e7e2'; g.fillRect(0, 0, w, h); g.fillStyle = '#41545f'; g.fillRect(0, 40, w, 190); g.fillStyle = '#9cbccd'; for (let x = 6; x < w; x += 48) g.fillRect(x, 46, 40, 178); g.fillStyle = '#cfcbc3'; g.fillRect(0, 230, w, 26); });
+T.brise = ctex(256, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#c3c7cb'; for (let y = 2; y < h; y += 11) g.fillRect(0, y, w, 6); g.fillStyle = '#e4e6e8'; for (let y = 2; y < h; y += 11) g.fillRect(0, y, w, 2); g.fillStyle = '#d7dadd'; for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 6, h); });
 T.glass = ctex(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#7fb8d6'); gr.addColorStop(.5, '#d9f0ff'); gr.addColorStop(1, '#5e8fb0'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#e8e8e8'; for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 6, h); g.fillRect(0, 0, w, 6); g.fillRect(0, 128, w, 6); });
 T.brick = ctex(256, 256, (g, w, h) => { g.fillStyle = '#9e2a22'; g.fillRect(0, 0, w, h); g.fillStyle = '#b7382c'; for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 16; x < w; x += 32) g.fillRect(x + 1, y + 1, 30, 14); noise(g, w, h, 800, .25, ['#6b1a14', '#d14b3c']); });
 T.roof = ctex(256, 256, (g, w, h) => { g.fillStyle = '#c9c9cc'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 10) { g.fillStyle = y % 20 ? '#bbbbbe' : '#d8d8db'; g.fillRect(0, y, w, 4); } noise(g, w, h, 1500, .2, ['#999', '#eee']); });
@@ -561,6 +565,8 @@ const CPX = {
   park: [[300, 905], [358, 888], [470, 918], [500, 935], [545, 975], [505, 1080], [262, 995]]
 };
 const CW = {}; for (const k in CPX) CW[k] = PXS(CPX[k]);
+// uffici: pianta ritagliata attorno al blocco d'ingresso, così il portico sotto lo sbalzo resta libero e passante (foto)
+CW.office = [CW.office[0], CW.office[1], [15.46, 11.05], CW.entr[0], [-0.9, 15.69], CW.office[4], CW.office[5], CW.office[6]];
 T.redOff = ctex(256, 256, (g, w, h) => { g.fillStyle = '#a5342d'; g.fillRect(0, 0, w, h); g.fillStyle = '#8f2a24'; for (let y = 0; y < h; y += 12) g.fillRect(0, y, w, 2); g.fillStyle = '#2d2830'; g.fillRect(0, 92, w, 74); g.fillStyle = '#c9c2bb'; for (let x = 0; x < w; x += 32) g.fillRect(x, 92, 4, 74); g.fillStyle = '#7d211c'; g.fillRect(0, 0, w, 8); });
 T.logi = ctex(256, 512, (g, w, h) => { g.fillStyle = '#f1f1ef'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { g.fillStyle = '#e4e4e2'; g.fillRect(x, 0, 2, h); } g.fillStyle = '#9da3a8'; g.fillRect(0, 150, w, 26); g.fillStyle = '#3c4148'; g.fillRect(0, 312, w, 30); g.fillStyle = '#9fb4c3'; for (let x = 6; x < w; x += 32) g.fillRect(x, 316, 26, 22); g.fillStyle = '#3b3f45'; g.fillRect(18, 420, 96, 92); g.fillRect(146, 420, 96, 92); g.fillStyle = '#d50c2f'; g.fillRect(0, 410, w, 8); });
 T.hallW = ctex(256, 512, (g, w, h) => { g.fillStyle = '#d4d7db'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { g.fillStyle = x % 16 ? '#c6c9ce' : '#e0e2e5'; g.fillRect(x, 0, 3, h); } g.fillStyle = '#d50c2f'; g.fillRect(0, h - 46, w, 14); });
@@ -645,8 +651,38 @@ function fireStairs(e, H, fh, atU) { // external steel escape stairs
 // ---- west production warehouse + south office (white walls, as in the aerial/3D view)
 campusBld(CW.ware, 10.5, wl(T.wareW, 6, 10.5), rf(T.roofRib, 8));
 campusBld(CW.office, 8, wl(T.fisOffice, 5, 4), lam({ color: 0xcfcfd1 }));
-campusBld(CW.entr, 10, wl(T.glass, 4, 5, 0xffffff, 0x112233), lam({ color: 0xe6e4df }));
-faceSign(CW.entr, [-SU, CU], T.logoW, 7, 1.75, 7.6);
+// ---- palazzo principale, blocco d'ingresso (foto): bianco, brise-soleil, cornicione in cemento, piano superiore a sbalzo
+//      su pilastri tondi = portico davanti all'ingresso (parete rossa + porta a vetri), insegna fischer rossa sulla fascia bianca
+const ENTR_H = 9, PORT_H = 3.6, PORT_D = 4.4, concM = lam({ color: 0xc9c5bc });
+function briseSoleil(P, y0, y1, minL = 6) { for (const e of edgesOf(P)) { if (e.L < minL) continue; const t = T.brise.clone(); t.needsUpdate = true; t.repeat.set(e.L / 3, (y1 - y0) / 1.5); const m = new THREE.Mesh(new THREE.PlaneGeometry(e.L - .4, y1 - y0), new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: .5, side: THREE.DoubleSide })); put(m, e, e.L / 2, (y0 + y1) / 2, .55); for (let u = .3; u < e.L; u += Math.max(2.5, e.L / Math.round(e.L / 3.2))) put(boxM(.08, y1 - y0 + .3, .5, metal), e, u, (y0 + y1) / 2, .3); } }
+function roofFascia(P, h, d = .75) { for (const e of edgesOf(P)) { const f = boxM(e.L + 1.1, d, .55, concM); put(f, e, e.L / 2, h - d / 2 + .15, .22); } }
+const PORTICO = {};
+{ const P = CW.entr, eS = edgeToward(P, [-SU, CU]), n = eS.n, onS = p => Math.hypot(p[0] - eS.a[0], p[1] - eS.a[1]) < .01 || Math.hypot(p[0] - eS.b[0], p[1] - eS.b[1]) < .01;
+  const core = P.map(p => onS(p) ? [p[0] - n[0] * PORT_D, p[1] - n[1] * PORT_D] : p); PORTICO.core = core; PORTICO.e = eS;
+  campusBld(core, PORT_H, wl(T.entrLow, 4, PORT_H), lam({ color: 0xd9d6cf }));
+  later(() => flatPoly([eS.a, eS.b, [eS.b[0] - n[0] * PORT_D, eS.b[1] - n[1] * PORT_D], [eS.a[0] - n[0] * PORT_D, eS.a[1] - n[1] * PORT_D]].map(p => [p[0] + n[0] * .3, p[1] + n[1] * .3]), .07, lam({ map: T.cobble }), 3)); // pavimento del portico
+  const sh = new THREE.Shape(P.map(p => new THREE.Vector2(p[0], -p[1]))), g = new THREE.ExtrudeGeometry(sh, { depth: ENTR_H - PORT_H, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+  const up = new THREE.Mesh(g, [lam({ color: 0xdcd8d0 }), wl(T.entrUp, 6, ENTR_H - PORT_H)]); up.position.y = PORT_H; up.castShadow = up.receiveShadow = true; up.userData.wall = 'pieno'; scene.add(up); wallMeshes.push(up); BLD.push({ P, h: ENTR_H, fis: true });
+  briseSoleil(P, PORT_H + 1.6, ENTR_H - 1.2, 4); roofFascia(P, ENTR_H);
+  // soletta del primo piano (bordo in cemento sopra il portico)
+  { const sl = boxM(eS.L + .4, .45, .5, concM); put(sl, eS, eS.L / 2, PORT_H + .1, .2); }
+  // pilastri tondi in cemento
+  const nP = Math.max(3, Math.round(eS.L / 4.2)); PORTICO.cols = [];
+  for (let k = 0; k <= nP; k++) { const u = .7 + (eS.L - 1.4) * k / nP, [x, z] = onEdge(eS, u, -.6); const c = new THREE.Mesh(new THREE.CylinderGeometry(.27, .3, PORT_H, 14), concM); c.position.set(x, PORT_H / 2, z); c.castShadow = true; c.userData.wall = 'pieno'; scene.add(c); wallMeshes.push(c); addBoxCol(x, z, .55, .55, 0, PORT_H); PORTICO.cols.push([x, z]); }
+  // in fondo al portico: parete rossa con la porta girevole a vetri (foto)
+  const eC = edgeToward(core, [-SU, CU]); PORTICO.door = onEdge(eC, eC.L * .62, 1.2);
+  const red = new THREE.Mesh(new THREE.PlaneGeometry(4.6, PORT_H - .05), lam({ color: 0xc8202a })); put(red, eC, eC.L * .62, PORT_H / 2, .04);
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.7), lam({ map: T.glass, emissive: 0x112233 })); put(gl, eC, eC.L * .62, 1.35, .08);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 2.7, 20, 1, true, -Math.PI / 2, Math.PI), new THREE.MeshLambertMaterial({ color: 0xbfe3f2, transparent: true, opacity: .45, side: THREE.DoubleSide })); put(drum, eC, eC.L * .62, 1.35, .1); drum.rotation.y = eC.ang;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, .18, 20, 1, false, -Math.PI / 2, Math.PI), metal); put(cap, eC, eC.L * .62, 2.78, .1); cap.rotation.y = eC.ang;
+  const lg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .28), lam({ map: T.logoRed })); put(lg, eC, eC.L * .62 - 1.7, 2.6, .06);
+  // insegna fischer rossa sulla fascia bianca sopra il portico
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.25), lam({ map: T.logoW, emissive: 0x222222 })); put(sg, eS, eS.L / 2, PORT_H + .95, .62);
+  // faretti sotto lo sbalzo
+  for (let k = 0; k < nP; k++) { const [x, z] = onEdge(eS, .7 + (eS.L - 1.4) * (k + .5) / nP, -PORT_D / 2); const l = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .04, 10), lam({ color: 0xffffff, emissive: 0xfff2c0 })); l.position.set(x, PORT_H - .03, z); scene.add(l); }
+}
+// edificio uffici lungo: brise-soleil al primo piano e cornicione in cemento come nelle foto
+briseSoleil(CW.office, 5.1, 7.3, 8); roofFascia(CW.office, 8);
 faceSign(CW.office, [-SU, CU], T.logoW, 6, 1.5, 6.4);
 // ---- long canopy along the warehouse (red fascia, corrugated underside, red sectional doors, red double lines)
 const WCAN = bigCanopy(CW.annex, 6.2, PX(697, 440), PX(560, 858));
@@ -736,11 +772,23 @@ zebra(...PX(655, 622), -TH - 1.25, 5, 3); zebra(...PX(765, 668), -TH, 5, 3); zeb
     if (i >= GATE[0] && i < GATE[1]) continue;
     const a = BOUND[i], b = BOUND[(i + 1) % BOUND.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .2) continue;
     const ang = Math.atan2(-(b[1] - a[1]), b[0] - a[0]), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+    if (IVY.has(i)) { const t = T.ivy.clone(); t.needsUpdate = true; t.repeat.set(L / 3, 1); const iv = boxM(L, 3.1, .7, lam({ map: t })); iv.material.map.repeat.set(1 / 3, 1 / 3); iv.position.set(mx, 1.55, mz); iv.rotation.y = ang; iv.userData.wall = 'pieno'; scene.add(iv); wallMeshes.push(iv);
+      const bumpM = lam({ map: t, color: 0xdfe8d8 }); for (let u = 1; u < L - 1; u += 2.2) { const bu = new THREE.Mesh(new THREE.IcosahedronGeometry(.7 + Math.random() * .4, 0), bumpM); const f = u / L; bu.position.set(a[0] + (b[0] - a[0]) * f, 2.9 + Math.random() * .3, a[1] + (b[1] - a[1]) * f); bu.scale.set(1.3, .6, .8); bu.rotation.y = ang; scene.add(bu); }
+      addSeg(a[0], a[1], b[0], b[1], 3.1); continue; }
     if (HEDGE.has(i)) { const hd = boxM(L, 2.4, 1.3, lam({ color: 0x3f7a35 })); hd.position.set(mx, 1.2, mz); hd.rotation.y = ang; scene.add(hd); const kb = boxM(L, .45, .3, lam({ color: 0xd84a3a })); kb.position.set(mx, .22, mz); kb.rotation.y = ang; scene.add(kb); }
     else { const m = new THREE.Mesh(new THREE.PlaneGeometry(L, 2.3), new THREE.MeshLambertMaterial({ map: fenceTexFor(L), transparent: true, alphaTest: .5, side: THREE.DoubleSide })); m.position.set(mx, 1.15, mz); m.rotation.y = ang; scene.add(m); }
     addSeg(a[0], a[1], b[0], b[1], 2.3);
   }
 }
+// pino marittimo sul confine con l'Eni (foto dall'ingresso): tronco alto e inclinato, chioma larga a ombrello
+const PINE = (() => { const a = BOUND[10], b = BOUND[11], f = .42, L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [t[1], -t[0]]; // n: lato Eni
+  const x = a[0] + (b[0] - a[0]) * f + n[0] * 1.4, z = a[1] + (b[1] - a[1]) * f + n[1] * 1.4, g = new THREE.Group(); g.position.set(x, 0, z);
+  const bark = lam({ color: 0x6b4a33 }), leaf = [lam({ color: 0x2f5a2a }), lam({ color: 0x3b6b31 }), lam({ color: 0x264d24 })];
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(.32, .5, 9, 10), bark); tr.position.set(.5, 4.5, 0); tr.rotation.z = -.11; g.add(tr);
+  for (const yaw of [0, 2.1, 4.2]) { const arm = new THREE.Group(); arm.position.set(.95, 8.6, 0); arm.rotation.y = yaw; const br = new THREE.Mesh(new THREE.CylinderGeometry(.11, .19, 3.2, 7), bark); br.position.set(0, 1.3, .9); br.rotation.x = .75; arm.add(br); g.add(arm); }
+  const blobs = [[1, 10.4, 0, 4.2], [-2.6, 9.9, 1.8, 3], [3.6, 9.8, -2.2, 3], [-1, 10.1, -2.8, 2.8], [2.6, 10.6, 2.6, 2.8], [.4, 11.2, .4, 3]];
+  blobs.forEach(([dx, y, dz, r], k) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leaf[k % 3]); m.position.set(dx, y, dz); m.scale.set(1, .42, 1); m.castShadow = true; g.add(m); });
+  g.traverse(o => { if (o.isMesh) o.userData.wall = 'legno'; }); g.rotation.y = Math.random() * 6.28; scene.add(g); addBoxCol(x + .5, z, .9, .9, 0, 6); return { x, z, g }; })();
 const gate = { arm: null, open: 0, mid: [0, 0] };
 {
   const ga = BOUND[GATE[0]], gb = BOUND[GATE[1]]; const L = Math.hypot(gb[0] - ga[0], gb[1] - ga[1]); gate.mid = [(ga[0] + gb[0]) / 2, (ga[1] + gb[1]) / 2];
@@ -3749,7 +3797,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { aimHit, handDrill, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { aimHit, handDrill, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 $('loading').remove();
 hud(); requestAnimationFrame(frame);
 }
