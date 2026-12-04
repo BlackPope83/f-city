@@ -70,6 +70,8 @@ Lingua dell'interfaccia e dei testi: **italiano**.
   `paintPack` + pistolone `paintGun` (mano destra), V / tasto sinistro / mobile "Spruzza" tenuti premuti; `paintAt` dipinge con
   raggio `PAINT.R`, completata al 90% (`PAINT.GOAL`). Mira lungo il pitch completo (la telecamera si ferma prima, il mirino sale
   sullo schermo). Collega colpito dallo spruzzo: -$40 di lavanderia (`PAINT.fines`), fumetto e macchia; niente trapano né mezzi.
+  Abbandono: Q (mobile "Abbandona" → "Conferma") due volte entro 3 s reali (`paintQuit`, `PAINT.quitAt`): vernice azzerata,
+  cerchio di nuovo visibile ma `d.armed = false` finché non esci dal cerchio.
 - Palazzo principale (`palazzo principale, blocco d'ingresso`): `CW.entr` con piano terra arretrato (`PORTICO.core`), piano
   superiore a sbalzo su pilastri tondi (`PORT_H`, `PORT_D`), parete rossa con porta girevole a vetri, insegna fischer sulla
   fascia bianca; `briseSoleil()` e `roofFascia()` anche sugli uffici. `CW.office` è ritagliato attorno all'ingresso per
@@ -108,6 +110,7 @@ python3 tests/spazio21_test.py  # noleggio su pedane, gommista + monster truck, 
 python3 tests/traffic_test.py   # cattura di auto e decappottabili, guidatori vari
 python3 tests/drill_test.py     # trapano nella destra, fori dove tocca la punta (muro, albero, Buca e Fissa)
 python3 tests/paint_test.py    # Dipingi di rosso il Rosso: spruzzo, lavanderia colleghi, completamento
+python3 tests/paint_quit_test.py  # abbandono della missione Dipingi il Rosso (PC e mobile)
 python3 tests/mob_paint.py     # mobile verticale/orizzontale con pistolone e pulsante Spruzza
 python3 tests/accept_test.py    # mensa/lavaggio: niente freccia finché non si accetta (anche mobile)
 python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopattino

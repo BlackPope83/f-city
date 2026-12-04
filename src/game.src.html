@@ -2129,7 +2129,8 @@ if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('mobile'
     { k: 'KeyH', label: () => 'Clacson', show: () => !!player.car },
     { k: 'Digit1', label: () => 'Ciao!', show: () => MP.online > 0 && !player.car && !player.drillOut },
     { k: 'KeyM', label: () => 'Radio', show: () => !!player.car },
-    { k: 'KeyQ', label: () => 'Esci', show: () => SPORT.on }
+    { k: 'KeyQ', label: () => 'Esci', show: () => SPORT.on },
+    { k: 'KeyQ', label: () => PAINT.quitAt > performance.now() ? 'Conferma' : 'Abbandona', show: () => PAINT.on && !player.car }
   ];
   for (const d of BTN) { const b = document.createElement('button'); b.dataset.k = d.k; if (d.main) b.className = 'main'; $('btns').append(b); d.el = b; }
   window.mobileButtons = () => { for (const d of BTN) { const on = state.started && d.show(); d.el.style.display = on ? '' : 'none'; if (on) { const t = d.label(); if (d.el.textContent !== t) d.el.textContent = t; } } };
@@ -3061,13 +3062,20 @@ function paintClear(full) { PAINT.cov = 0; for (const w of PAINT.walls) { w.g.fi
 function paintStart() {
   toggleDrill(false); paintClear(false); PAINT.on = true; PAINT.fines = 0; PAINT.hitCd = new Map(); paintPack.visible = paintGun.visible = true; $('cross').style.display = 'block'; $('cross').className = 'hud';
   const mob = document.body.classList.contains('mobile');
-  help('Zaino in spalla! Mira una parete del palazzo rosso e tieni premuto ' + (mob ? '<kbd>Spruzza</kbd>' : '<kbd>V</kbd> o il <kbd>tasto sinistro</kbd>') + ' per dipingere. Guarda in alto per arrivare fino al tetto. Dipingi almeno il <b>90%</b>. Non spruzzare i colleghi: la lavanderia la paghi tu (-$40)!', 9);
+  help('Zaino in spalla! Mira una parete del palazzo rosso e tieni premuto ' + (mob ? '<kbd>Spruzza</kbd>' : '<kbd>V</kbd> o il <kbd>tasto sinistro</kbd>') + ' per dipingere. Guarda in alto per arrivare fino al tetto. Dipingi almeno il <b>90%</b>. Non spruzzare i colleghi: lavanderia a tuo carico (-$40)! Uscire: ' + (mob ? '<kbd>Abbandona</kbd>' : '<kbd>Q</kbd>') + ' ×2.', 9); PAINT.quitAt = 0;
 }
 function paintEnd(ok) {
   for (const n of NPCS) if (n.splat) { n.mesh.remove(n.splat); n.splat = null; }
   PAINT.on = false; PAINT.spray = false; paintPack.visible = paintGun.visible = false; $('cross').style.display = 'none'; $('cross').style.left = $('cross').style.top = ''; camPitch = Math.max(camPitch, -.1);
   if (ok) { paintClear(true); say('Il Rosso è tornato rosso fischer!' + (PAINT.fines ? ' Lavanderia pagata ai colleghi: $' + PAINT.fines + '.' : ' E nessun collega macchiato, complimenti!'), 5); }
   else paintClear(false);
+}
+// abbandono della missione "Dipingi di rosso il Rosso": Q (o "Abbandona" su mobile) due volte entro 3 secondi
+function paintQuit() {
+  if (!(PAINT.quitAt > performance.now())) { PAINT.quitAt = performance.now() + 3000; say('Vuoi abbandonare la missione? Premi di nuovo ' + (document.body.classList.contains('mobile') ? '«Conferma»' : 'Q') + ' entro 3 secondi.', 3); tone(440, .08, 'square', .1); return; }
+  PAINT.quitAt = 0; const pct = Math.round(PAINT.cov * 100); const d = mission.def;
+  $('timer').style.display = 'none'; $('count').style.display = 'none'; paintEnd(false); if (mission.dest) scene.remove(mission.dest); d.mk.visible = true; d.armed = false; /* riparte solo dopo essere usciti dal cerchio */ mission = null;
+  big('Missione abbandonata', 'Il Rosso resta sbiadito (eri al ' + pct + '%)', 3); say('Zaino e pistolone riconsegnati. Puoi riprovare quando vuoi dal cerchio rosa.', 3.5); tone(330, .15, 'triangle', .1);
 }
 function paintAt(w, uv) { // segna la vernice su una parete (uv del punto colpito), raggio PAINT.R metri
   const L = w.e.L, H = RED_H, u = uv.x * L, v = uv.y * H, R = PAINT.R, ppm = PAINT.PPM, g = w.g, px = u * ppm, py = (1 - uv.y) * w.cv.height;
@@ -3917,6 +3925,7 @@ function gameStep(now) {
   if (state.started) {
     if ((pressed.Enter || pressed.NumpadEnter) && alertAcc && $('alert').classList.contains('on')) alertAcc();
     if (SPORT.on) { if (pressed.KeyE) { sportSwing(); delete pressed.KeyE; } if (pressed.KeyQ) { sportEnd(null); delete pressed.KeyQ; } delete pressed.KeyF; }
+    if (PAINT.on && mission && mission.def.id === 'paint') { if (pressed.KeyQ) { paintQuit(); delete pressed.KeyQ; } }
     if (pressed.KeyE) { if (player.car) { enterExit(); delete pressed.KeyE; } else if (!player.ride && !interact.some(it => Math.hypot(it.x - player.pos.x, it.z - player.pos.z) < it.r) && (vehicles.some(v => !v.sunk && Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z) < 4.2) || traffic.some(t => Math.hypot(t.pos.x - player.pos.x, t.pos.z - player.pos.z) < 4.8))) { enterExit(); delete pressed.KeyE; } }
     if (pressed.KeyF) { const v = player.car; if (!v) toggleDrill(); else if (v.type === 'fork') { v.forkTarget = v.fork > .5 || (v.forkTarget || 0) > .5 ? 0 : 1.3; tone(v.forkTarget ? 520 : 380, .12, 'square', .1); } }
     if (pressed.KeyV) fireDrill();
