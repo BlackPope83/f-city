@@ -57,6 +57,13 @@ Lingua dell'interfaccia e dei testi: **italiano**.
 - Decappottabili: stile `cabrio` in `CAR_STYLES` (`cabrioCockpit`) con `cabrioDriver` (bionde, biondi, mori e more che salutano);
   guidandola il personaggio si vede al volante (`SEATS.cabrio`);
   auto in più su `PADO_ROADS` (Viale della Regione Veneto, Via delle Gramogne), traffico con `t.pref`.
+- Rampe: tutte in `RAMP_SPOTS` ([x, z, angolo, lunghezza, larghezza, altezza], anche quelle di Padovaland), create **prima** di
+  alberi, palme, cipressi, lampioni e oggetti. `addRamp` fa un cuneo a trapezio (ingresso largo `w0 = 1,45 × w`, `groundH` segue
+  il trapezio), corrimano bianco/rossi e frecce gialle sul corridoio. `inRampLane(x, z, pad, land)` = corridoio d'accesso
+  (`RAMP_LANE` = 18 m) e, con `land`, zona d'atterraggio: `nearRamp` lo usa per tenere lontani alberi e palme, `laneFree`
+  sposta di lato lampioni e oggetti (`addProp`).
+- Spartitraffico del Corso (`MEDIAN`): ogni aiuola passa da `medianOk` (centro, angoli e lati fuori da `onCarriageway`), altrimenti
+  si restringe o si scarta: niente erba sull'asfalto vicino a incroci e svincoli.
 - Movimento a piedi e veicoli a sotto-passi (`collide` ogni ≤25 cm): niente attraversamento dei muri sottili a basso fps.
 - `Dipingi di rosso il Rosso` — palazzo rosso con texture sbiadita `T.redCorFaded`; sopra ogni parete una lastra di vernice
   (`PAINT.walls`: `T.redCor` vivo + `alphaMap` su canvas della copertura, griglia 1 m in `cells`). Missione `paint`: zaino

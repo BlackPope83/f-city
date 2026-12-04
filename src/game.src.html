@@ -810,18 +810,36 @@ const FLAGPOS = [36.5, 39, 41.5].map(u => [-32.2 + 0.954 * u + 0.299 * 2.2, 39.6
 /* ---------- ramps ---------- */
 const ramps = [];
 const PADS = []; // pedane del noleggio (altezza del terreno)
+// rampa a cuneo con ingresso più largo (trapezio: w0 in basso, w in cima), bordi a strisce e frecce gialle sul corridoio d'accesso
+const RAMP_LANE = 18; // metri liberi davanti a ogni rampa
+const rampM = () => rampM.m || (rampM.m = lam({ map: T.ramp, side: THREE.DoubleSide })), rampSideM = () => rampSideM.m || (rampSideM.m = lam({ color: 0x2b2b30, side: THREE.DoubleSide }));
 function addRamp(x, z, a, len = 10, w = 5, h = 2.6) {
-  const sh = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(len, 0), new THREE.Vector2(len, h)]);
-  const g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false }); g.rotateY(-Math.PI / 2); g.translate(w / 2, 0, -len / 2);
-  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 4, uv.getY(i) / 4);
-  const m = new THREE.Mesh(g, lam({ map: T.ramp })); m.position.set(x, 0, z); m.rotation.y = a; m.castShadow = m.receiveShadow = true; scene.add(m);
-  const r = { x, z, a, len, w, h }; ramps.push(r);
-  const s = Math.sin(a), c = Math.cos(a); const bx = x + s * len / 2, bz = z + c * len / 2;
+  const w0 = w * 1.45, L2 = len / 2, slope = Math.hypot(len, h);
+  const P = [], UV = [], S2 = [], push = (arr, uv, pts) => pts.forEach(p => arr.push(...p)) || uv && UV.push(...uv);
+  // superficie inclinata
+  push(P, [-w0 / 8, 0, w0 / 8, 0, w / 8, slope / 4, -w0 / 8, 0, w / 8, slope / 4, -w / 8, slope / 4], [[-w0 / 2, 0, -L2], [w0 / 2, 0, -L2], [w / 2, h, L2], [-w0 / 2, 0, -L2], [w / 2, h, L2], [-w / 2, h, L2]]);
+  // fianchi e retro
+  push(S2, null, [[-w0 / 2, 0, -L2], [-w / 2, h, L2], [-w / 2, 0, L2], [w0 / 2, 0, -L2], [w / 2, 0, L2], [w / 2, h, L2], [-w / 2, 0, L2], [-w / 2, h, L2], [w / 2, h, L2], [-w / 2, 0, L2], [w / 2, h, L2], [w / 2, 0, L2]]);
+  const g1 = new THREE.BufferGeometry(); g1.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g1.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g1.computeVertexNormals();
+  const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(S2, 3)); g2.computeVertexNormals();
+  const grp = new THREE.Group(); const m = new THREE.Mesh(g1, rampM()), sd = new THREE.Mesh(g2, rampSideM()); m.castShadow = m.receiveShadow = sd.castShadow = true; grp.add(m, sd);
+  // corrimano bassi bianco/rossi lungo i bordi inclinati (solo estetica)
+  for (const sg of [-1, 1]) { const ax = sg * w0 / 2, bx = sg * w / 2, L = Math.hypot(len, h, bx - ax); const rail = new THREE.Mesh(new THREE.BoxGeometry(.12, .12, L), lam({ map: rampRail() })); rail.position.set((ax + bx) / 2, h / 2 + .06, 0); rail.lookAt(bx, h + .06, L2); grp.add(rail); }
+  grp.position.set(x, 0, z); grp.rotation.y = a; scene.add(grp);
+  const r = { x, z, a, len, w, w0, h, mesh: grp }; ramps.push(r);
+  const s = Math.sin(a), c = Math.cos(a); const bx = x + s * L2, bz = z + c * L2;
   addSeg(bx - c * w / 2, bz + s * w / 2, bx + c * w / 2, bz - s * w / 2, .7);
+  // frecce gialle sul corridoio d'accesso
+  later(() => { const at = new THREE.MeshBasicMaterial({ map: rampArrow(), transparent: true, depthWrite: false }); for (const d of [4, 9, 14]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.4), at); q.rotation.order = 'YXZ'; q.rotation.set(-Math.PI / 2, a + Math.PI, 0); q.position.set(x - s * (L2 + d), .08, z - c * (L2 + d)); scene.add(q); } });
+  return r;
 }
+function rampRail() { return rampRail.t || (rampRail.t = ctex(64, 16, (g, w, h) => { for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#e0102f'; g.fillRect(i * 16, 0, 16, h); } }, 6, 1)); }
+function rampArrow() { return rampArrow.t || (rampArrow.t = ctex(128, 192, (g, w, h) => { g.fillStyle = '#ffd23f'; for (const y of [10, 80]) { g.beginPath(); g.moveTo(64, y); g.lineTo(120, y + 70); g.lineTo(92, y + 70); g.lineTo(64, y + 42); g.lineTo(36, y + 70); g.lineTo(8, y + 70); g.closePath(); g.fill(); } })); }
+// punto nel corpo della rampa o nel corridoio d'accesso (pad = margine laterale); land = anche la zona d'atterraggio (alberi e palme)
+function inRampLane(x, z, pad = 1.5, land = false) { for (const r of RAMP_SPOTS) { const s = Math.sin(r[2]), c = Math.cos(r[2]); const dx = x - r[0], dz = z - r[1]; const lz = dx * s + dz * c, lx = dx * c - dz * s; if (lz > -r[3] / 2 - RAMP_LANE && lz < r[3] / 2 + 2 && Math.abs(lx) < r[4] * 1.45 / 2 + pad) return true; if (land && lz >= r[3] / 2 && lz < r[3] / 2 + 24 && Math.abs(lx) < r[4] / 2 + 2 + (lz - r[3] / 2) * .15) return true; } return false; }
 function groundH(x, z) {
   let h = 0;
-  for (const r of ramps) { const dx = x - r.x, dz = z - r.z; const lz = dx * Math.sin(r.a) + dz * Math.cos(r.a), lx = dx * Math.cos(r.a) - dz * Math.sin(r.a); if (Math.abs(lx) < r.w / 2 && Math.abs(lz) < r.len / 2) h = Math.max(h, r.h * (lz + r.len / 2) / r.len); }
+  for (const r of ramps) { const dx = x - r.x, dz = z - r.z; const lz = dx * Math.sin(r.a) + dz * Math.cos(r.a), lx = dx * Math.cos(r.a) - dz * Math.sin(r.a); if (Math.abs(lz) < r.len / 2) { const t = (lz + r.len / 2) / r.len; if (Math.abs(lx) < (r.w0 + (r.w - r.w0) * t) / 2) h = Math.max(h, r.h * t); } }
   for (const t of tramps) if (Math.hypot(x - t.x, z - t.z) < 1.45) h = Math.max(h, .6);
   for (const q of PADS) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) h = Math.max(h, q.h);
   return h;
@@ -830,7 +848,13 @@ const inWater = (x, z) => WATER.some(w => inPoly(x, z, w)) || POOLS.some(w => in
 
 const greenfield = MAP.g.find(g => g.t === 'greenfield'); const SITE = greenfield ? centroid(clean(greenfield.p)) : [300, -60];
 const bigPark = MAP.p.map(clean).sort((a, b) => area(b) - area(a))[0]; const PARK = bigPark ? centroid(bigPark) : [300, 0];
-{ const r1 = freeSpot(SITE[0] - 30, SITE[1]); addRamp(r1[0], r1[1], Math.PI / 2 - TH, 12, 6, 3); const r2 = freeSpot(PARK[0] - 25, PARK[1] + 18); addRamp(r2[0], r2[1], -TH, 10, 5, 2.4); const r3 = PX(232, 925); addRamp(r3[0], r3[1], -TH, 9, 5, 2.6); addRamp(-35, 64.5, Math.PI - TH, 8, 5, 2.8); }
+// tutte le rampe [x, z, angolo, lunghezza, larghezza, altezza]: definite qui, prima di alberi, palme, lampioni e oggetti, così il corridoio d'accesso resta libero
+const RAMP_SPOTS = [];
+{ const r1 = freeSpot(SITE[0] - 30, SITE[1]); RAMP_SPOTS.push([r1[0], r1[1], Math.PI / 2 - TH, 12, 6, 3]); const r2 = freeSpot(PARK[0] - 25, PARK[1] + 18); RAMP_SPOTS.push([r2[0], r2[1], -TH, 10, 5, 2.4]); const r3 = PX(232, 925); RAMP_SPOTS.push([r3[0], r3[1], -TH, 9, 5, 2.6], [-35, 64.5, Math.PI - TH, 8, 5, 2.8]);
+  // Padovaland: 6 per saltare lo steccato (dentro e fuori) e 4 per saltare le piscine
+  for (const [x, z, a] of [[508.3, -194.9, 0], [514.3, -180.8, 3.139], [763.6, 10.4, -2.951], [755, -2.2, .19], [449.3, 38.4, 2.791], [431.8, -7.4, -1.921],
+    [574.3, -95, 3.142], [649.9, -26.5, 1.571], [671.6, -72.8, 1.571], [616.6, -85.5, 0]]) RAMP_SPOTS.push([x, z, a, 7, 4.5, 2.8]);
+  for (const q of RAMP_SPOTS) addRamp(...q); }
 // trampolines: the other way over the fence (on foot)
 const tramps = [];
 function addTramp(x, z) { const g = new THREE.Group(); const mat0 = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, .08, 24), lam({ color: 0x1b1446 })); mat0.position.y = .55; const ring = new THREE.Mesh(new THREE.TorusGeometry(1.45, .1, 8, 24), lam({ color: 0x22d3d9 })); ring.rotation.x = Math.PI / 2; ring.position.y = .58; g.add(mat0, ring); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; const l = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .55, 5), lam({ color: 0xff4fa3 })); l.position.set(Math.cos(a) * 1.35, .27, Math.sin(a) * 1.35); g.add(l); } g.position.set(x, 0, z); scene.add(g); tramps.push({ x, z, mesh: g }); }
@@ -840,7 +864,7 @@ const GA = -0.2639, GO = [525.04, -568.64];
 function GW(x, z) { const dx = x - 310, dz = z - 35, c = Math.cos(GA), s = Math.sin(GA); return [GO[0] + dx * c + dz * s, GO[1] - dx * s + dz * c]; }
 function gomLocal(x, z) { const dx = x - GO[0], dz = z - GO[1], c = Math.cos(GA), s = Math.sin(GA); return [310 + dx * c - dz * s, 35 + dx * s + dz * c]; }
 const inGom = (x, z) => { const [u, v] = gomLocal(x, z); return u > 298 && u < 338 && v > 18 && v < 52; };
-const nearRamp = (x, z) => inGom(x, z) || ramps.some(r => Math.hypot(x - r.x, z - r.z) < r.len / 2 + 6) || tramps.some(t => Math.hypot(x - t.x, z - t.z) < 4);
+const nearRamp = (x, z) => inGom(x, z) || inRampLane(x, z, 1.5, true) || ramps.some(r => Math.hypot(x - r.x, z - r.z) < r.len / 2 + 4) || tramps.some(t => Math.hypot(x - t.x, z - t.z) < 4);
 addTramp(...PX(199, 905)); addTramp(...freeSpot(-57, 12));
 
 /* ---------- vegetation (instanced, vertex-coloured) ---------- */
@@ -870,8 +894,10 @@ const palms = [], trees = [], cyps = [], agaves = [];
 const CORSO = MAP.r.filter(r => r.n === 'Corso Stati Uniti' && r.t === 'primary');
 function nearOnWays(x, z, ways, skip) { let best = null; for (const r of ways) { if (r === skip) continue; for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], b = r.p[i]; const ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez || 1; const t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / l2, 0, 1); const qx = a[0] + ex * t, qz = a[1] + ez * t, d = Math.hypot(x - qx, z - qz); if (!best || d < best.d) best = { d, x: qx, z: qz }; } } return best; }
 const MEDIAN = [];
-for (const r of CORSO) { let acc0 = 0; for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], b = r.p[i]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = (9 - acc0 % 9); d < L; d += 9) { const x = a[0] + (b[0] - a[0]) * d / L, z = a[1] + (b[1] - a[1]) * d / L; const o = nearOnWays(x, z, CORSO, r); if (!o || o.d < 16 || o.d > 34) continue; const mx = (x + o.x) / 2, mz = (z + o.z) / 2; if (MEDIAN.some(m => Math.hypot(m[0] - mx, m[1] - mz) < 6)) continue; const ux = (o.x - x) / o.d, uz = (o.z - z) / o.d; MEDIAN.push([mx, mz, o.d]); const off = Math.min(1.9, (Math.max(3, o.d - 12.5)) / 2 - .7); if (off > .5) palms.push([mx + ux * off, mz + uz * off], [mx - ux * off, mz - uz * off]); else palms.push([mx, mz]); } acc0 += L; } }
-{ const g = new THREE.Group(); const gm = lam({ map: T.grass }); const kb = lam({ color: 0xd8d4cc }); for (const [x, z, d] of MEDIAN) { const w = Math.max(3, d - 12.5); const n = nearOnWays(x, z, CORSO); const ang = Math.atan2(n.x - x, n.z - z); const p = new THREE.Mesh(new THREE.BoxGeometry(w, .14, 9.4), gm); p.position.set(x, .07, z); p.rotation.y = ang + Math.PI / 2; p.receiveShadow = true; g.add(p); for (const s of [-1, 1]) { const k = new THREE.Mesh(new THREE.BoxGeometry(.25, .2, 9.4), kb); k.position.set(x + Math.sin(ang) * s * w / 2, .1, z + Math.cos(ang) * s * w / 2); k.rotation.y = ang + Math.PI / 2; g.add(k); } } scene.add(g); }
+// aiuola spartitraffico valida solo se tutta l'erba (centro, angoli e lati, con un margine) resta fuori dalle carreggiate: niente verde sull'asfalto vicino a incroci e svincoli
+function medianOk(x, z, ux, uz, w) { const vx = -uz, vz = ux; const a = w / 2 - .6; for (const [p, q] of [[0, 0], [a, 4.2], [a, -4.2], [-a, 4.2], [-a, -4.2], [a, 0], [-a, 0], [0, 4.2], [0, -4.2]]) if (onCarriageway(x + ux * p + vx * q, z + uz * p + vz * q)) return false; return true; }
+for (const r of CORSO) { let acc0 = 0; for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], b = r.p[i]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = (9 - acc0 % 9); d < L; d += 9) { const x = a[0] + (b[0] - a[0]) * d / L, z = a[1] + (b[1] - a[1]) * d / L; const o = nearOnWays(x, z, CORSO, r); if (!o || o.d < 16 || o.d > 34) continue; const mx = (x + o.x) / 2, mz = (z + o.z) / 2; if (MEDIAN.some(m => Math.hypot(m[0] - mx, m[1] - mz) < 6)) continue; const ux = (o.x - x) / o.d, uz = (o.z - z) / o.d; const mw = [1, .8, .6, .45].map(k => Math.max(2.2, (o.d - 12.5) * k)).find(w => medianOk(mx, mz, ux, uz, w)); if (!mw) continue; MEDIAN.push([mx, mz, o.d, mw]); const off = Math.min(1.9, mw / 2 - .7); if (off > .5) palms.push([mx + ux * off, mz + uz * off], [mx - ux * off, mz - uz * off]); else palms.push([mx, mz]); } acc0 += L; } }
+{ const g = new THREE.Group(); const gm = lam({ map: T.grass }); const kb = lam({ color: 0xd8d4cc }); for (const [x, z, d, w] of MEDIAN) { const n = nearOnWays(x, z, CORSO); const ang = Math.atan2(n.x - x, n.z - z); const p = new THREE.Mesh(new THREE.BoxGeometry(w, .14, 9.4), gm); p.position.set(x, .07, z); p.rotation.y = ang + Math.PI / 2; p.receiveShadow = true; g.add(p); for (const s of [-1, 1]) { const k = new THREE.Mesh(new THREE.BoxGeometry(.25, .2, 9.4), kb); k.position.set(x + Math.sin(ang) * s * w / 2, .1, z + Math.cos(ang) * s * w / 2); k.rotation.y = ang + Math.PI / 2; g.add(k); } } scene.add(g); }
 for (const tr of MAP.tr) { for (let i = 1; i < tr.length; i++) { const a = tr[i - 1], b = tr[i]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0; d < L; d += 9) trees.push([a[0] + (b[0] - a[0]) * d / L, a[1] + (b[1] - a[1]) * d / L]); } }
 for (const g of MAP.g) { const P = clean(g.p); if (area(P) < 400) continue; const c = centroid(P); for (let k = 0; k < Math.min(10, area(P) / 900); k++) { const x = c[0] + rnd(-25, 25), z = c[1] + rnd(-25, 25); if (inPoly(x, z, P)) (k % 3 ? trees : palms).push([x, z]); } }
 { const c = centroid(BOUND); for (const i of [12, 13]) { const a = BOUND[i], b = BOUND[(i + 1) % BOUND.length]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 1.5; d < L - 1; d += 3) { const x = lerp(a[0], b[0], d / L), z = lerp(a[1], b[1], d / L); const k = 1.1 / Math.hypot(c[0] - x, c[1] - z); agaves.push([x + (c[0] - x) * k, z + (c[1] - z) * k]); } } }
@@ -879,7 +905,7 @@ palms.push(PX(182, 940), PX(245, 968), PX(215, 865), PX(285, 990));
 cyps.push(PX(236, 836), PX(249, 841), PX(392, 897), PX(404, 900));
 function onCarriageway(x, z) { for (const r of MAP.r) { const w = RW[r.t]; if (!w || !(DRIVE.has(r.t) || r.t === 'service')) continue; const h = w / 2 + .4; for (let i = 1; i < r.p.length; i++) { const a = r.p[i - 1], b = r.p[i]; const ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez || 1; const t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / l2, 0, 1); if (Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t) < h) return true; } } return false; }
 const palmsOk = palms.filter(p => !blocked(p[0], p[1]) && !nearRamp(p[0], p[1]) && !onCarriageway(p[0], p[1]));
-instances(palmGeo, palmsOk, i => .85 + hash(i) * .4); instances(treeGeo, trees.filter(p => !blocked(p[0], p[1]) && !nearRamp(p[0], p[1]) && !onCarriageway(p[0], p[1]) && !MEDIAN.some(m => Math.hypot(m[0] - p[0], m[1] - p[1]) < 6)), i => .8 + hash(i) * .5); instances(cypGeo, cyps); instances(agaveGeo, agaves);
+instances(palmGeo, palmsOk, i => .85 + hash(i) * .4); instances(treeGeo, trees.filter(p => !blocked(p[0], p[1]) && !nearRamp(p[0], p[1]) && !onCarriageway(p[0], p[1]) && !MEDIAN.some(m => Math.hypot(m[0] - p[0], m[1] - p[1]) < 6)), i => .8 + hash(i) * .5); instances(cypGeo, cyps.filter(p => !nearRamp(p[0], p[1]))); instances(agaveGeo, agaves);
 palmsOk.forEach(p => addSeg(p[0] - .2, p[1], p[0] + .2, p[1], 9));
 trees.forEach(p => { if (!blocked(p[0], p[1]) && !nearRamp(p[0], p[1])) addSeg(p[0] - .25, p[1], p[0] + .25, p[1], 6); });
 
@@ -891,7 +917,8 @@ trees.forEach(p => { if (!blocked(p[0], p[1]) && !nearRamp(p[0], p[1])) addSeg(p
 
 /* ---------- props (knockable) ---------- */
 const props = [];
-function addProp(mesh, x, z, o) { const [X, Z] = freeSpot(x, z); mesh.position.set(X, 0, Z); mesh.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); scene.add(mesh); const p = Object.assign({ mesh, r: .5, h: 1, kind: 'box', vel: new V3(), av: new V3(), resting: true, hit: false, lie: .5, home: [X, Z] }, o); mesh.rotation.order = 'YXZ'; props.push(p); return p; }
+function laneFree(x, z) { if (!inRampLane(x, z, 3)) return [x, z]; for (let d = 1; d < 30; d += 1) for (const sg of [1, -1]) for (const r of RAMP_SPOTS) { const X = x + Math.cos(r[2]) * d * sg, Z = z - Math.sin(r[2]) * d * sg; if (!inRampLane(X, Z, 3) && !blocked(X, Z)) return [X, Z]; } return [x, z]; }
+function addProp(mesh, x, z, o) { [x, z] = laneFree(x, z); const [X, Z] = freeSpot(x, z); mesh.position.set(X, 0, Z); mesh.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); scene.add(mesh); const p = Object.assign({ mesh, r: .5, h: 1, kind: 'box', vel: new V3(), av: new V3(), resting: true, hit: false, lie: .5, home: [X, Z] }, o); mesh.rotation.order = 'YXZ'; props.push(p); return p; }
 const M = { cone: lam({ color: 0xff6a1a }), white: lam({ color: 0xffffff }), drum: lam({ color: RED }), drumTop: lam({ color: 0x9a0d22 }), pallet: lam({ color: 0xb08850 }), carton: lam({ map: T.carton }), bin: lam({ color: 0x2f7a45 }), hyd: lam({ color: 0xd42020 }), grey: lam({ color: 0x8a8a8a }), dark: lam({ color: 0x222226 }), yellow: lam({ color: 0xffd23f }) };
 function cone() { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.ConeGeometry(.3, .8, 12), M.cone); c.position.y = .45; const s = new THREE.Mesh(new THREE.CylinderGeometry(.18, .22, .12, 12), M.white); s.position.y = .5; const b = new THREE.Mesh(new THREE.BoxGeometry(.6, .06, .6), M.cone); b.position.y = .03; g.add(c, s, b); return g; }
 function drum() { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, 1.05, 14), M.drum); c.position.y = .525; const t = new THREE.Mesh(new THREE.CylinderGeometry(.37, .37, .05, 14), M.drumTop); t.position.y = 1.03; const l = new THREE.Mesh(new THREE.PlaneGeometry(.5, .25), lam({ map: T.logoW })); l.position.set(0, .6, .365); g.add(c, t, l); return g; }
@@ -2178,7 +2205,7 @@ if (WP) {
   const ball = () => { const g = new THREE.Group(); const t = ctex(128, 64, (c, w, h) => { const C = ['#ff4fa3', '#fff', '#22d3d9', '#ffd23f', '#fff', '#ff6a1a']; C.forEach((cl, i) => { c.fillStyle = cl; c.fillRect(i * w / 6, 0, w / 6 + 1, h); }); }); const s = new THREE.Mesh(new THREE.SphereGeometry(.4, 16, 12), lam({ map: t })); s.position.y = .4; g.add(s); return g; };
   let placed = 0;
   for (let k = 0; k < 80 && placed < 26; k++) { const a = k * 2.399, r = 16 + (k % 6) * 4; const x = bc[0] + Math.cos(a) * r, z = bc[1] + Math.sin(a) * r; if (inWater(x, z) || blocked(x, z) || !inPoly(x, z, WP)) continue; placed++; const kind = placed % 3; if (kind === 0) addProp(umb(), x, z, { kind: 'umb', r: .5, h: 2.5, lie: .3 }); else if (kind === 1) { const p = addProp(bed(), x, z, { kind: 'box', r: .7, h: .6, lie: .35 }); p.mesh.rotation.y = a; } else addProp(ball(), x, z, { kind: 'ball', r: .42, h: .8, lie: 0, bouncy: true }); }
-  const wpPalms = []; for (let k = 0; k < 120 && wpPalms.length < 28; k++) { const x = rnd(415, 798), z = rnd(-190, 50); if (inPoly(x, z, WP) && !inWater(x, z) && !blocked(x, z) && Math.hypot(x - tx, z - tz) > 30) wpPalms.push([x, z]); }
+  const wpPalms = []; for (let k = 0; k < 120 && wpPalms.length < 28; k++) { const x = rnd(415, 798), z = rnd(-190, 50); if (inPoly(x, z, WP) && !inWater(x, z) && !blocked(x, z) && !nearRamp(x, z) && Math.hypot(x - tx, z - tz) > 30) wpPalms.push([x, z]); }
   instances(palmGeo, wpPalms, i => .9 + hash(i + 7) * .5).castShadow = false; wpPalms.forEach(p => addSeg(p[0] - .2, p[1], p[0] + .2, p[1], 9));
 }
 
@@ -2206,9 +2233,7 @@ if (WP) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
   scene.add(new THREE.Mesh(geo, lam({ map: tex, transparent: true, alphaTest: .5, side: THREE.DoubleSide })));
   const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(.11, 1.5, .11).translate(0, .75, 0), lam({ color: 0xe9dcc4 }), posts.length); const M4 = new THREE.Matrix4(); posts.forEach((p, i) => { M4.makeTranslation(p[0], 0, p[1]); pm.setMatrixAt(i, M4); }); scene.add(pm);
-  // rampe: 6 per saltare lo steccato (dentro e fuori) e 4 per saltare le piscine; posizioni scelte sulla mappa (spazio libero, atterraggio asciutto)
-  for (const [x, z, a] of [[508.3, -194.9, 0], [514.3, -180.8, 3.139], [763.6, 10.4, -2.951], [755, -2.2, .19], [449.3, 38.4, 2.791], [431.8, -7.4, -1.921],
-    [574.3, -95, 3.142], [649.9, -26.5, 1.571], [671.6, -72.8, 1.571], [616.6, -85.5, 0]]) addRamp(x, z, a, 7, 4.5, 2.8);
+  // le rampe di Padovaland sono in RAMP_SPOTS (in cima, prima di palme e oggetti)
   // trampolini: coppie ai due lati dello steccato + qualcuno vicino alle piscine
   for (const [x, z] of [[431.7, -19], [425.1, -21.4], [471, 35.8], [469, 41.4], [769.4, -1.1], [770.6, 4.9], [530, -184], [530, -192], [566, -150], [598, -88], [705, -38]]) addTramp(x, z);
   // micromobilità sparsa nel parco + un punto noleggio fuori dall'ingresso
