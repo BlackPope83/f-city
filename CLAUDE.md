@@ -28,6 +28,9 @@ Lingua dell'interfaccia e dei testi: **italiano**.
 - `Allestimento Fiera` — `FAIRS` (fiere → prodotti fischer), baia FIERE accanto ai camion, scatole da caricare.
 - `colleghi (NPC)` e `mensa aziendale` — NPC (`NPCS`, `npcUpdate`) e missione a sorpresa "Corsa in mensa" (`MENSA`).
 - `5 posti riservati alla direzione` — missione a sorpresa lavaggio auto dei dirigenti (`exec`, popup `#alert` riducibile).
+- Missioni a sorpresa (mensa e lavaggio): il popup `execAlert(title, text, onAccept)` ha il pulsante **Accetta** (o Invio,
+  `alertAcc`); la freccia `navTarget` compare solo dopo l'accettazione (`MENSA.acc`, `exec.acc`; il lavaggio si accetta anche
+  raggiungendo l'auto).
 - `classifica condivisa` (LB) e `multiplayer` (MP) — usano le capability degli artifact Claude: `claude.use('db')`,
   `claude.use('user')`, `claude.use('room')`. Fuori da claude.ai passano a **Supabase** (`SUPA`, `supaClient()` condiviso):
   classifica = `lbSupa()` sulla tabella `scores` (schema e regole RLS in `supabase/scores.sql`, un utente anonimo per browser),
@@ -61,6 +64,7 @@ python3 tests/supa_test.py     # Supabase finto: due pagine, multiplayer + class
 python3 tests/lb_test.py       # classifica con database finto
 python3 tests/pado_test.py     # Padovaland: steccato, rampe, trampolini, micromobilità, decappottabili
 python3 tests/spazio21_test.py  # noleggio su pedane, gommista + monster truck, padel e beach volley
+python3 tests/accept_test.py    # mensa/lavaggio: niente freccia finché non si accetta (anche mobile)
 python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopattino
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
