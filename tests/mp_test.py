@@ -5,6 +5,7 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = 'file://' + os.path.join(ROOT, 'dist', 'index.html')
 THREE_LOCAL = os.path.join(ROOT, 'vendor', 'three.module.js')  # optional offline copy of three@0.160
+os.makedirs(os.path.join(ROOT, 'shots'), exist_ok=True)
 CHROME = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
 FAKE = """
 (()=>{const peers=[];let t0=Date.now();const me={peer:'me',by:'u0',isMe:true,sameTab:true,kind:'viewer',guest:false,presence:{},updatedAt:Date.now()};
@@ -26,8 +27,8 @@ async def main():
         await pg.wait_for_timeout(3000)
         await pg.evaluate("window.__on_emote&&window.__on_emote({peer:'p1',sameTab:false,data:{e:2}});window.__on_horn&&window.__on_horn({peer:'p2',sameTab:false})")
         await pg.keyboard.press('1'); await pg.wait_for_timeout(1200)
-        await pg.screenshot(path='shots/mp1.png')
+        await pg.screenshot(path=os.path.join(ROOT, 'shots', 'mp1.png'))
         print(await pg.evaluate("(()=>{const g=window.__g;return [g.MP.online,[...g.MP.ghosts.values()].map(x=>x.nick+':'+x.key),document.getElementById('lbBtn').textContent]})()"))
-        await pg.evaluate("window.__g.lbToggle(true)"); await pg.wait_for_timeout(500); await pg.screenshot(path='shots/mp2.png')
+        await pg.evaluate("window.__g.lbToggle(true)"); await pg.wait_for_timeout(500); await pg.screenshot(path=os.path.join(ROOT, 'shots', 'mp2.png'))
         print(errs); await b.close()
 asyncio.run(main())
