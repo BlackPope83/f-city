@@ -22,6 +22,11 @@ Lingua dell'interfaccia e dei testi: **italiano**.
 ## Sezioni principali del sorgente (cerca questi commenti)
 - `/* ---------- personaggio` — modello del personaggio `makeWorker(outfit, look)`, guardaroba `GARB`, `bendLimbs`, `mergeRig` (NPC leggeri).
 - `fischer Store` — negozio vestiario (`setOutfit`, `shopRender`), salvato in localStorage `fc_wardrobe`.
+- Vestiti strani (`ODD`, `ODD_IDS`, `ODD_POS`, `oddUpdate`): 12 capi/accessori ispirati al fissaggio in `GARB` con `found: true`
+  e `fx` (maglia rete, polo fascette, cartucciera di tasselli, mantello di cartongesso, cappello/ciabatte tassello, corona di
+  viti, casco punta da trapano, pantaloni metro, slot `acc`: valigetta, livella, collana di rondelle). Non si comprano: sono
+  sparsi in città (puntini viola sul radar, in negozio "In città"), si raccolgono passandoci sopra e si indossano subito.
+  Disegnati da `oddTop`, `oddLayer`, `oddCap`, `oddShoe`, `oddMetro`, `oddAcc`; tutti e 12 = bonus $1500.
 - `furgone stile Fiat Ducato` — `ducatoBody`, `cartBody`, `steeringWheel`, `riderUpdate` (pilota visibile su cart/trenino).
 - `missions logic` — `M_DEF`, `startMission`, `endMission`, `missionsUpdate`; etichette dei cerchi in `CIRCLE_INFO` e `SHORT`
   (ogni nuova missione va aggiunta in **tutti e tre**).
@@ -52,7 +57,8 @@ Lingua dell'interfaccia e dei testi: **italiano**.
 - `micromobilità` — tipi `scooter`/`bike`/`skate`/`skates`/`uni` (monociclo elettrico) in `VT` (`micro: true`): `microBody`, pose `microPose`,
   pattini spostati sulle ginocchia con `microWear`/`microUnwear`; in piscina il mezzo torna a casa e tu nuoti.
 - Traffico: **tutte le auto si catturano** (ti metti davanti, si fermano, E): `borrowCar` le trasforma in veicoli guidabili, chi
-  guidava scende e se ne va salutando (`WALKERS`); dopo 15 s un'altra auto la rimpiazza. I furgoni della concorrenza restano
+  guidava scende, viene sommerso da una doccia di scatoline DuoPower (`duoShower`, `DUO_BOX`, mucchio ai piedi), esulta
+  saltellando e ringrazia (`DUO_THANKS`), poi se ne va (`WALKERS`); dopo 15 s un'altra auto la rimpiazza. I furgoni della concorrenza restano
   con `stealRival` (rebranding).
 - Decappottabili: stile `cabrio` in `CAR_STYLES` (`cabrioCockpit`) con `cabrioDriver` (bionde, biondi, mori e more che salutano);
   guidandola il personaggio si vede al volante (`SEATS.cabrio`);
@@ -70,6 +76,8 @@ Lingua dell'interfaccia e dei testi: **italiano**.
   `paintPack` + pistolone `paintGun` (mano destra), V / tasto sinistro / mobile "Spruzza" tenuti premuti; `paintAt` dipinge con
   raggio `PAINT.R`, completata al 90% (`PAINT.GOAL`). Mira lungo il pitch completo (la telecamera si ferma prima, il mirino sale
   sullo schermo). Collega colpito dallo spruzzo: -$40 di lavanderia (`PAINT.fines`), fumetto e macchia; niente trapano né mezzi.
+  Abbandono: Q (mobile "Abbandona" → "Conferma") due volte entro 3 s reali (`paintQuit`, `PAINT.quitAt`): vernice azzerata,
+  cerchio di nuovo visibile ma `d.armed = false` finché non esci dal cerchio.
 - Palazzo principale (`palazzo principale, blocco d'ingresso`): `CW.entr` con piano terra arretrato (`PORTICO.core`), piano
   superiore a sbalzo su pilastri tondi (`PORT_H`, `PORT_D`), parete rossa con porta girevole a vetri, insegna fischer sulla
   fascia bianca; `briseSoleil()` e `roofFascia()` anche sugli uffici. `CW.office` è ritagliato attorno all'ingresso per
@@ -106,8 +114,10 @@ python3 tests/lb_test.py       # classifica con database finto
 python3 tests/pado_test.py     # Padovaland: steccato, rampe, trampolini, micromobilità, decappottabili
 python3 tests/spazio21_test.py  # noleggio su pedane, gommista + monster truck, padel e beach volley
 python3 tests/traffic_test.py   # cattura di auto e decappottabili, guidatori vari
+python3 tests/duo_test.py       # doccia di DuoPower sul proprietario dell'auto catturata, che esulta e ringrazia
 python3 tests/drill_test.py     # trapano nella destra, fori dove tocca la punta (muro, albero, Buca e Fissa)
 python3 tests/paint_test.py    # Dipingi di rosso il Rosso: spruzzo, lavanderia colleghi, completamento
+python3 tests/paint_quit_test.py  # abbandono della missione Dipingi il Rosso (PC e mobile)
 python3 tests/mob_paint.py     # mobile verticale/orizzontale con pistolone e pulsante Spruzza
 python3 tests/accept_test.py    # mensa/lavaggio: niente freccia finché non si accetta (anche mobile)
 python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopattino
