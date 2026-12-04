@@ -58,6 +58,11 @@ Lingua dell'interfaccia e dei testi: **italiano**.
   guidandola il personaggio si vede al volante (`SEATS.cabrio`);
   auto in più su `PADO_ROADS` (Viale della Regione Veneto, Via delle Gramogne), traffico con `t.pref`.
 - Movimento a piedi e veicoli a sotto-passi (`collide` ogni ≤25 cm): niente attraversamento dei muri sottili a basso fps.
+- `Dipingi di rosso il Rosso` — palazzo rosso con texture sbiadita `T.redCorFaded`; sopra ogni parete una lastra di vernice
+  (`PAINT.walls`: `T.redCor` vivo + `alphaMap` su canvas della copertura, griglia 1 m in `cells`). Missione `paint`: zaino
+  `paintPack` + pistolone `paintGun` (mano destra), V / tasto sinistro / mobile "Spruzza" tenuti premuti; `paintAt` dipinge con
+  raggio `PAINT.R`, completata al 90% (`PAINT.GOAL`). Mira lungo il pitch completo (la telecamera si ferma prima, il mirino sale
+  sullo schermo). Collega colpito dallo spruzzo: -$40 di lavanderia (`PAINT.fines`), fumetto e macchia; niente trapano né mezzi.
 - `navTarget` — freccia/GPS per ogni missione.
 - `trapano sempre in mano` — `handDrill` nella mano **destra** (`elbows[0]`/`armL` = lato destro del personaggio). Fora solo dove
   la punta tocca davvero: `aimHit()` lancia un raggio lungo l'asse del trapano fino alla punta contro `DRILLABLE` (tutto il mondo
@@ -78,6 +83,8 @@ python3 tests/pado_test.py     # Padovaland: steccato, rampe, trampolini, microm
 python3 tests/spazio21_test.py  # noleggio su pedane, gommista + monster truck, padel e beach volley
 python3 tests/traffic_test.py   # cattura di auto e decappottabili, guidatori vari
 python3 tests/drill_test.py     # trapano nella destra, fori dove tocca la punta (muro, albero, Buca e Fissa)
+python3 tests/paint_test.py    # Dipingi di rosso il Rosso: spruzzo, lavanderia colleghi, completamento
+python3 tests/mob_paint.py     # mobile verticale/orizzontale con pistolone e pulsante Spruzza
 python3 tests/accept_test.py    # mensa/lavaggio: niente freccia finché non si accetta (anche mobile)
 python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopattino
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
