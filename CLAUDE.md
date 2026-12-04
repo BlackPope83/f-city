@@ -104,6 +104,10 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
 - Pensilina rossa tra palazzo principale e produzione: niente auto parcheggiate; a metà pensilina il parcheggio `MPARK`
   (area verde, rastrelliere, cartello) con bici, monopattini e monocicli elettrici guidabili.
 - `navTarget` — freccia/GPS per ogni missione.
+- Scritte di insegne e cartelli: `ctex` passa il contesto a `fitText`, che rimpicciolisce il carattere se un testo non entra
+  (secondo `textAlign` e posizione; le scritte ridotte finiscono in `FIT_LOG`). `signAspectFix()` (alla fine del caricamento) ridisegna
+  le texture con testo sui pannelli con proporzioni diverse dal canvas (niente scritte schiacciate o stirate; sui pannelli larghi il
+  carattere cresce fino al 62% dell'altezza). `textSprite` (fumetti ed etichette) si allarga col testo e va a capo fino a 3 righe.
 - `trapano sempre in mano` — `handDrill` nella mano **destra** (`elbows[0]`/`armL` = lato destro del personaggio). Fora solo dove
   la punta tocca davvero: `aimHit()` lancia un raggio lungo l'asse del trapano fino alla punta contro `DRILLABLE` (tutto il mondo
   statico: muri, colonne, alberi e palme istanziati con `userData.wall = 'legno'`; esclusi persone, mezzi, oggetti mobili).

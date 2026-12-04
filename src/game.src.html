@@ -330,11 +330,29 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 32, 16), new THREE.Sha
 scene.add(sky);
 
 /* ---------- textures ---------- */
+// scritte sempre leggibili per intero: se un testo non entra nella larghezza disponibile (secondo allineamento e posizione),
+// il carattere si rimpicciolisce quanto basta, con un piccolo margine dai bordi
+const FIT_LOG = [];
+function fitText(g, w) {
+  const raw = g.fillText.bind(g), pad = Math.max(5, w * .035);
+  g.fillText = (txt, x, y, maxW) => {
+    g.__txt = true; const t = g.getTransform(); if (Math.abs(t.b) > 1e-3 || Math.abs(t.c) > 1e-3) return raw(txt, x, y, maxW);
+    const sx = Math.hypot(t.a, t.b) || 1, X = t.a * x + t.e, al = g.textAlign, dir = g.direction;
+    const left = al === 'left' || (al === 'start' && dir !== 'rtl'), right = al === 'right' || (al === 'end' && dir !== 'rtl');
+    let avail = (left ? w - X : right ? X : 2 * Math.min(X, w - X)) - (al === 'center' ? 2 : 1) * pad;
+    avail /= sx; if (maxW) avail = Math.min(avail, maxW);
+    if (g.__grow) { const f0 = g.font, px = +(f0.match(/(\d+(?:\.\d+)?)px/) || [0, 0])[1]; if (px) { const m1 = g.measureText(txt).width || 1, k = Math.max(1, Math.min(g.__grow, g.__maxPx / px, avail / m1)); if (k > 1.02) { g.font = f0.replace(/(\d+(?:\.\d+)?)px/, (px * k).toFixed(1) + 'px'); raw(txt, x, y, maxW); g.font = f0; return; } } }
+    const m = g.measureText(txt).width; if (m <= avail || avail < 8) return raw(txt, x, y, maxW);
+    const f0 = g.font, k = avail / m; FIT_LOG.push([String(txt), +k.toFixed(2)]);
+    g.font = f0.replace(/(\d+(?:\.\d+)?)px/, (_, n) => (n * k * .98).toFixed(1) + 'px'); raw(txt, x, y, maxW); g.font = f0;
+  };
+  return g;
+}
 function ctex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); draw(g, w, h);
+  const g = fitText(c.getContext('2d'), w); draw(g, w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; if (g.__txt) t.userData.sign = { draw, w, h }; return t;
 }
 function noise(g, w, h, n, a, cols) { for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.globalAlpha = a * Math.random(); g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3); } g.globalAlpha = 1; }
 function drawLogo(g, x, y, s, txt = '#d50c2f', box = '#4a4a49') {
@@ -2276,7 +2294,7 @@ function fieraTag(b) {
   const name = b ? b.name : null;
   if (FIERA.tag && FIERA.tagName !== name) { scene.remove(FIERA.tag); FIERA.tag = null; FIERA.tagName = null; }
   if (!b) return;
-  if (!FIERA.tag) { const sp = FIERA_TAG[name] || (FIERA_TAG[name] = textSprite('📦 ' + name, 'rgba(27,20,70,.92)', '#ffd23f', 512, 72, 'bold 36px Arial', 40)); sp.scale.set(2.3, .33, 1); FIERA.tag = sp; FIERA.tagName = name; scene.add(sp); }
+  if (!FIERA.tag) { const sp = FIERA_TAG[name] || (FIERA_TAG[name] = textSprite('📦 ' + name, 'rgba(27,20,70,.92)', '#ffd23f', 512, 72, 'bold 36px Arial', 40)); { const im = sp.material.map.image; sp.scale.set(im.width / 100 * .45, im.height / 100 * .45, 1); } FIERA.tag = sp; FIERA.tagName = name; scene.add(sp); }
   FIERA.tag.position.set(b.mesh.position.x, .82 + Math.sin(ftime * 3) * .03, b.mesh.position.z);
 }
 // carrying pose: both arms forward around the box, a bit slower
@@ -3785,11 +3803,17 @@ lbRender();
 /* ---------- multiplayer, fase 1: vedere gli altri (presence), clacson ed emote (eventi), lista online ---------- */
 const MP = { room: null, ghosts: new Map(), online: 0, sendT: 0, lastKey: '', hornT: 0, emoT: 0 };
 const EMOTES = { 1: 'Ciao!', 2: 'Evviva!', 3: 'Forza fiscer!' };
-function textSprite(txt, bg, fg, w = 256, h = 64, font = 'bold 30px Arial', max = 20) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-  g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(2, 2, w - 4, h - 4, 18) : g.rect(2, 2, w - 4, h - 4); g.fill();
-  g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(txt).slice(0, max), w / 2, h / 2 + 2);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false })); s.renderOrder = 20; s.scale.set(w / 100, h / 100, 1); return s;
+function textSprite(txt, bg, fg, w = 256, h = 64, font = 'bold 30px Arial', max = 80) {
+  // il fumetto si allarga per contenere il testo; oltre ~1,8 volte la larghezza va a capo (fino a 3 righe)
+  const T0 = String(txt).slice(0, max), mc = document.createElement('canvas').getContext('2d'); mc.font = font;
+  const W1 = mc.measureText(T0).width + 44, maxW = w * 1.8; let lines = [T0];
+  if (W1 > maxW) { const n = Math.min(3, Math.ceil(W1 / maxW)), words = T0.split(' '), target = (W1 - 44) / n; lines = []; let cur = '';
+    for (const wd of words) { const t2 = cur ? cur + ' ' + wd : wd; if (cur && mc.measureText(t2).width > target * 1.08 && lines.length < n - 1) { lines.push(cur); cur = wd; } else cur = t2; } lines.push(cur); }
+  w = Math.round(Math.min(maxW, Math.max(w, ...lines.map(l => mc.measureText(l).width + 44)))); const lh = h * .62, H = Math.round(h + (lines.length - 1) * lh);
+  const c = document.createElement('canvas'); c.width = w; c.height = H; const g = fitText(c.getContext('2d'), w);
+  g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(2, 2, w - 4, H - 4, 18) : g.rect(2, 2, w - 4, H - 4); g.fill();
+  g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, k) => g.fillText(l, w / 2, h / 2 + 2 + k * lh));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, fog: false })); s.renderOrder = 20; s.scale.set(w / 100, H / 100, 1); return s;
 }
 function ghostBody(vt, vs, vc, of) {
   if (!vt) return makeWorker(outfitParse(of));
@@ -4260,7 +4284,24 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+// insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
+function signAspectFix() {
+  const by = new Map();
+  scene.traverse(o => { if (!o.isMesh || !o.geometry || o.geometry.type !== 'PlaneGeometry') return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { const t = m && m.map; if (!t || !t.userData.sign || t.repeat.x !== 1 || t.repeat.y !== 1) continue;
+    const pa = o.geometry.parameters.width * Math.abs(o.scale.x) / (o.geometry.parameters.height * Math.abs(o.scale.y)); (by.get(t) || by.set(t, []).get(t)).push(pa); } });
+  let n = 0;
+  for (const [t, as] of by) {
+    const S = t.userData.sign, ca = S.w / S.h, lo = Math.min(...as), hi = Math.max(...as); if (hi / lo > 1.1) continue;
+    const pa = (lo + hi) / 2, r = pa / ca; if (r > .74 && r < 1.35) continue;
+    let W = Math.round(S.h * pa), H = S.h; if (W > 2048) { H = Math.round(H * 2048 / W); W = 2048; } if (W < 32) continue;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = fitText(c.getContext('2d'), W);
+    if (H !== S.h) g.scale(H / S.h, H / S.h); if (r > 1) { g.__grow = r; g.__maxPx = S.h * .62; } S.draw(g, H !== S.h ? W * S.h / H : W, S.h);
+    t.image = c; t.needsUpdate = true; n++;
+  }
+  return n;
+}
+signAspectFix();
 $('loading').remove();
 hud(); requestAnimationFrame(frame);
 }
