@@ -24,7 +24,7 @@ async def main():
         before = await pg.evaluate(NAV); await pg.screenshot(path=os.path.join(ROOT, 'shots', 'acc_mensa.png'))
         await pg.keyboard.press('Enter'); await pg.wait_for_timeout(400)
         print('mensa: prima', before, '· dopo Invio', await pg.evaluate(NAV))
-        await pg.evaluate("__g.MENSA.t=0"); await pg.wait_for_timeout(600)
+        await pg.evaluate("__g.MENSA.t=0"); await pg.wait_for_function("__g.MENSA.phase===0", timeout=20000); await pg.wait_for_timeout(300)
         await pg.evaluate("__g.execStart()"); await pg.wait_for_timeout(500)
         before = await pg.evaluate(NAV)
         await pg.click('#alert .aok'); await pg.wait_for_timeout(400)
