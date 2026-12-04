@@ -1,4 +1,4 @@
-"""Noleggio su pedane, officina gommista con monster truck da finire e campi di Spazio 21 (padel e beach volley).
+"""Noleggio su pedane, Gommista Brumasarello con monster truck da finire e campi di Spazio 21 (padel e beach volley).
 Uso: python3 tests/spazio21_test.py   (screenshot in shots/s21_*.png, stampa i controlli e [] se non ci sono errori JS)"""
 import asyncio, os
 from playwright.async_api import async_playwright
@@ -34,14 +34,14 @@ async def main():
         # salire su un mezzo dalla pedana e riportarlo a casa: resta sulla pedana
         print('pedana:', await pg.evaluate("(()=>{const g=__g;const v=g.vehicles.find(v=>v.padY);g.player.pos.set(v.pos.x,0,v.pos.z-1.5);g.enterExit();const ok=g.player.car===v;g.enterExit();v.pos.set(500,0,0);g.resetVehicle(v);return {salito:ok,yDopoReset:v.pos.y}})()"))
         # 2. officina gommista
-        await pg.evaluate("(()=>{const g=__g;g.player.pos.set(334,0,24);g.player.yaw=-Math.PI/2;g.setYaw(-Math.PI/2-.35);g.setDist(10);g.setPitch(.25);})()")
+        await pg.evaluate("(()=>{const g=__g;const q=g.GW(334,24);g.player.pos.set(q[0],0,q[1]);g.player.yaw=-Math.PI/2-.2639;g.setYaw(-Math.PI/2-.35-.2639);g.setDist(10);g.setPitch(.25);})()")
         await pg.wait_for_timeout(1500); await pg.evaluate(HIDE); await pg.screenshot(path=SHOT('gommista'))
         print('monster prima:', await pg.evaluate("(()=>{const g=__g;return {inVeicoli:g.vehicles.includes(g.GOM.truck),ruoteVisibili:g.GOM.truck.mesh.userData.wheels.filter(w=>w.m.visible).length}})()"))
         # prova a salirci senza ruote: niente
         print('salire senza ruote:', await pg.evaluate("(()=>{const g=__g,t=g.GOM.truck;g.player.pos.set(t.pos.x,0,t.pos.z-2.6);g.enterExit();const r=g.player.car&&g.player.car.type;if(g.player.car)g.enterExit();return r||'no'})()"))
         # prende le gomme dallo scaffale con E e le monta sui 4 mozzi
         for i in range(4):
-            await pg.evaluate("(()=>{const g=__g;g.player.pos.set(g.GOM.x0+2.6,0,g.GOM.z0+2.4);})()"); await pg.wait_for_timeout(200)
+            await pg.evaluate("(()=>{const g=__g;const q=g.GW(g.GOM.x0+2.6,g.GOM.z0+2.4);g.player.pos.set(q[0],0,q[1]);})()"); await pg.wait_for_timeout(200)
             await pg.keyboard.press('KeyE'); await pg.wait_for_timeout(400)
             if i == 0:
                 await pg.evaluate("(()=>{const g=__g,h=g.GOM.hubs[0];g.player.pos.set(h.x+.6,0,h.z-.8);g.player.yaw=0;g.setYaw(Math.PI*.8);g.setDist(5);g.setPitch(.25);})()")
@@ -59,7 +59,10 @@ async def main():
         await pg.wait_for_timeout(1500); await pg.evaluate(HIDE); await pg.screenshot(path=SHOT('campi'))
         # 4. partita di padel (giocatore automatico)
         for ci, name, secs in [(0, 'padel', 70), (2, 'volley', 60)]:
-            await pg.evaluate("(i=>{const g=__g,c=g.COURTS[i];g.player.pos.set(c.x,0,c.z+c.L+1.6);})(" + str(ci) + ")"); await pg.wait_for_timeout(200)
+            await pg.evaluate("(i=>{const g=__g,c=g.COURTS[i];g.player.pos.set(c.x+3,0,c.z+c.L+3);g.player.yaw=0;g.setYaw(0);})(" + str(ci) + ")"); await pg.wait_for_timeout(200)
+            away = await pg.evaluate("(i=>__g.sportLook(__g.COURTS[i]))(" + str(ci) + ")")
+            await pg.evaluate("(i=>{const g=__g,c=g.COURTS[i],n=c.npc.pos;const a=Math.atan2(n.x-g.player.pos.x,n.z-g.player.pos.z);g.player.yaw=a;g.setYaw(a);})(" + str(ci) + ")"); await pg.wait_for_timeout(300)
+            print(name, 'guardando altrove:', away, '· guardando ' + await pg.evaluate("__g.COURTS[" + str(ci) + "].rival") + ':', await pg.evaluate("document.getElementById('prompt').innerText"))
             await pg.keyboard.press('KeyE'); await pg.wait_for_timeout(300)
             on = await pg.evaluate("__g.SPORT.on")
             if not on: print('non avviata:', await pg.evaluate("(()=>({sub:document.getElementById('sub').textContent,pos:[__g.player.pos.x,__g.player.pos.z],car:!!__g.player.car,mission:__g.getMission()&&__g.getMission().def.id}))()"))

@@ -41,17 +41,34 @@ Lingua dell'interfaccia e dei testi: **italiano**.
   punto NOLEGGIO all'ingresso. Da chiuso la recinzione rosa è invalicabile (collisione alta).
 - Noleggio (nel blocco Padovaland): 4 pedane `PADS` (una per tipo, altezza in `groundH`, mezzi con `padY`) con
   cartellone gigante `rentIcon(kind)`, a sud dell'ingresso.
-- `Gommista di fronte a Padovaland` — officina `GOM` (tetto nascosto quando sei dentro), mezzi sul piazzale da prendere,
+- `Gommista Brumasarello` — officina `GOM` dove sta la vera "Brusamarello Gomme" su OSM (Viale della Regione Veneto 21, ~330 m a
+  nord di Padovaland): disegnata in coordinate locali (x 302–336, z 22–48) e piazzata con `GW()`/`gomLocal()` (`GA`, `GO`);
+  `inGom` tiene fuori alberi e palme. Tetto nascosto quando sei dentro, mezzi sul piazzale da prendere,
   monster truck (`VT.monster`, `monsterBody`) sui cavalletti: entra in `vehicles` solo dopo aver montato le 4 ruote
   (scaffale → `gomRack`, mozzi → `gomMount`; con la gomma in mano non si sale sui mezzi).
 - `Spazio 21: campi da padel` — `COURTS` (2 padel + 1 beach volley accanto alla cupola), minigioco `SPORT` contro un NPC:
-  `sportStart`, `sportHit`, `ballStep`, `sportPredict`, `sportUpdate`, `sportEnd`. E = colpisci (mobile "Colpo"), Q = esci.
+  `sportStart`, `sportHit`, `ballStep`, `sportPredict`, `sportUpdate`, `sportEnd`. Si inizia **guardando l'avversario** e premendo
+  E (`sportLook`: direzione del personaggio o della telecamera, fino a 24 m). In partita E = colpisci (mobile "Colpo"), Q = esci.
 - `micromobilità` — tipi `scooter`/`bike`/`skate`/`skates` in `VT` (`micro: true`): `microBody`, pose `microPose`,
   pattini spostati sulle ginocchia con `microWear`/`microUnwear`; in piscina il mezzo torna a casa e tu nuoti.
-- Decappottabili: stile `cabrio` in `CAR_STYLES` (`cabrioCockpit`) con `cabrioDriver` (guidatrice bionda che saluta);
+- Traffico: **tutte le auto si catturano** (ti metti davanti, si fermano, E): `borrowCar` le trasforma in veicoli guidabili, chi
+  guidava scende e se ne va salutando (`WALKERS`); dopo 15 s un'altra auto la rimpiazza. I furgoni della concorrenza restano
+  con `stealRival` (rebranding).
+- Decappottabili: stile `cabrio` in `CAR_STYLES` (`cabrioCockpit`) con `cabrioDriver` (bionde, biondi, mori e more che salutano);
+  guidandola il personaggio si vede al volante (`SEATS.cabrio`);
   auto in più su `PADO_ROADS` (Viale della Regione Veneto, Via delle Gramogne), traffico con `t.pref`.
 - Movimento a piedi e veicoli a sotto-passi (`collide` ogni ≤25 cm): niente attraversamento dei muri sottili a basso fps.
+- `Dipingi di rosso il Rosso` — palazzo rosso con texture sbiadita `T.redCorFaded`; sopra ogni parete una lastra di vernice
+  (`PAINT.walls`: `T.redCor` vivo + `alphaMap` su canvas della copertura, griglia 1 m in `cells`). Missione `paint`: zaino
+  `paintPack` + pistolone `paintGun` (mano destra), V / tasto sinistro / mobile "Spruzza" tenuti premuti; `paintAt` dipinge con
+  raggio `PAINT.R`, completata al 90% (`PAINT.GOAL`). Mira lungo il pitch completo (la telecamera si ferma prima, il mirino sale
+  sullo schermo). Collega colpito dallo spruzzo: -$40 di lavanderia (`PAINT.fines`), fumetto e macchia; niente trapano né mezzi.
 - `navTarget` — freccia/GPS per ogni missione.
+- `trapano sempre in mano` — `handDrill` nella mano **destra** (`elbows[0]`/`armL` = lato destro del personaggio). Fora solo dove
+  la punta tocca davvero: `aimHit()` lancia un raggio lungo l'asse del trapano fino alla punta contro `DRILLABLE` (tutto il mondo
+  statico: muri, colonne, alberi e palme istanziati con `userData.wall = 'legno'`; esclusi persone, mezzi, oggetti mobili).
+  `tipMark` è il cerchio sulla punta. In "Buca e Fissa" (`labUpdate`) la punta del trapano sta dove punti e si fora lì
+  (il mirino resta solo per i tasselli).
 - Debug: aprire con `#debug` espone `window.__g` (player, vehicles, missions, NPCS, MENSA, FIERA, startMission, ecc.).
 
 ## Test
@@ -64,6 +81,10 @@ python3 tests/supa_test.py     # Supabase finto: due pagine, multiplayer + class
 python3 tests/lb_test.py       # classifica con database finto
 python3 tests/pado_test.py     # Padovaland: steccato, rampe, trampolini, micromobilità, decappottabili
 python3 tests/spazio21_test.py  # noleggio su pedane, gommista + monster truck, padel e beach volley
+python3 tests/traffic_test.py   # cattura di auto e decappottabili, guidatori vari
+python3 tests/drill_test.py     # trapano nella destra, fori dove tocca la punta (muro, albero, Buca e Fissa)
+python3 tests/paint_test.py    # Dipingi di rosso il Rosso: spruzzo, lavanderia colleghi, completamento
+python3 tests/mob_paint.py     # mobile verticale/orizzontale con pistolone e pulsante Spruzza
 python3 tests/accept_test.py    # mensa/lavaggio: niente freccia finché non si accetta (anche mobile)
 python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopattino
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
