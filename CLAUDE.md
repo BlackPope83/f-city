@@ -36,6 +36,13 @@ Lingua dell'interfaccia e dei testi: **italiano**.
 - `Padovaland: steccato` — steccato sul confine OSM del parco (`STECC`, spostato verso l'interno lontano dalle strade,
   ingresso libero sotto l'arco), rampe (fuori/dentro e sopra le piscine), trampolini e micromobilità sparsa nel parco +
   punto NOLEGGIO all'ingresso. Da chiuso la recinzione rosa è invalicabile (collisione alta).
+- Noleggio (nel blocco Padovaland): 4 pedane `PADS` (una per tipo, altezza in `groundH`, mezzi con `padY`) con
+  cartellone gigante `rentIcon(kind)`, a sud dell'ingresso.
+- `Gommista di fronte a Padovaland` — officina `GOM` (tetto nascosto quando sei dentro), mezzi sul piazzale da prendere,
+  monster truck (`VT.monster`, `monsterBody`) sui cavalletti: entra in `vehicles` solo dopo aver montato le 4 ruote
+  (scaffale → `gomRack`, mozzi → `gomMount`; con la gomma in mano non si sale sui mezzi).
+- `Spazio 21: campi da padel` — `COURTS` (2 padel + 1 beach volley accanto alla cupola), minigioco `SPORT` contro un NPC:
+  `sportStart`, `sportHit`, `ballStep`, `sportPredict`, `sportUpdate`, `sportEnd`. E = colpisci (mobile "Colpo"), Q = esci.
 - `micromobilità` — tipi `scooter`/`bike`/`skate`/`skates` in `VT` (`micro: true`): `microBody`, pose `microPose`,
   pattini spostati sulle ginocchia con `microWear`/`microUnwear`; in piscina il mezzo torna a casa e tu nuoti.
 - Decappottabili: stile `cabrio` in `CAR_STYLES` (`cabrioCockpit`) con `cabrioDriver` (guidatrice bionda che saluta);
@@ -53,6 +60,7 @@ python3 tests/mp_test.py       # multiplayer con stanza finta
 python3 tests/supa_test.py     # Supabase finto: due pagine, multiplayer + classifica
 python3 tests/lb_test.py       # classifica con database finto
 python3 tests/pado_test.py     # Padovaland: steccato, rampe, trampolini, micromobilità, decappottabili
+python3 tests/spazio21_test.py  # noleggio su pedane, gommista + monster truck, padel e beach volley
 python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopattino
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
