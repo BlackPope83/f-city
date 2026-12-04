@@ -22,6 +22,11 @@ Lingua dell'interfaccia e dei testi: **italiano**.
 ## Sezioni principali del sorgente (cerca questi commenti)
 - `/* ---------- personaggio` — modello del personaggio `makeWorker(outfit, look)`, guardaroba `GARB`, `bendLimbs`, `mergeRig` (NPC leggeri).
 - `fischer Store` — negozio vestiario (`setOutfit`, `shopRender`), salvato in localStorage `fc_wardrobe`.
+- Vestiti strani (`ODD`, `ODD_IDS`, `ODD_POS`, `oddUpdate`): 12 capi/accessori ispirati al fissaggio in `GARB` con `found: true`
+  e `fx` (maglia rete, polo fascette, cartucciera di tasselli, mantello di cartongesso, cappello/ciabatte tassello, corona di
+  viti, casco punta da trapano, pantaloni metro, slot `acc`: valigetta, livella, collana di rondelle). Non si comprano: sono
+  sparsi in città (puntini viola sul radar, in negozio "In città"), si raccolgono passandoci sopra e si indossano subito.
+  Disegnati da `oddTop`, `oddLayer`, `oddCap`, `oddShoe`, `oddMetro`, `oddAcc`; tutti e 12 = bonus $1500.
 - `furgone stile Fiat Ducato` — `ducatoBody`, `cartBody`, `steeringWheel`, `riderUpdate` (pilota visibile su cart/trenino).
 - `missions logic` — `M_DEF`, `startMission`, `endMission`, `missionsUpdate`; etichette dei cerchi in `CIRCLE_INFO` e `SHORT`
   (ogni nuova missione va aggiunta in **tutti e tre**).

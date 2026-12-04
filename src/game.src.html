@@ -232,7 +232,7 @@ body.mobile #lbPanel{max-height:88vh}body.mobile #lbPanel .lb{padding:10px 12px}
     <div class="nick"><label for="nick">Il tuo nickname per la classifica</label><input id="nick" maxlength="16" autocomplete="off" spellcheck="false" placeholder="es. Muletto_Furioso"><div id="nickErr" role="alert"></div></div>
     <button type="button" id="goBtn" class="go"><span class="k">Clicca</span><span class="t">Tocca</span> per iniziare il turno</button>
     <div id="lbTitle" class="lb"></div>
-    <div class="note">Missioni: cerchi rosa · Minigioco Buca e Fissa: cerchio azzurro · 15 tasselli d'oro · Padovaland · Mappa reale da OpenStreetMap</div>
+    <div class="note">Missioni: cerchi rosa · Minigioco Buca e Fissa: cerchio azzurro · 15 tasselli d'oro · 12 vestiti strani · Padovaland · Mappa reale da OpenStreetMap</div>
   </div>
 </div>
 
@@ -956,11 +956,24 @@ const GARB = {
   scarpe_antinf: { slot: 'shoes', name: 'Scarpe antinfortunistiche fischer', price: 150, col: 0x1d1d20, sole: RED, toe: 0x55585c, quip: 'Scarpe S3: ora puoi calciare i bancali senza piangere.' },
   jeans: { slot: 'pants', name: 'Jeans', price: 0, def: true, col: 0x3a5478, belt: 0x4a2f1c },
   pant_lavoro: { slot: 'pants', name: 'Pantaloni da lavoro fischer', price: 140, col: 0x34353a, belt: 0x1a1a1a, patch: RED, refl: true, quip: 'Pantaloni da lavoro: 14 tasche, nessuna per il telefono.' },
+  // ---- vestiti strani del mondo del fissaggio: non si comprano, si trovano in giro per la mappa (ODD), poi restano nel guardaroba
+  maglia_rete: { slot: 'top', found: true, name: 'Maglia Rete Elettrosaldata', col: 0x5d6268, collar: 0x8d9399, sleeve: 'short', fx: 'rete', quip: 'Maglia a rete elettrosaldata: traspirante e pronta per il getto di calcestruzzo.' },
+  polo_fascette: { slot: 'top', found: true, name: 'Polo Fascette Stringicavo', col: 0xf4f4f0, collar: 0x1b1b1b, sleeve: 'short', fx: 'fascette', quip: 'Polo con fascette: ogni volta che respiri senti un “zzzip”.' },
+  cartucciera: { slot: 'layer', found: true, name: 'Cartucciera di Tasselli', col: 0x7a4f2c, fx: 'cartucciera', quip: 'Cartucciera di tasselli: il far west del fai da te.' },
+  mantello_cartongesso: { slot: 'layer', found: true, name: 'Mantello di Cartongesso', col: 0xe9e6de, fx: 'mantello', quip: 'Mantello di cartongesso: supereroe, ma fragile. Non appoggiarti ai muri.' },
+  cap_tassello: { slot: 'cap', found: true, name: 'Cappello Tassellone', col: 0x9a9ea4, fx: 'tassello', quip: 'Cappello Tassellone: si espande quando pensi troppo.' },
+  corona_viti: { slot: 'cap', found: true, name: 'Corona di Viti', col: 0xd7b13a, fx: 'corona', quip: 'Corona di viti: Re del Fissaggio, per grazia del cacciavite.' },
+  casco_punta: { slot: 'cap', found: true, name: 'Casco Punta da Trapano', col: 0x8a8f96, fx: 'punta', quip: 'Casco punta da trapano: occhio alle porte basse e ai lampadari.' },
+  ciabatte_tassello: { slot: 'shoes', found: true, name: 'Ciabatte Tassellone', col: 0x9a9ea4, sole: 0x6b6f75, fx: 'tassello', quip: 'Ciabatte Tassellone: comodissime, ma non entrano in nessun foro da 6.' },
+  pant_metro: { slot: 'pants', found: true, name: 'Pantaloni Metro Pieghevole', col: 0xffd21a, belt: 0x1b1b1b, fx: 'metro', quip: 'Pantaloni metro: ora sai esattamente quanto sei alto. 1,80 con le ciabatte.' },
+  valigetta: { slot: 'acc', found: true, name: 'Valigetta Attrezzi a zaino', col: RED, fx: 'valigetta', quip: 'Valigetta a zaino: 120 tasselli assortiti sempre con te.' },
+  livella: { slot: 'acc', found: true, name: 'Livella a bolla a tracolla', col: 0xffd21a, fx: 'livella', quip: 'Livella a tracolla: la bolla dice che sei leggermente storto.' },
+  collana_rondelle: { slot: 'acc', found: true, name: 'Collana di Rondelle', col: 0xc9ccd1, fx: 'rondelle', quip: 'Collana di rondelle: bling bling, M8 zincato.' },
 };
-const SLOTS = ['top', 'layer', 'cap', 'shoes', 'pants'];
-const SLOT_NAME = { top: 'Polo e camicie', layer: 'Gilet e giacche', cap: 'Cappellini', shoes: 'Scarpe', pants: 'Pantaloni' };
-const OUTFIT_DEF = { top: 'polo_blu', layer: null, cap: null, shoes: 'sneakers', pants: 'jeans' };
-const OUTFIT_FULL = { top: 'polo_fischer', layer: 'gilet_fischer', cap: 'cap_rosso', shoes: 'scarpe_antinf', pants: 'pant_lavoro' };
+const SLOTS = ['top', 'layer', 'cap', 'shoes', 'pants', 'acc'];
+const SLOT_NAME = { top: 'Polo e camicie', layer: 'Gilet e giacche', cap: 'Cappellini', shoes: 'Scarpe', pants: 'Pantaloni', acc: 'Accessori strani' };
+const OUTFIT_DEF = { top: 'polo_blu', layer: null, cap: null, shoes: 'sneakers', pants: 'jeans', acc: null };
+const OUTFIT_FULL = { top: 'polo_fischer', layer: 'gilet_fischer', cap: 'cap_rosso', shoes: 'scarpe_antinf', pants: 'pant_lavoro', acc: null };
 function outfitOk(o) { const r = {}; for (const s of SLOTS) { const id = o && o[s]; r[s] = id && GARB[id] && GARB[id].slot === s ? id : OUTFIT_DEF[s]; } return r; }
 const outfitStr = o => SLOTS.map(s => o[s] || '').join('|');
 const outfitParse = s => { const a = typeof s === 'string' ? s.split('|') : []; const o = {}; SLOTS.forEach((k, i) => o[k] = a[i] || null); return outfitOk(o); };
@@ -978,9 +991,88 @@ function torsoGeo(h0, h1, k) { // lathe slice of the torso profile between heigh
   return cg('t' + h0 + '_' + h1 + '_' + k, () => { const pts = []; const hs = [h0]; for (const p of TORSO_P) if (p[1] > h0 && p[1] < h1) hs.push(p[1]); hs.push(h1); for (const h of hs) pts.push(new THREE.Vector2(torsoR(h) * k, h)); const g = new THREE.LatheGeometry(pts, 18); g.scale(1, 1, .66); return g; });
 }
 const TY = 1.02; // torso base height
+// ---- vestiti strani (fx): pezzi aggiuntivi disegnati sopra il personaggio
+const ODD_T = {};
+const oddTex = (k, f) => ODD_T[k] || (ODD_T[k] = f());
+// fascia che segue la superficie del busto (davanti side=1, dietro side=-1), da p0 a p1 = [x, altezza sul busto]
+function oddBand(P, m, side, p0, p1, w, th, g, n = 6) {
+  const pts = []; for (let i = 0; i <= n; i++) { const t = i / n, x = p0[0] + (p1[0] - p0[0]) * t, h = p0[1] + (p1[1] - p0[1]) * t, r = torsoR(h) * 1.04; pts.push(new V3(x, TY + h, side * (Math.sqrt(Math.max(r * r - x * x, .0009)) * .66 + th / 2 + .006))); }
+  for (let i = 0; i < n; i++) { const a = pts[i], b = pts[i + 1], L = a.distanceTo(b); const me = P(new THREE.BoxGeometry(th, w, L + .01), m, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, g, false); me.lookAt(b); }
+  return pts;
+}
+function oddTop(P, cg, cm, top, g) {
+  if (top.fx === 'rete') {
+    const t = oddTex('rete', () => { const tx = ctex(64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#c9ced4'; c.lineWidth = 7; c.strokeRect(0, 0, w, h); }); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(12, 5); return tx; });
+    P(torsoGeo(0, .56, 1.025), oddTex('reteM', () => lam({ map: t, transparent: true, alphaTest: .4, side: THREE.DoubleSide })), 0, TY, 0, g, false);
+  } else if (top.fx === 'fascette') {
+    for (const h of [.08, .2, .32, .44]) {
+      P(cg('fasc' + h, () => { const q = new THREE.TorusGeometry(torsoR(h) * 1.01, .011, 5, 28); q.rotateX(Math.PI / 2); q.scale(1, 1, .66); return q; }), cm(0x1b1b1b), 0, TY + h, 0, g, false);
+      const z = torsoR(h) * .66 + .012; P(cg('fasclk', () => new THREE.BoxGeometry(.034, .036, .026)), cm(0x1b1b1b), .05, TY + h, z, g, false);
+      P(cg('fasctl', () => new THREE.BoxGeometry(.012, .018, .09)), cm(0x1b1b1b), .068, TY + h, z + .045, g, false).rotation.y = .5;
+    }
+  }
+}
+function oddLayer(P, cg, cm, lay, g) {
+  if (lay.fx === 'cartucciera') {
+    const leather = cm(lay.col);
+    const f = oddBand(P, leather, 1, [-.15, .5], [.15, .06], .07, .02, g); oddBand(P, leather, -1, [-.15, .5], [.15, .06], .07, .02, g);
+    for (let i = 1; i < f.length - 1; i++) { const p = f[i]; P(cg('cartA', () => new THREE.CylinderGeometry(.017, .017, .085, 8)), cm(0xb9bcc1), p.x, p.y, p.z + .02, g, false); P(cg('cartT', () => new THREE.ConeGeometry(.017, .03, 8)), cm(RED), p.x, p.y + .057, p.z + .02, g, false);
+      P(cg('cartR', () => new THREE.BoxGeometry(.04, .012, .012)), cm(0xd9c08a), p.x, p.y - .02, p.z + .012, g, false); }
+  } else if (lay.fx === 'mantello') {
+    const t = oddTex('cart', () => ctex(128, 192, (c, w, h) => { c.fillStyle = '#e9e6de'; c.fillRect(0, 0, w, h); c.fillStyle = '#7d7f84'; for (let y = 14; y < h; y += 30) for (let x = 14; x < w; x += 33) { c.beginPath(); c.arc(x, y, 3.5, 0, 6.3); c.fill(); } c.fillStyle = '#d50c2f'; c.font = 'bold 22px Arial'; c.textAlign = 'center'; c.fillText('fischer', w / 2, h - 12); }));
+    const cape = P(cg('capeB', () => new THREE.BoxGeometry(.56, .8, .03)), [cm(0xd8d4ca), cm(0xd8d4ca), cm(0xd8d4ca), cm(0xd8d4ca), cm(0xd8d4ca), oddTex('cartM', () => lam({ map: t }))], 0, TY + .2, -(torsoR(.3) * .66 + .08), g); cape.rotation.x = .14; cape.rotation.y = Math.PI;
+    for (const sx of [-1, 1]) P(cg('capeS', () => new THREE.BoxGeometry(.045, .02, .3)), cm(RED), sx * .1, TY + .555, -.02, g, false);
+    P(cg('capeC', () => { const q = new THREE.TorusGeometry(.085, .014, 6, 20); q.rotateX(Math.PI / 2); return q; }), cm(RED), 0, TY + .56, 0, g, false);
+  }
+}
+function oddCap(P, cg, cm, cap, head) {
+  const metal = cm(cap.col);
+  if (cap.fx === 'tassello') {
+    P(cg('tasB', () => new THREE.CylinderGeometry(.165, .165, .02, 22)), metal, 0, .205, 0, head);
+    const t = P(cg('tasL', () => { const pr = [[0, 0], [.13, 0], [.13, .05], [.1, .07], [.12, .13], [.095, .15], [.115, .21], [.09, .23], [.105, .29], [.08, .31], [.09, .36], [.045, .43], [0, .44]]; return new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 16); }), metal, 0, .21, 0, head); t.rotation.z = .12;
+    P(cg('tasR', () => new THREE.CylinderGeometry(.03, .02, .05, 10)), cm(RED), -.05, .68, 0, head, false);
+  } else if (cap.fx === 'corona') {
+    P(cg('corB', () => new THREE.CylinderGeometry(.14, .135, .075, 22, 1, true)), cm(cap.col, { side: THREE.DoubleSide }), 0, .235, 0, head);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283, x = Math.sin(a) * .138, z = Math.cos(a) * .138;
+      P(cg('corS', () => new THREE.CylinderGeometry(.011, .011, .1, 8)), cm(0xc9ccd1, { emissive: 0x222222 }), x, .32, z, head, false);
+      P(cg('corP', () => new THREE.ConeGeometry(.012, .045, 8)), cm(0xc9ccd1, { emissive: 0x222222 }), x, .39, z, head, false);
+      P(cg('corH', () => new THREE.CylinderGeometry(.026, .026, .014, 10)), cm(cap.col), x, .275, z, head, false); }
+    P(cg('corG', () => new THREE.SphereGeometry(.022, 10, 8)), cm(RED, { emissive: 0x440000 }), 0, .24, .145, head, false);
+  } else if (cap.fx === 'punta') {
+    P(cg('crown', () => { const s = new THREE.SphereGeometry(.136, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2); s.scale(1.02, .82, 1.08); return s; }), metal, 0, .16, -.005, head);
+    P(cg('punB', () => new THREE.CylinderGeometry(.06, .07, .05, 14)), cm(RED), 0, .28, 0, head, false);
+    P(cg('punS', () => new THREE.CylinderGeometry(.035, .035, .34, 10)), metal, 0, .46, 0, head, false);
+    for (let k = 0; k < 9; k++) P(cg('punF', () => new THREE.BoxGeometry(.11, .022, .03)), metal, 0, .33 + k * .033, 0, head, false).rotation.set(.35, k * .7, 0);
+    P(cg('punT', () => new THREE.ConeGeometry(.05, .08, 12)), metal, 0, .67, 0, head, false);
+  }
+}
+function oddShoe(P, cg, cm, sh, K) {
+  P(cg('shTas', () => { const pr = [[0, 0], [.082, 0], [.082, .04], [.064, .05], [.078, .1], [.064, .12], [.078, .17], [.064, .19], [.076, .24], [.06, .26], [.068, .3], [.034, .34], [0, .345]]; const q = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 14); q.translate(0, -.17, 0); q.rotateX(Math.PI / 2); return q; }), cm(sh.col), 0, -.43, .06, K);
+}
+function oddMetro(P, box, cm, L, K) {
+  const blk = cm(0x1b1b1b);
+  for (let k = 0; k < 8; k++) P(box(k % 2 ? .035 : .07, .009, .006), blk, -.02 + (k % 2 ? -.017 : 0), -.04 - k * .05, .093, L, false);
+  for (let k = 0; k < 7; k++) P(box(k % 2 ? .03 : .06, .009, .006), blk, -.015 + (k % 2 ? -.015 : 0), -.04 - k * .05, .073, K, false);
+}
+function oddAcc(P, cg, cm, acc, g) {
+  const bz = torsoR(.3) * .66;
+  if (acc.fx === 'valigetta') {
+    P(cg('valB', () => new THREE.BoxGeometry(.4, .3, .13)), cm(RED), 0, TY + .3, -(bz + .075), g);
+    P(cg('valH', () => new THREE.BoxGeometry(.14, .03, .03)), cm(0x1b1b1b), 0, TY + .47, -(bz + .075), g, false);
+    for (const sx of [-1, 1]) { P(cg('valL', () => new THREE.BoxGeometry(.04, .05, .02)), cm(0xb9bcc1), sx * .12, TY + .42, -(bz + .145), g, false); P(cg('valS', () => new THREE.BoxGeometry(.04, .42, .012)), cm(0x1b1b1b), sx * .1, TY + .3, torsoR(.3) * .66 + .012, g, false); }
+    const lb = P(cg('valT', () => new THREE.PlaneGeometry(.26, .065)), oddTex('valT', () => lam({ map: T.sign('fischer', '#d50c2f', '#ffffff', 'bold 80px Arial') })), 0, TY + .3, -(bz + .142), g, false); lb.rotation.y = Math.PI;
+  } else if (acc.fx === 'livella') {
+    const pts = oddBand(P, cm(acc.col), -1, [.17, .52], [-.17, .04], .075, .035, g, 5); oddBand(P, cm(0x1b1b1b), 1, [.17, .52], [-.12, .1], .03, .01, g, 4);
+    for (const i of [1, 3, 4]) { const p = pts[i]; P(cg('livV', () => new THREE.BoxGeometry(.03, .035, .015)), cm(0x6be06b, { emissive: 0x1f6b1f }), p.x, p.y, p.z - .022, g, false); }
+  } else if (acc.fx === 'rondelle') {
+    P(cg('ronC', () => { const q = new THREE.TorusGeometry(.088, .005, 5, 24); q.rotateX(Math.PI / 2 - .35); return q; }), cm(0x1b1b1b), 0, TY + .53, .015, g, false);
+    for (let k = 0; k < 7; k++) { const a = (k - 3) * .36, x = Math.sin(a) * .088, z = Math.cos(a) * .088 + .015, y = TY + .53 - Math.cos(a) * .03;
+      P(cg('ronW', () => new THREE.TorusGeometry(.022, .009, 6, 14)), cm(acc.col, { emissive: 0x222222 }), x, y, z + .004, g, false).rotation.y = a; }
+  }
+}
 function makeWorker(o, look) {
   o = outfitOk(o || OUTFIT_DEF); look = look || {}; const lite = !!look.lite;
-  const top = GARB[o.top], lay = o.layer && GARB[o.layer], cap = o.cap && GARB[o.cap], sh = GARB[o.shoes], pa = GARB[o.pants];
+  const top = GARB[o.top], lay0 = o.layer && GARB[o.layer], lay = lay0 && !lay0.fx ? lay0 : null, cap = o.cap && GARB[o.cap], sh = GARB[o.shoes], pa = GARB[o.pants], acc = o.acc && GARB[o.acc];
   const g = new THREE.Group(); const skin = cm(look.skin || 0xf0bf98), hair = cm(look.hair || 0x3a2618), dark = cm(0x161616);
   const shirt = cm(look.topCol || top.col), pants = cm(look.pantsCol || pa.col);
   const P = (geo, m, x, y, z, parent = g, shadow = true) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = shadow; parent.add(me); return me; };
@@ -997,7 +1089,9 @@ function makeWorker(o, look) {
     P(caps(.07, .3), pants, 0, -.2, 0, K);
     if (!lite) P(cyl(.08, .084, .07), pants, 0, -.37, 0, K, false); // hem
     if (pa.patch && !lite) { P(box(.12, .1, .03), cm(pa.patch), 0, -.02, .07, K, false); }
+    if (pa.fx === 'metro') oddMetro(P, box, cm, L, K);
     if (pa.refl && !lite) P(cyl(.074, .078, .045), cm(0xe8ecef, { emissive: 0x555555 }), 0, -.27, 0, K, false);
+    if (sh.fx === 'tassello') oddShoe(P, cg, cm, sh, K); else
     P(cg('shoe', () => { const s = new THREE.CapsuleGeometry(.062, .14, 4, 10); s.rotateX(Math.PI / 2); s.scale(1.05, .78, 1); return s; }), cm(sh.col), 0, -.445, .045, K);
     P(box(.135, .032, .29), cm(sh.sole), 0, -.494, .045, K, false);
     if (sh.toe && !lite) P(sph(.05, 10, 8), cm(sh.toe), 0, -.455, .15, K, false).scale.set(1.15, .7, .9);
@@ -1008,6 +1102,7 @@ function makeWorker(o, look) {
   if (!lite) P(box(.05, .035, .01), cm(0xb8b8b8), 0, 1.045, .118, g, false);
   // ---- torso (shirt) + collar / buttons
   P(torsoGeo(0, .56, 1), shirt, 0, TY, 0);
+  if (top.fx) oddTop(P, cg, cm, top, g);
   P(cyl(.072, .09, .06, 14, true), cm(top.collar, { side: THREE.DoubleSide }), 0, TY + .565, -.005, g, false);
   if (lite) { } else if (top.buttons) { for (let k = 0; k < 4; k++) P(sph(.008, 6, 4), cm(0xdddddd), 0, TY + .47 - k * .1, torsoR(.47 - k * .1) * .66 + .004, g, false); }
   else P(box(.035, .1, .01), cm(top.collar), 0, TY + .49, torsoR(.49) * .66 + .003, g, false); // polo placket
@@ -1018,6 +1113,8 @@ function makeWorker(o, look) {
     P(torsoGeo(.14, .19, 1.11), cm(0xe8ecef, { emissive: 0x555555, side: THREE.DoubleSide }), 0, TY, 0, g, false); // reflective band
     P(box(.012, .5, .012), cm(0x222222), 0, TY + .27, torsoR(.33) * .66 * 1.09 + .004, g, false); // zip
   }
+  if (lay0 && lay0.fx) oddLayer(P, cg, cm, lay0, g);
+  if (acc) oddAcc(P, cg, cm, acc, g);
   // ---- logos (chest + back)
   const logoM = (c) => CM['logo' + c] || (CM['logo' + c] = lam({ map: c === 'r' ? T.logoRedT : T.logoBack, transparent: true }));
   const outer = lay ? 1.12 : 1, logoKind = lay ? (lay.col === 0xf3f3f0 ? 'r' : 'w') : top.logo;
@@ -1057,7 +1154,8 @@ function makeWorker(o, look) {
   if (look.long) { const lh = P(cg('lhair', () => { const s = new THREE.SphereGeometry(.12, 14, 10); s.scale(1.05, 1.35, .75); return s; }), hair, 0, .06, -.07, head, false); void lh; }
   const hr = P(cg('hair', () => { const s = new THREE.SphereGeometry(.128, 22, 12, 0, Math.PI * 2, 0, Math.PI * .52); s.scale(1.02, 1.02, 1.1); return s; }), hair, 0, .135, -.008, head, false);
   hr.rotation.x = -.32;
-  if (cap) {
+  if (cap && cap.fx) oddCap(P, cg, cm, cap, head);
+  else if (cap) {
     const c = cm(cap.col);
     P(cg('crown', () => { const s = new THREE.SphereGeometry(.136, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2); s.scale(1.02, .82, 1.08); return s; }), c, 0, .16, -.005, head);
     const br = P(cg('brim', () => new THREE.CylinderGeometry(.125, .125, .014, 20, 1, false, -Math.PI / 2, Math.PI)), c, 0, .165, .075, head, false); br.scale.set(1, 1, 1.35); br.rotation.x = .1;
@@ -1660,6 +1758,38 @@ const goldM = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: .9, r
 const PLUGPOS = [[-60, 15], [40, -110], [150, -60], [255, 60], [-150, -120], [-260, 40], [330, -160], [520, 30], [610, -120], [-20, -240], [180, 170], [-330, -260], [700, 120], [430, 210], [90, 70]];
 const plugs = PLUGPOS.map(([x, z]) => { const [X, Z] = freeSpot(x, z); const m = new THREE.Mesh(plugGeo, goldM); m.scale.setScalar(2.2); m.position.set(X, 1.3, Z); m.rotation.z = .3; scene.add(m); const halo = new THREE.Mesh(new THREE.RingGeometry(.9, 1.2, 24), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .5, side: THREE.DoubleSide })); halo.rotation.x = -Math.PI / 2; halo.position.set(X, .12, Z); scene.add(halo); return { m, halo, x: X, z: Z, got: false }; });
 
+/* ---------- vestiti strani sparsi per la mappa: gruccia rotante con la maglietta misteriosa + fascio di luce viola ---------- */
+const ODD_IDS = Object.keys(GARB).filter(id => GARB[id].found);
+const ODD_POS = [[-90, -40], [20, -160], [130, 10], [230, -10], [-180, 20], [-40, 120], [310, 90], [480, -40], [690, -40], [560, 40], [-280, -150], [380, -200]];
+const ODD = [];
+{
+  const tee = (() => { const s2 = new THREE.Shape(); s2.moveTo(-.3, -.45); s2.lineTo(.3, -.45); s2.lineTo(.3, .12); s2.lineTo(.48, .02); s2.lineTo(.58, .22); s2.lineTo(.3, .45); s2.lineTo(.12, .45); s2.quadraticCurveTo(0, .33, -.12, .45); s2.lineTo(-.3, .45); s2.lineTo(-.58, .22); s2.lineTo(-.48, .02); s2.lineTo(-.3, .12); s2.closePath(); const g = new THREE.ExtrudeGeometry(s2, { depth: .08, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }); g.translate(0, 0, -.04); return g; })();
+  const hook = new THREE.TorusGeometry(.1, .018, 6, 14, Math.PI * 1.4), bar = new THREE.CylinderGeometry(.015, .015, .9, 6);
+  const beamM = new THREE.MeshBasicMaterial({ color: 0xb06bff, transparent: true, opacity: .16, depthWrite: false, blending: THREE.AdditiveBlending }), ringM = new THREE.MeshBasicMaterial({ color: 0xb06bff, transparent: true, opacity: .6, side: THREE.DoubleSide }), metal = lam({ color: 0xc9ccd1 });
+  const qT = ctex(128, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.font = 'bold 96px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', w / 2, h / 2 + 6); });
+  ODD_IDS.forEach((id, i) => {
+    let [x, z] = ODD_POS[i % ODD_POS.length]; [x, z] = offRoad(x, z); [x, z] = freeSpot(x, z); for (let k = 0; k < 20 && (inWater(x, z) || inRampLane(x, z, 3)); k++) [x, z] = freeSpot(x + 4, z + 3);
+    const it = GARB[id], g = new THREE.Group(); g.position.set(x, 1.6, z); scene.add(g);
+    const sh = new THREE.Mesh(tee, lam({ color: it.col, emissive: 0x220a33 })); sh.castShadow = true; g.add(sh);
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(.42, .42), new THREE.MeshBasicMaterial({ map: qT, transparent: true, side: THREE.DoubleSide })); q.position.set(0, -.05, .09); g.add(q);
+    const b = new THREE.Mesh(bar, metal); b.rotation.z = Math.PI / 2; b.position.y = .5; g.add(b); const hk = new THREE.Mesh(hook, metal); hk.position.y = .63; g.add(hk);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 9, 14, 1, true), beamM); beam.position.set(x, 4.5, z); scene.add(beam);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.9, 1.15, 24), ringM); ring.rotation.x = -Math.PI / 2; ring.position.set(x, .12, z); scene.add(ring);
+    const o = { id, x, z, g, beam, ring, got: WARD.owned.includes(id) }; if (o.got) g.visible = beam.visible = ring.visible = false; ODD.push(o);
+  });
+}
+const oddFound = () => ODD_IDS.filter(id => WARD.owned.includes(id)).length;
+function oddUpdate(dt) {
+  for (const o of ODD) { if (o.got) continue; o.g.rotation.y += dt * 1.6; o.g.position.y = 1.6 + Math.sin(ftime * 2 + o.x) * .15;
+    if (Math.hypot(o.x - player.pos.x, o.z - player.pos.z) < 2.2 && player.pos.y < 3) {
+      o.got = true; o.g.visible = o.beam.visible = o.ring.visible = false; const it = GARB[o.id];
+      if (!WARD.owned.includes(o.id)) WARD.owned.push(o.id); setOutfit({ ...WARD.wear, [it.slot]: o.id });
+      sfx('pick'); tone(660, .08, 'triangle', .12); tone(990, .1, 'triangle', .12, .09); const n = oddFound();
+      big('Vestito strano ' + n + '/' + ODD_IDS.length, it.name, 3); say(it.quip + (player.car ? ' (Lo indossi appena scendi.)' : '') + ' Lo ritrovi nel fischer Store.', 4.5);
+      if (n === ODD_IDS.length) setTimeout(() => { say('Collezione completa: sei il Re della Moda del Fissaggio! Bonus +$1500.', 6); cash(1500); }, 4600);
+    } }
+}
+
 /* ---------- interactables ---------- */
 const interact = [];
 // coffee machine beside the glazed break building
@@ -2035,7 +2165,7 @@ function hud() {
   $('money').textContent = '$' + String(Math.floor(state.money)).padStart(8, '0');
   const s = state.stars; $('stars').innerHTML = '<b>' + '★'.repeat(s) + '</b>' + '★'.repeat(5 - s);
   const h = Math.floor(state.time / 60) % 24, m = Math.floor(state.time % 60); $('clock').textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
-  $('energy').firstChild.style.width = (player.energy * 100) + '%'; $('pkg').textContent = 'Tasselli d’oro ' + state.plugs + '/15 · Concorrenza catturata ' + (state.caught || 0) + ' · Oggetti appesi ' + (state.hung || 0);
+  $('energy').firstChild.style.width = (player.energy * 100) + '%'; $('pkg').textContent = 'Tasselli d’oro ' + state.plugs + '/15 · Vestiti strani ' + oddFound() + '/' + ODD_IDS.length + ' · Concorrenza catturata ' + (state.caught || 0) + ' · Oggetti appesi ' + (state.hung || 0);
 }
 let helpT = 0, subT = 0, bigT = 0, vehT = 0, radT = 0;
 const IS_MOB = () => document.body.classList.contains('mobile');
@@ -2760,6 +2890,7 @@ function radar() {
   const blip = (x, z, c, s = 6, sq) => { rc.fillStyle = c; rc.strokeStyle = '#000'; rc.lineWidth = 1.5 / zoom; rc.beginPath(); if (sq) rc.rect(x - s / zoom, z - s / zoom, 2 * s / zoom, 2 * s / zoom); else rc.arc(x, z, s / zoom, 0, 6.283); rc.fill(); rc.stroke(); };
   if (NAV.route) { rc.strokeStyle = '#1b1446'; rc.lineWidth = 9 / zoom; rc.lineJoin = 'round'; rc.lineCap = 'round'; rc.beginPath(); NAV.route.forEach((p, i) => i ? rc.lineTo(p[0], p[1]) : rc.moveTo(p[0], p[1])); rc.stroke(); rc.strokeStyle = '#ff4fa3'; rc.lineWidth = 5 / zoom; rc.stroke(); const e = NAV.route[NAV.route.length - 1]; blip(e[0], e[1], '#ffd23f', 9); }
   for (const d of missions) if (d.mk.visible && !mission) blip(d.pos[0], d.pos[1], d.color ? '#22d3d9' : '#ff4fa3', 9, true);
+  for (const o of ODD) if (!o.got) blip(o.x, o.z, '#b06bff', 5);
   if (mission && mission.destP) blip(mission.destP[0], mission.destP[1], '#ffd23f', 10);
   if (mission && mission.def.id === 'delivery' && player.car !== VAN) blip(VAN.pos.x, VAN.pos.z, '#3aa0ff', 8);
   if (mission && mission.def.id === 'fork' && player.car !== FORK) blip(FORK.pos.x, FORK.pos.z, '#3aa0ff', 8);
@@ -3675,12 +3806,13 @@ function shopRender() {
     for (const [id, it] of Object.entries(GARB)) {
       if (it.slot !== slot) continue;
       const own = it.def || WARD.owned.includes(id), worn = WARD.wear[slot] === id;
+      if (it.found && !own) { const row = document.createElement('div'); row.className = 'sh-row'; const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = '#555'; sw.textContent = '?'; const nm = document.createElement('span'); nm.textContent = it.name; const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'sh-b'; bt.disabled = true; bt.textContent = 'In città'; bt.title = 'Non si compra: cercalo sulla mappa (puntini viola sul radar)'; row.append(sw, nm, bt); B.append(row); continue; }
       const row = document.createElement('div'); row.className = 'sh-row' + (worn ? ' worn' : '');
       const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = '#' + it.col.toString(16).padStart(6, '0'); if (it.col > 0xc00000 && (it.col & 0xff) > 0xc0) sw.style.color = '#d50c2f'; if (it.logo || slot === 'layer' || (it.price && slot !== 'shoes')) sw.textContent = 'f';
       const nm = document.createElement('span'); nm.textContent = it.name;
       const bt = document.createElement('button'); bt.type = 'button';
       if (worn) {
-        const removable = slot === 'layer' || slot === 'cap' || !it.def; bt.textContent = removable ? 'Togli' : 'Indossato'; bt.disabled = !removable; bt.className = 'sh-b off';
+        const removable = slot === 'layer' || slot === 'cap' || slot === 'acc' || !it.def; bt.textContent = removable ? 'Togli' : 'Indossato'; bt.disabled = !removable; bt.className = 'sh-b off';
         bt.onclick = () => { setOutfit({ ...WARD.wear, [slot]: OUTFIT_DEF[slot] }); shopRender(); };
       } else if (own) { bt.textContent = 'Indossa'; bt.className = 'sh-b'; bt.onclick = () => { setOutfit({ ...WARD.wear, [slot]: id }); sfx('pick'); shopRender(); }; }
       else {
@@ -3693,7 +3825,7 @@ function shopRender() {
       row.append(sw, nm, bt); B.append(row);
     }
   }
-  const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Quello che compri resta tuo anche nelle prossime partite, e gli altri giocatori online vedono come sei vestito.'; B.append(n);
+  const n = document.createElement('p'); n.className = 'note'; n.textContent = 'Quello che compri resta tuo anche nelle prossime partite, e gli altri giocatori online vedono come sei vestito. I vestiti strani non si comprano: si trovano in giro per la città (puntini viola sul radar).'; B.append(n);
 }
 $('shopClose').addEventListener('click', e => { e.stopPropagation(); shopToggle(false); });
 $('shop').addEventListener('pointerdown', e => e.stopPropagation());
@@ -3939,6 +4071,7 @@ function gameStep(now) {
     for (const b of bars) { const ins = !player.car && inBar(b, player.pos.x, player.pos.z); b.roof.visible = !ins; if (ins && !b.seen) { b.seen = 1; say('Benvenuto al ' + b.name + '! Bancone, tavolo e jukebox: avvicinati e premi E.', 3.5); } }
     for (const v of dealers) if (v.turn0 && v !== player.car && v.vel.lengthSq() < .01 && Math.hypot(v.pos.x - v.turn0[0], v.pos.z - v.turn0[1]) < 1) { v.a += dt * .35; v.mesh.rotation.y = v.a; } trafficUpdate(dt); walkersUpdate(dt); propsUpdate(dt); particles(dt); missionsUpdate(dt);
     // plugs
+    oddUpdate(dt);
     for (const pl of plugs) { if (pl.got) continue; pl.m.rotation.y += dt * 2; pl.m.position.y = 1.3 + Math.sin(ftime * 2 + pl.x) * .2; if (Math.hypot(pl.x - player.pos.x, pl.z - player.pos.z) < 2.2 && player.pos.y < 3) { pl.got = true; scene.remove(pl.m, pl.halo); state.plugs++; cash(100); sfx('pick'); big('Tassello d’oro ' + state.plugs + '/15', '+ $100', 2.5); if (state.plugs === 15) { say('Tutti i 15 tasselli! Bonus "Fissatore Leggendario": +$5000.', 6); cash(5000); } } }
     // gate
     const near = Math.hypot(gate.mid[0] - player.pos.x, gate.mid[1] - player.pos.z) < 13; gate.open = lerp(gate.open, near ? 1 : 0, dt * 3); gate.arm.rotation.z = gate.open * 1.45; if (gate.arm2) gate.arm2.rotation.z = gate.open * 1.45;
@@ -3964,7 +4097,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 $('loading').remove();
 hud(); requestAnimationFrame(frame);
 }
