@@ -81,11 +81,15 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   all'elio `BEL.balloons` che volano lungo la via e salgono), **Collaudo in carrozzeria** (`collaudo`, andata e ritorno senza
   graffi: `v.bumps` conta urti contro muri/auto e atterraggi duri).
 - `Via Lisbona: le attività vere` — stesso schema (`kitTools` aggiunge `frame`/`yard`/`place`/`col` alla via): **Cinetics Software**
-  (Cinetix, n. 1, OSM 44), **Studio di osteopatia** (n. 7, OSM 250, senza nomi di persona), **Bar Zona Industriale** (n. 14, OSM 109 +
-  bancone all'aperto con dehors: espresso come al Bar L'Olmo, `LIS.barP`), **Centro direzionale Lisbona 28** (n. 28/28a-b, OSM 198 alzato
-  a 7 piani in `TALLER`, insegna in alto `top`, targa delle aziende ospitate), **Flodraulik** (Flodraulic, OSM 65, tubi), **C.L.M.D.
-  Centro logistico** (Centro Logistico Distribuzione Merci, OSM 222: 3 baie di carico `LIS.bays`, furgoni elettrici con livrea
-  `LIS_VAN_B`, guidabile `LIS.van`). La banca del n. 6 è già nel palazzo Banca Adria (OSM 196). Missioni (`LIS_IDS`,
+  (Cinetix, n. 1, OSM 44), **Studio di osteopatia** e **Bistrot Venti21** (Venti20, entrambi al n. 7 = OSM 207 secondo il nodo
+  indirizzo OSM; senza nomi di persona; due insegne sulla stessa facciata con `b.u` = posizione lungo il lato in `bizDress`),
+  **Snack Bar Lisbonetta** (Snack Bar Lisbona, n. 12, OSM 109: bancone all'aperto con dehors, `LIS.barP`), **Ristobar Intermesso**
+  (Intermezzo, n. 28/A = OSM 222 secondo OSM, vetrina all'estremità della facciata, `LIS.interP`), espresso con `coffee(where)`;
+  tavolini `cafeTable`, bar piccoli `lisCafe(e, u, colori, where)`. **Centro direzionale Lisbona 28** (OSM 198, 3 piani / 11 m in
+  `TALLER` come dalle ombre della foto aerea, insegna in alto `top`, targa delle aziende ospitate), **Flodraulik** (Flodraulic, OSM 65,
+  tubi), **C.L.M.D. Centro logistico** (Centro Logistico Distribuzione Merci, OSM 222: 3 baie di carico `LIS.bays`, furgoni elettrici
+  con livrea `LIS_VAN_B`, guidabile `LIS.van`; sul tetto corpo tecnico e parcheggio con auto). Tetti verificati sulla foto aerea in
+  `ROOF_FIX` (`sol` fotovoltaico, `green` lamiera verde, `park` parcheggio `T.roofPark`). La banca del n. 6 è già nel palazzo Banca Adria (OSM 196). Missioni (`LIS_IDS`,
   `lisStart`/`lisUpdate`/`lisEnd`/`lisNav`): **Giro del caffè** (`caffe`, vassoio con 5 espressi `lisTray` in `VRV.carry` /
   `VRV.carryWhat`, 4 uffici a piedi, ogni salto rovescia una tazzina), **Manovra in baia** (`baia`, furgone in retromarcia nelle
   3 baie, muso verso la strada, fermo 2 s), **Perdite idrauliche** (`perdite`, 5 getti `fountains` da chiudere con E).

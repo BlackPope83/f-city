@@ -395,6 +395,7 @@ T.brise = ctex(256, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '
 T.glass = ctex(256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#7fb8d6'); gr.addColorStop(.5, '#d9f0ff'); gr.addColorStop(1, '#5e8fb0'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#e8e8e8'; for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 6, h); g.fillRect(0, 0, w, 6); g.fillRect(0, 128, w, 6); });
 T.brick = ctex(256, 256, (g, w, h) => { g.fillStyle = '#9e2a22'; g.fillRect(0, 0, w, h); g.fillStyle = '#b7382c'; for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 16; x < w; x += 32) g.fillRect(x + 1, y + 1, 30, 14); noise(g, w, h, 800, .25, ['#6b1a14', '#d14b3c']); });
 T.roof = ctex(256, 256, (g, w, h) => { g.fillStyle = '#c9c9cc'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 10) { g.fillStyle = y % 20 ? '#bbbbbe' : '#d8d8db'; g.fillRect(0, y, w, 4); } noise(g, w, h, 1500, .2, ['#999', '#eee']); });
+T.roofPark = ctex(256, 256, (g, w, h) => { g.fillStyle = '#8d8f93'; g.fillRect(0, 0, w, h); noise(g, w, h, 900, .15, ['#7c7e82', '#a0a2a6']); g.fillStyle = '#f2f2ee'; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 3, h * .42), g.fillRect(x, h * .58, 3, h * .42); });
 T.solar = ctex(256, 256, (g, w, h) => { g.fillStyle = '#b8b8bb'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f2d52'; for (let y = 8; y < h; y += 40) for (let x = 8; x < w; x += 30) g.fillRect(x, y, 26, 34); g.strokeStyle = '#4a6aa8'; g.lineWidth = 1; for (let y = 8; y < h; y += 40) for (let x = 8; x < w; x += 30) g.strokeRect(x + 4, y + 4, 18, 26); });
 T.logoW = ctex(1024, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); drawLogo(g, 60, h / 2 + 6, 170); });
 T.logoRed = ctex(1024, 256, (g, w, h) => { g.fillStyle = '#c8102e'; g.fillRect(0, 0, w, h); drawLogo(g, 70, h / 2 + 6, 170, '#fff', '#3c3c3b'); });
@@ -503,7 +504,9 @@ for (const k in acc) {
 
 /* ---------- buildings ---------- */
 const FISCER = new Set();
-const TALLER = { 196: 23, 274: 8, 272: 13, 158: 7, 198: 24 }; // 198: centro direzionale di via Lisbona 28 (7 piani)
+const TALLER = { 196: 23, 274: 8, 272: 13, 158: 7, 198: 11, 222: 9.5 }; // via Lisbona (ombre della foto aerea Bing): 198 centro direzionale 28, 3 piani; 222 civico 28/A con parcheggio sul tetto
+// tetti visti dalla foto aerea: fotovoltaico (sol), lamiera verde (green), parcheggio sul tetto (park)
+const ROOF_FIX = { 109: 'sol', 14: 'sol', 44: 'green', 249: 'green', 250: 'green', 222: 'park' };
 const SHOW = { 274: 0x8a929c, 158: 0xffffff };
 // Viale della Regione Veneto: colori delle facciate delle attività vere (Rarì, Fop, B&M, Rigatto, 4Pi)
 const VRV_COL = { 108: 0xe8e3d8, 61: 0xdfe9f2, 6: 0xf1f3f5, 256: 0xf4f4f2, 255: 0xd9dadc, 103: 0xece6f2,
@@ -551,7 +554,8 @@ MAP.b.forEach((b, i) => {
   const col = fis ? 0xffffff : (i === 196 ? 0xffffff : VRV_COL[i] || PASTEL[Math.floor(hash(i + 9) * PASTEL.length)]);
   const style = fis ? 'fis' : (office || i === 272) ? 'ofc' : 'ind';
   const wall = mat('w' + style + col, () => lam({ color: style === 'brick' || style === 'fis' ? 0xffffff : col, map: wallTex(style === 'brick' ? T.brick : style === 'fis' ? T.fisWall : office ? T.ofc : T.ind, style === 'brick' ? 4 : 6, office ? 3.6 : 4) }));
-  const roofM = mat(A > 2500 && hash(i + 3) > .45 ? 'rSol' : 'rPl', () => lam({ map: wallTex(A > 2500 && hash(i + 3) > .45 ? T.solar : T.roof, 14, 14) }));
+  const rf = ROOF_FIX[i] || (A > 2500 && hash(i + 3) > .45 ? 'sol' : 'pl');
+  const roofM = rf === 'green' ? mat('rGreen', () => lam({ color: 0x3f7a62, map: wallTex(T.roof, 14, 14) })) : rf === 'park' ? mat('rPark', () => lam({ map: wallTex(T.roofPark, 12, 12) })) : mat(rf === 'sol' ? 'rSol' : 'rPl', () => lam({ map: wallTex(rf === 'sol' ? T.solar : T.roof, 14, 14) }));
   const m = new THREE.Mesh(g, [roofM, SHOW[i] !== undefined ? mat('show' + i, () => lam({ map: wallTex(T.glass, 5, 4), color: SHOW[i], emissive: 0x0a1622 })) : wall]); m.castShadow = true; m.receiveShadow = true; scene.add(m); m.userData.wall = office || i === 272 ? 'carton' : b.t === 'industrial' ? 'forato' : 'pieno'; wallMeshes.push(m);
   addPolyCol(P, h); BLD.push({ P, h, fis, i });
   if (fis && A > 1500 && i !== 15) { // red stripe + logo on Fiscer halls
@@ -2368,13 +2372,14 @@ K.col = (s, v, w, d, h) => { const [x, z] = K.frame(s, v), a = K.at(s); addBoxCo
 function bizDress(b, kit, zipT) {
     const P = clean(MAP.b[b.i].p), c = centroid(P), n = kit.near(c[0], c[1]), dir = [(n.q[0] - c[0]) / n.d, (n.q[1] - c[1]) / n.d], e = edgeToward(P, dir);
     const bh = BLD.find(q => q.i === b.i), H = bh ? bh.h : 8, sw = Math.min(e.L * .8, b.k === 'bm' ? 8.5 : b.sw || 16), sy = b.top ? H - sw / 6.5 / 2 - .6 : Math.min(H - 1.3, 6.4);
-    wallPanel(T.sign(b.name, b.bg, b.fg, 'bold 60px Arial'), e, e.L / 2, sy, sw, sw / 6.5, .12, 0x111111);
-    wallPanel(T.sign(b.sub, b.sbg, b.sfg, 'bold 34px Arial'), e, e.L / 2, b.top ? 4.2 : sy - sw / 6.5 / 2 - .75, Math.min(sw, b.top ? 18 : 11), b.top ? 1.3 : .9, .12, 0x0a0a0a);
+    const U = e.L * (b.u || .5);
+    wallPanel(T.sign(b.name, b.bg, b.fg, 'bold 60px Arial'), e, U, sy, sw, sw / 6.5, .12, 0x111111);
+    wallPanel(T.sign(b.sub, b.sbg, b.sfg, 'bold 34px Arial'), e, U, b.top ? 4.2 : sy - sw / 6.5 / 2 - .75, Math.min(sw, b.top ? 18 : 11), b.top ? 1.3 : .9, .12, 0x0a0a0a);
     if (zipT && b.k === 'riri') wallPanel(zipT, e, e.L / 2, 2.9, Math.min(e.L * .7, 22), 1.1, .12, 0x0a0a0a); // cerniera gigante in facciata
-    const door = wallPanel(T.redDoor, e, e.L * .3, 1.6, 3.2, 3.2, .1); door.material.color.set(b.k === 'rig' ? 0xffcc00 : 0x8a9099);
-    b.e = e; b.dir = dir; b.door = onEdge(e, e.L * .3, 4.5); b.front = onEdge(e, e.L / 2, 6);
+    const du = b.u ? U - Math.min(sw / 2 + 2.5, e.L * .2) * Math.sign(b.u - .5 || 1) : e.L * .3, door = wallPanel(T.redDoor, e, du, 1.6, 3.2, 3.2, .1); door.material.color.set(b.k === 'rig' ? 0xffcc00 : 0x8a9099);
+    b.e = e; b.dir = dir; b.door = onEdge(e, du, 4.5); b.front = onEdge(e, U, 6);
     // totem sul ciglio della strada
-    const tp = [n.q[0] - dir[0] * 7.5, n.q[1] - dir[1] * 7.5]; if (!b.noTotem && !blocked(...tp) && !onCarriageway(...tp)) { const pole = boxM(.25, 3.4, .25, lam({ color: 0x6f747a })); pole.position.set(tp[0], 1.7, tp[1]); scene.add(pole); const sm = lam({ map: T.sign(b.name, b.bg, b.fg, 'bold 60px Arial'), emissive: 0x111111 }), side = lam({ color: 0x6f747a }); const s = new THREE.Mesh(new THREE.BoxGeometry(2.6, .9, .14), [side, side, side, side, sm, sm]); s.position.set(tp[0], 3.2, tp[1]); s.rotation.y = Math.atan2(n.t[0], n.t[1]); scene.add(s); addBoxCol(tp[0], tp[1], .4, .4, 0, 3.4); }
+    const tp = b.u ? (q => [q[0] - dir[0] * 7.5, q[1] - dir[1] * 7.5])(kit.near(...onEdge(e, U, 0)).q) : [n.q[0] - dir[0] * 7.5, n.q[1] - dir[1] * 7.5]; if (!b.noTotem && !blocked(...tp) && !onCarriageway(...tp)) { const pole = boxM(.25, 3.4, .25, lam({ color: 0x6f747a })); pole.position.set(tp[0], 1.7, tp[1]); scene.add(pole); const sm = lam({ map: T.sign(b.name, b.bg, b.fg, 'bold 60px Arial'), emissive: 0x111111 }), side = lam({ color: 0x6f747a }); const s = new THREE.Mesh(new THREE.BoxGeometry(2.6, .9, .14), [side, side, side, side, sm, sm]); s.position.set(tp[0], 3.2, tp[1]); s.rotation.y = Math.atan2(n.t[0], n.t[1]); scene.add(s); addBoxCol(tp[0], tp[1], .4, .4, 0, 3.4); }
 }
 { const zipT = ctex(512, 64, (g, w, h) => { g.fillStyle = '#141414'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0bd73'; for (let x = 0; x < w; x += 16) { g.fillRect(x, 14, 9, 17); g.fillRect(x + 8, 33, 9, 17); } g.fillRect(0, 30, w, 4); g.fillStyle = '#c9a050'; g.fillRect(w - 70, 8, 40, 48); g.fillRect(w - 40, 22, 30, 20); });
   for (const b of VRV.biz) bizDress(b, VRV, zipT);
@@ -2570,9 +2575,10 @@ const LIS = { road: [[-150.2, 3.9], [-150.8, -1.2], [-150.3, -7.6], [-149.2, -12
 Object.assign(LIS, roadKit(LIS.road)); kitTools(LIS);
 LIS.biz = [
   { k: 'cine', i: 44, name: 'CINETICS SOFTWARE', sub: 'CONSULENZA INFORMATICA · APP · GESTIONALI', bg: '#101826', fg: '#3fd0ff', sbg: '#3fd0ff', sfg: '#101826', line: '«Caffè! Il codice compila meglio con la caffeina.»' },
-  { k: 'osteo', i: 250, name: 'STUDIO DI OSTEOPATIA', sub: 'SCHIENA · POSTURA · CERVICALE', bg: '#e8f4ef', fg: '#1f7a5c', sbg: '#1f7a5c', sfg: '#ffffff', line: '«Grazie! Bevilo seduto dritto, mi raccomando.»' },
-  { k: 'bar', i: 109, name: 'BAR ZONA INDUSTRIALE', sub: 'COLAZIONI · PRANZI VELOCI · CAFFÈ', bg: '#7a1f1f', fg: '#ffe7b0', sbg: '#ffe7b0', sfg: '#7a1f1f' },
-  { k: 'cd28', i: 198, name: 'CENTRO DIREZIONALE LISBONA 28', sub: 'C.L.M.D. · OMNIO COSTRUZIONI · FLODRAULIK · SITAL', bg: '#2b3440', fg: '#ffffff', sbg: '#ffffff', sfg: '#2b3440', sw: 30, top: true, line: '«Sesto piano, ufficio Omnio: grazie del caffè, l’ascensore è rotto!»' },
+  { k: 'osteo', i: 207, u: .3, sw: 12, name: 'STUDIO DI OSTEOPATIA', sub: 'SCHIENA · POSTURA · CERVICALE', bg: '#e8f4ef', fg: '#1f7a5c', sbg: '#1f7a5c', sfg: '#ffffff', line: '«Grazie! Bevilo seduto dritto, mi raccomando.»' },
+  { k: 'bar', i: 109, name: 'SNACK BAR LISBONETTA', sub: 'COLAZIONI · PANINI · CAFFÈ', bg: '#7a1f1f', fg: '#ffe7b0', sbg: '#ffe7b0', sfg: '#7a1f1f' },
+  { k: 'cd28', i: 198, name: 'CENTRO DIREZIONALE LISBONA 28', sub: 'C.L.M.D. · OMNIO COSTRUZIONI · FLODRAULIK · SITAL', bg: '#2b3440', fg: '#ffffff', sbg: '#ffffff', sfg: '#2b3440', sw: 30, top: true, line: '«Terzo piano, ufficio Omnio: grazie del caffè, l’ascensore è rotto!»' },
+  { k: 'bist', i: 207, u: .76, sw: 12, name: 'BISTROT VENTI21', sub: 'PRANZI VELOCI · CAFFÈ · APERITIVI', bg: '#1d1d1f', fg: '#e9c46a', sbg: '#e9c46a', sfg: '#1d1d1f' },
   { k: 'flo', i: 65, name: 'FLODRAULIK', sub: 'OLEODINAMICA · TUBI · RACCORDI', bg: '#0067b1', fg: '#ffffff', sbg: '#ffffff', sfg: '#0067b1', line: '«Un caffè? Speriamo non perda come i nostri tubi.»' },
   { k: 'cldm', i: 222, name: 'C.L.M.D. CENTRO LOGISTICO', sub: 'DISTRIBUZIONE MERCI · ULTIMO MIGLIO', bg: '#2e9e44', fg: '#ffffff', sbg: '#ffffff', sfg: '#2e9e44', noTotem: true, line: '«Caffè consegnato in orario: meglio dei nostri furgoni!»' }
 ];
@@ -2582,9 +2588,9 @@ LIS.byK = k => LIS.biz.find(b => b.k === k);
 // centro direzionale: fascia vetrata e targa con le aziende ospitate accanto all'ingresso
 { const b = LIS.byK('cd28'), e = b.e;
   const dir = ctex(256, 320, (g, w, h) => { g.fillStyle = '#2b3440'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.font = 'bold 26px Arial'; g.textAlign = 'center'; g.fillText('LISBONA 28', w / 2, 40); g.font = 'bold 21px Arial';
-    ['C.L.M.D. · piano terra', 'SITAL · 2° piano', 'FLODRAULIK · 3° piano', 'OMNIO COSTRUZIONI · 6°', 'BAR · di fronte'].forEach((t, k) => { g.fillStyle = k % 2 ? '#3a4656' : '#334050'; g.fillRect(12, 62 + k * 50, w - 24, 42); g.fillStyle = '#ffffff'; g.fillText(t, w / 2, 90 + k * 50); }); });
+    ['C.L.M.D. · 28/A', 'RISTOBAR · 28/A', 'SITAL · 2° piano', 'FLODRAULIK · 1° piano', 'OMNIO COSTRUZIONI · 3°'].forEach((t, k) => { g.fillStyle = k % 2 ? '#3a4656' : '#334050'; g.fillRect(12, 62 + k * 50, w - 24, 42); g.fillStyle = '#ffffff'; g.fillText(t, w / 2, 90 + k * 50); }); });
   wallPanel(dir, e, e.L * .3 + 3, 1.6, 1.6, 2, .12, 0x111111); }
-// Bar Zona Industriale: dehors con tavolini e ombrelloni, bancone all'aperto per l'espresso
+// Snack Bar Lisbonetta (il bar del civico 12): dehors con tavolini e ombrelloni, bancone all'aperto per l'espresso
 { const b = LIS.byK('bar'), Y = LIS.yard(LIS.near(...b.front).s, -14, 12, 7, 30); if (Y) { const { s, v } = Y, wood = lam({ color: 0x7a4a22 }), wh = lam({ color: 0xf3efe6 });
     const counter = boxM(1, 1.1, 4, lam({ color: 0x7a1f1f })); LIS.place(counter, s - 4, v - 2.5, .55); LIS.col(s - 4, v - 2.5, 4, 1, 1.1); const top = boxM(1.2, .08, 4.2, wh); LIS.place(top, s - 4, v - 2.5, 1.14);
     const awn = new THREE.Mesh(new THREE.BoxGeometry(1.6, .08, 4.6), [0, 1, 2, 3, 4, 5].map(k => lam({ color: k === 2 ? 0xc8302a : 0xf3efe6 }))); LIS.place(awn, s - 4, v - 2.1, 2.6); awn.rotation.order = 'YXZ'; awn.rotation.z = .12;
@@ -2593,7 +2599,7 @@ LIS.byK = k => LIS.biz.find(b => b.k === k);
       for (const a of [0, Math.PI]) { const ch = boxM(.42, .45, .42, wood); ch.position.set(Math.sin(a) * .75, .22, Math.cos(a) * .75); g.add(ch); }
       const pole = boxM(.05, 2.4, .05, wh); pole.position.y = 1.2; g.add(pole); const um = new THREE.Mesh(new THREE.ConeGeometry(1.3, .5, 8), lam({ color: k % 2 ? 0xc8302a : 0xf3efe6 })); um.position.y = 2.45; g.add(um);
       g.traverse(o => { if (o.isMesh) o.castShadow = true; }); LIS.place(g, s + 1 + k * 2.6, v + (k % 2 ? 1 : -1)); LIS.col(s + 1 + k * 2.6, v + (k % 2 ? 1 : -1), 1, 1, 1); }
-    const [cx, cz] = LIS.frame(s - 4, v - .9); interact.push({ x: cx, z: cz, r: 1.9, label: () => mission && mission.def.id === 'caffe' ? 'prendere il vassoio dei caffè' : 'prendere un espresso al Bar Zona Industriale (€1)', act: () => { if (mission && mission.def.id === 'caffe') lisTray(); else coffee(); } });
+    const [cx, cz] = LIS.frame(s - 4, v - .9); interact.push({ x: cx, z: cz, r: 1.9, label: () => mission && mission.def.id === 'caffe' ? 'prendere il vassoio dei caffè' : 'prendere un espresso allo Snack Bar Lisbonetta (€1)', act: () => { if (mission && mission.def.id === 'caffe') lisTray(); else coffee('allo Snack Bar Lisbonetta'); } });
     LIS.barP = [cx, cz]; } }
 // C.L.M.D.: tre baie di carico sulla facciata verso la via (portoni, strisce gialle) e furgoni elettrici del centro logistico
 const LIS_VAN_B = { name: 'C.L.M.D.', bg: '#2e9e44', fg: '#ffffff', body: 0xf4f4f4 };
@@ -2604,16 +2610,37 @@ LIS_VAN_B.tex = ctex(512, 256, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRec
     for (const sd of [-1.6, 1.6]) stripe(onEdge(e, u + sd, .3), onEdge(e, u + sd, 8), .15, 0xffd21a, .07);
     LIS.bays.push({ p: onEdge(e, u, 3.6), a: e.ang, k }); }
   const [x, z] = onEdge(e, e.L * .5, 15); LIS.van = addVehicle('van', x, z, e.ang + Math.PI / 2, 0xffffff, { name: 'Furgone elettrico C.L.M.D.', fuel: 1 }); scene.remove(LIS.van.mesh); LIS.van.mesh = brandVan(LIS_VAN_B); LIS.van.mesh.position.copy(LIS.van.pos); LIS.van.mesh.rotation.y = LIS.van.a;
-  for (const [u, off] of [[e.L * .9, 9], [e.L * .08, 9]]) { if (u < 2) continue; const [px, pz] = onEdge(e, u, off); if (blocked(px, pz) || onCarriageway(px, pz)) continue; const m = brandVan(LIS_VAN_B); m.position.set(px, 0, pz); m.rotation.y = e.ang; addBoxCol(px, pz, 2.1, 5.4, e.ang, 2.6); } }
+  for (const [u, off] of [[e.L * .08, 9]]) { if (u < 2) continue; const [px, pz] = onEdge(e, u, off); if (blocked(px, pz) || onCarriageway(px, pz)) continue; const m = brandVan(LIS_VAN_B); m.position.set(px, 0, pz); m.rotation.y = e.ang; addBoxCol(px, pz, 2.1, 5.4, e.ang, 2.6); } }
+// I bar veri di via Lisbona oltre allo Snack Bar Lisbonetta (civico 12): Ristobar Intermesso al 28/A (edificio 222, piano terra
+// verso la via) e Bistrot Venti21 al civico 7 (edificio 207, accanto all'osteopata). Tavolini con ombrellone ed espresso al banco.
+function cafeTable(col) { const g = new THREE.Group(), wood = lam({ color: 0x7a4a22 }), wh = lam({ color: 0xf3efe6 });
+  const tb = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .05, 16), wh); tb.position.y = .75; const lg = boxM(.06, .75, .06, wood); lg.position.y = .37; g.add(tb, lg);
+  for (const a of [0, Math.PI]) { const ch = boxM(.42, .45, .42, wood); ch.position.set(Math.sin(a) * .75, .22, Math.cos(a) * .75); g.add(ch); }
+  const pole = boxM(.05, 2.4, .05, wh); pole.position.y = 1.2; g.add(pole); const um = new THREE.Mesh(new THREE.ConeGeometry(1.3, .5, 8), lam({ color: col })); um.position.y = 2.45; g.add(um);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
+function lisCafe(e, u, cols, where) { // due tavolini davanti alla vetrina + banco per l'espresso
+  for (let k = 0; k < 2; k++) { const [x, z] = onEdge(e, u + (k ? 2.6 : -2.6), 2); if (blocked(x, z)) continue; /* a ridosso della vetrina, anche se davanti passa la strada di servizio */ const g = cafeTable(cols[k]); g.position.set(x, 0, z); scene.add(g); addBoxCol(x, z, 1, 1, 0, 1); }
+  const [cx, cz] = onEdge(e, u, 1.2); interact.push({ x: cx, z: cz, r: 1.9, label: () => 'prendere un espresso ' + where + ' (€1)', act: () => coffee(where) }); return [cx, cz]; }
+{ const b = LIS.byK('cldm'), e = b.e, u = e.L - 5; // Ristobar Intermesso
+  wallPanel(T.sign('RISTOBAR INTERMESSO', '#f6efe2', '#8a2b1d', 'bold 60px Arial'), e, u, 4.1, 7.5, 1.15, .12, 0x111111);
+  const vt = wallPanel(T.glass, e, u, 1.5, 4.2, 2.6, .1, 0x0a1622); vt.material.color.set(0xb7d3e6);
+  const tend = boxM(5, .08, 1.6, lam({ color: 0x8a2b1d })); put(tend, e, u, 3.1, .8);
+  LIS.interP = lisCafe(e, u, [0x8a2b1d, 0xf6efe2], 'al Ristobar Intermesso');
+  // tetto: corpo tecnico rialzato verso la via e parcheggio con auto (foto aerea)
+  const bh = BLD.find(q => q.i === b.i), H = bh ? bh.h : 9.5;
+  const blk = boxM(e.L * .62, 3, 11, lam({ color: 0xc9ccd0 })); put(blk, e, e.L * .45, H + 1.5, -9); blk.castShadow = true;
+  const pal = [0xffffff, 0x1d1f24, 0xb9bdc2, 0x9b1c1c, 0x2a4f8a, 0xe8e8e8];
+  for (let k = 0; k < 6; k++) { const c = carBody('sedan', pal[k]); put(c, e, e.L * (.18 + k * .12), H, -(26 + (k % 2) * 13)); c.rotation.y = e.ang + (k % 2 ? 0 : Math.PI); } }
+{ const b = LIS.byK('bist'); if (b) LIS.bistP = lisCafe(b.e, b.e.L * b.u, [0x1d1d1f, 0xe9c46a], 'al Bistrot Venti21'); }
 // Flodraulik: pile di tubi idraulici davanti al capannone
 { const b = LIS.byK('flo'); const tm = lam({ color: 0x9aa3ab }); for (let k = 0; k < 2; k++) { const [x, z] = onEdge(b.e, b.e.L * (.3 + k * .4), 3); if (blocked(x, z)) continue; const g = new THREE.Group(); for (let r = 0; r < 3; r++) for (let j = 0; j < 3 - r; j++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 3.4, 10), tm); t.rotation.z = Math.PI / 2; t.position.set(0, .16 + r * .28, (j - (2 - r) / 2) * .34); g.add(t); } g.position.set(x, 0, z); g.rotation.y = b.e.ang + Math.PI / 2; scene.add(g); addBoxCol(x, z, 3.5, 1.2, b.e.ang + Math.PI / 2, .9); } }
 function lisTray() { if (VRV.carry) { say('Il vassoio ce l’hai già in mano!', 2); return; } if (mission.tray) { say('Hai già preso il vassoio: porta i caffè!', 2); return; }
   const t = new THREE.Group(); const tr = boxM(.6, .03, .4, lam({ color: 0xc9ccd1 })); t.add(tr); mission.cupM = []; for (let k = 0; k < mission.cups; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.05, .04, .08, 10), lam({ color: 0xffffff })); c.position.set(-.2 + (k % 3) * .2, .055, k < 3 ? -.08 : .08); t.add(c); mission.cupM.push(c); }
   t.position.set(0, 1.12, .42); player.mesh.add(t); VRV.carry = t; VRV.carryWhat = 'il vassoio dei caffè'; mission.tray = true; sfx('coffee'); say('Vassoio preso: 5 espressi bollenti, uno di scorta. Non saltare!', 3); }
 function lisStart(id) {
-  if (id === 'caffe') { mission.t = 90; mission.cups = 5; mission.tray = false; mission.todo = ['cine', 'osteo', 'cd28', 'cldm'].map(k => LIS.byK(k)).filter(Boolean).map(b => ({ name: b.name, p: freeSpot(...b.front), line: b.line }));
+  if (id === 'caffe') { mission.t = 120; mission.cups = 5; mission.tray = false; mission.todo = ['cine', 'osteo', 'cd28', 'cldm'].map(k => LIS.byK(k)).filter(Boolean).map(b => ({ name: b.name, p: freeSpot(...b.front), line: b.line }));
     for (const c of mission.todo) c.mk = marker(...c.p, 0xffd23f); mission.destP = LIS.barP;
-    help('<b>Giro del caffè</b>: prendi il vassoio al bancone del <b>Bar Zona Industriale</b> (<kbd>E</kbd>) e porta un espresso a 4 uffici di via Lisbona prima che si raffreddi. A piedi e <b>senza saltare</b>: ogni salto rovescia una tazzina!', 8); }
+    help('<b>Giro del caffè</b>: prendi il vassoio al bancone del <b>Snack Bar Lisbonetta</b> (<kbd>E</kbd>) e porta un espresso a 4 uffici di via Lisbona prima che si raffreddi. A piedi e <b>senza saltare</b>: ogni salto rovescia una tazzina!', 8); }
   if (id === 'baia') { mission.t = 120; mission.bi = 0; mission.hold = 0; mission.order = [2, 0, 1].filter(k => LIS.bays[k]).map(k => LIS.bays[k]); if (player.car !== LIS.van) resetVehicle(LIS.van);
     mission.destP = mission.order[0].p; mission.dest = marker(...mission.destP, 0xffd23f);
     help('<b>Manovra in baia</b>: sali sul <kbd>furgone elettrico C.L.M.D.</kbd> e parcheggialo <b>in retromarcia</b> nelle baie di carico indicate (muso verso la strada), fermo per 2 secondi.', 8); }
@@ -2656,7 +2683,7 @@ const M_DEF = [
   { id: 'fiera', title: 'Allestimento Fiera', pos: onEdge(FIERA.e, FIERA.e.L * .62, 8), desc: 'Si parte per una fiera! Porta il furgone fiscer nella baia accanto ai camion e caricalo con i prodotti giusti per il tipo di fiera. Quelli fuori tema non fanno punti.' },
   { id: 'paint', title: 'Dipingi di rosso il Rosso', pos: onEdge(edgeToward(CW.red, [-SU, CU]), edgeToward(CW.red, [-SU, CU]).L * .3, 7), desc: 'Il palazzo rosso è sbiadito dal sole! Zaino in spalla e pistolone a spruzzo: ridipingi tutte le pareti. Occhio ai colleghi: se li sporchi paghi tu la lavanderia.' },
   { id: 'cones', title: 'Slalom del Venerdì', pos: [PARK[0] + 8, PARK[1]], desc: 'Prove di frenata: abbatti 15 coni in 45 secondi con un mezzo qualsiasi.' },
-  { id: 'caffe', title: 'Giro del caffè', pos: LIS.barP ? (q => LIS.frame(q.s + 8, -q.d))(LIS.near(...LIS.barP)) : LIS.byK('bar').front, desc: 'Al Bar Zona Industriale sono pronti 5 espressi: portane uno a 4 uffici di via Lisbona prima che si raffreddino. A piedi e senza saltare!' },
+  { id: 'caffe', title: 'Giro del caffè', pos: LIS.barP ? (q => LIS.frame(q.s + 8, -q.d))(LIS.near(...LIS.barP)) : LIS.byK('bar').front, desc: 'Al Snack Bar Lisbonetta sono pronti 5 espressi: portane uno a 4 uffici di via Lisbona prima che si raffreddino. A piedi e senza saltare!' },
   { id: 'baia', title: 'Manovra in baia', pos: (v => [v.pos.x + Math.sin(v.a + Math.PI / 2) * 3.5, v.pos.z + Math.cos(v.a + Math.PI / 2) * 3.5])(LIS.van), desc: 'Il centro logistico C.L.M.D. aspetta il furgone elettrico: parcheggialo in retromarcia nelle baie di carico, una dopo l’altra.' },
   { id: 'perdite', title: 'Perdite idrauliche', pos: LIS.byK('flo').front, desc: 'La rete di Flodraulik perde acqua in 5 punti di via Lisbona: chiudi tutti i getti prima che la strada si allaghi.' },
   { id: 'beton', title: 'Betoniera Express', pos: BEL.plant ? BEL.frame(BEL.near(...BEL.plant).s - 14, 9) : BEL.byK('beton').front, desc: 'Il cantiere Mantovano aspetta il calcestruzzo: guida la betoniera di Beton Venetta fino in fondo a via Belgio prima che faccia presa. Niente salti: ogni atterraggio ne rovescia un quarto!' },
@@ -3325,7 +3352,7 @@ function playerUpdate(dt) {
     if (!pr) for (const t of traffic) if (Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z) < 4.8) { const stop = (t.cur || 0) < .8 || t.crashed > 0; pr = t.brand ? (stop ? 'Premi <kbd>E</kbd> per catturare il furgone ' + t.brand.name : 'Il furgone ' + t.brand.name + ' è in movimento: fermalo!') : stop ? 'Premi <kbd>E</kbd> per catturare ' + (t.cabrio ? 'la decappottabile' : 'l’auto') + ' (te la prestano!)' : 'Mettiti davanti all’auto per farla fermare'; break; } }
   const P = $('prompt'); if (pr) { P.innerHTML = pr; P.style.display = 'block'; } else P.style.display = 'none';
 }
-function coffee() { if (player.boost > 0) { say('Un altro caffè? Il cuore batte già a 140 bpm.', 2.5); return; } cash(-1); player.boost = 25; player.energy = 1; sfx('coffee'); say('Espresso al Bar L’Olmo: +45% velocità per 25 secondi.', 3); }
+function coffee(where = 'al Bar L’Olmo') { if (player.boost > 0) { say('Un altro caffè? Il cuore batte già a 140 bpm.', 2.5); return; } cash(-1); player.boost = 25; player.energy = 1; sfx('coffee'); say('Espresso ' + where + ': +45% velocità per 25 secondi.', 3); }
 
 /* ---------- missions logic ---------- */
 function startMission(d) {
@@ -3935,7 +3962,7 @@ const CIRCLE_INFO = {
   fiera: ['Missione · Allestimento Fiera', 'Parcheggia il furgone fiscer nella baia FIERE accanto ai camion e caricalo coi prodotti giusti per la fiera estratta: elettricista, carpentiere, edilizia, hobbysta o idraulico. Entra nel cerchio per iniziare (a piedi o col furgone).', '#ff4fa3'],
   paint: ['Missione · Dipingi di rosso il Rosso', 'Il palazzo rosso è sbiadito: prendi lo zaino col pistolone a spruzzo e ridipingi tutte le pareti (almeno il 90%). Se spruzzi i colleghi paghi la lavanderia! Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
   cones: ['Missione · Slalom del Venerdì', 'Abbatti 15 coni in 45 secondi con un mezzo qualsiasi. Entra nel cerchio per iniziare (a piedi o già a bordo del mezzo).', '#ff4fa3'],
-  caffe: ['Missione · Giro del caffè', 'Prendi il vassoio al bancone del Bar Zona Industriale e porta un espresso a 4 uffici di via Lisbona. A piedi e senza saltare: ogni salto rovescia una tazzina. Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
+  caffe: ['Missione · Giro del caffè', 'Prendi il vassoio al bancone del Snack Bar Lisbonetta e porta un espresso a 4 uffici di via Lisbona. A piedi e senza saltare: ogni salto rovescia una tazzina. Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
   baia: ['Missione · Manovra in baia', 'Parcheggia in retromarcia il furgone elettrico C.L.M.D. nelle 3 baie di carico, muso verso la strada, fermo per 2 secondi. Entra nel cerchio per iniziare (a piedi o col furgone).', '#ff4fa3'],
   perdite: ['Missione · Perdite idrauliche', 'Chiudi i 5 getti d’acqua della rete Flodraulik lungo via Lisbona: raggiungili e premi E a piedi. Entra nel cerchio per iniziare.', '#ff4fa3'],
   beton: ['Missione · Betoniera Express', 'Guida la betoniera di Beton Venetta fino al cantiere Mantovano in fondo a via Belgio prima che il calcestruzzo faccia presa. Ogni atterraggio da un salto ne rovescia un quarto. Entra nel cerchio per iniziare (a piedi o con la betoniera).', '#ff4fa3'],
