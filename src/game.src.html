@@ -3551,7 +3551,7 @@ function playerUpdate(dt) {
   const x0 = p.pos.x, z0 = p.pos.z; // per le collisioni a passi brevi (niente "tunnel" nei muri sottili a basso frame rate)
   if (ml > .01) { mx /= ml; mz /= ml; p.pos.x += mx * spd * dt * Math.min(1, ml); p.pos.z += mz * spd * dt * Math.min(1, ml); const ta = Math.atan2(mx, mz); let d = ta - p.yaw; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; p.yaw += d * Math.min(1, dt * 12); p.anim += dt * spd * 1.9; if (run && !p.swim && p.boost <= 0) p.energy = Math.max(0, p.energy - dt * .06); }
   else p.anim *= 1 - dt * 8;
-  if (!(run && ml > .01)) p.energy = Math.min(1, p.energy + dt * .08);
+  if (!(run && ml > .01)) p.energy = Math.min(1, p.energy + dt * .16);
   if (p.air && !p.ground) { p.pos.x += p.air.x * dt; p.pos.z += p.air.z * dt; }
   { const dx = p.pos.x - x0, dz = p.pos.z - z0, n = Math.min(12, Math.max(1, Math.ceil(Math.hypot(dx, dz) / .25))); const pos = { x: x0, z: z0 }; for (let i = 0; i < n; i++) { pos.x += dx / n; pos.z += dz / n; collide(pos, .4, p.pos.y); } p.pos.x = pos.x; p.pos.z = pos.z; }
   sportClamp(p);
