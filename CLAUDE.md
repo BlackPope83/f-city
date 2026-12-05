@@ -101,13 +101,29 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   sollevatore, auto quasi a secco `CSU.car`), armadietto **InPosta** (InPost, accanto al distributore, `CSU.lockerP`), cartello del
   mercato agroalimentare (n. 50, fuori mappa). Già presenti: Banca Adria/All'Olmo (n. 23), fiscer (n. 25), Eni (n. 29), Centro Porsche
   (n. 35, tetto fotovoltaico). Tesla in realtà è in via Portogallo 11. Altezze e tetti dalla foto aerea (`TALLER`, `ROOF_FIX`).
-  Missioni (`CSU_IDS`, `csuStart`/`csuUpdate`/`csuEnd`/`csuNav`): **Navetta del Tulipan** (`navetta`, 3 ospiti col trolley `csuGuest`
-  da prendere in auto, poi alla reception), **Pacchi InPosta** (`pacchi`, a piedi, pila di 4 pacchi `csuParcels` in `VRV.carry`),
+  Missioni (`CSU_IDS`, `csuStart`/`csuUpdate`/`csuEnd`/`csuNav`): **Navetta del Tulipan** (`navetta`, pulmino dell'hotel `CSU.shuttle`
+  parcheggiato davanti al Tulipan Inn, obbligatorio: 3 ospiti col trolley `csuGuest` da prendere, poi alla reception), **Pacchi InPosta** (`pacchi`, a piedi, pila di 4 pacchi `csuParcels` in `VRV.carry`),
   **A secco fino all'Eni** (`secco`, benzina al 10% e consumo extra col quadrato della velocità: oltre ~70 km/h non si arriva alle
   `pumps`).
+- `Via Portogallo: le attività vere` — il civico 11 è il centro all'ingrosso dei grossisti (`VPO`, polilinea vie OSM 43/88/129/99).
+  Capannoni mancanti su OSM ricalcati dalla foto aerea sulla griglia delle strade di servizio (ruotata ~20°): aggiunti a `MAP.b`
+  subito dopo `const MAP` (da `MAP.bx` in poi, `aerial: true`, `roof`), filari di alberi lungo la via e tra i capannoni. Negozi
+  (nomi storpiati, più insegne per capannone con `b.u` / `b.at` = punto noto, `b.long` = facciata più lunga): **Brevis Cash & Carry**
+  (Brevi, int. 59), **Gaben Tessuti** (Gabem), **Servallo Tessuti** (Servalli, punto OSM sul capannone 5), **Shopper Central**
+  (Shopper Center), **Computer Grosso** (Computer Gross), **Cortivi Mercerie** (Cortivo), **Fiori all'Ingrosso**, **Pavone Import
+  Export** (Pavan, Natale), **Centro Grossisti** (uffici e cassa), pronto moda nel capannone ricalcato, **snack bar** nel chiosco
+  OSM 200 (`VPO.barP`), totem all'imbocco, albero di Natale gigante (`VPO.treeP`, `vpoTreeLit`), furgone `VPO.van` con livrea
+  `FIORI_B`. Missioni (`VPO_IDS`, `vpoStart`/`vpoUpdate`/`vpoEnd`/`vpoNav`): **La lista dei grossisti** (`spesa`, 5 articoli
+  `item` a caso dai negozi, a piedi, pila in `VRV.carry`, con ≥3 scatole un salto ne fa cadere una, poi la cassa), **Addobbi in fuga**
+  (`addobbi`, 6 palline giganti che rotolano e rimbalzano, poi E all'albero = `vpoLight`), **Fiori freschi** (`fiori`, freschezza
+  −0,8%/s e −12% per urto `v.bumps`, consegne a Tulipan Inn, Bar all'Olmo, reception fiscer).
+- Mobile: i popup nascosti escono di `-50% - 100vw`; la riga della missione `#count` (max 2 righe in verticale, con ⓘ) al tocco
+  riapre l'ultima istruzione (`lastHelp`), da tastiera I.
 - `Spazio 21: campi da padel` — `COURTS` (2 padel + 1 beach volley accanto alla cupola), minigioco `SPORT` contro un NPC:
   `sportStart`, `sportHit`, `ballStep`, `sportPredict`, `sportUpdate`, `sportEnd`. Si inizia **guardando l'avversario** e premendo
   E (`sportLook`: direzione del personaggio o della telecamera, fino a 24 m). In partita E = colpisci (mobile "Colpo"), Q = esci.
+- Pulmino 9 posti stile T6 (`VT.t6`, `t6Body(color, livery)`: muso corto inclinato, fascia vetrata continua, porta scorrevole,
+  barre sul tetto; `livery` = texture sulla fiancata sotto i finestrini). Nel traffico (~5 su 34, colori `T6COL`) e catturabile.
 - `micromobilità` — tipi `scooter`/`bike`/`skate`/`skates`/`uni` (monociclo elettrico) in `VT` (`micro: true`): `microBody`, pose `microPose`,
   pattini spostati sulle ginocchia con `microWear`/`microUnwear`; in piscina il mezzo torna a casa e tu nuoti.
 - Traffico: **tutte le auto si catturano** (ti metti davanti, si fermano, E): `borrowCar` le trasforma in veicoli guidabili, chi
@@ -191,6 +207,7 @@ python3 tests/viale_test.py    # Viale della Regione Veneto: attività vere e le
 python3 tests/belgio_test.py   # via Belgio: attività vere, betoniera, palloncini, collaudo
 python3 tests/lisbona_test.py  # via Lisbona: attività vere, giro del caffè, baie di carico, perdite idrauliche
 python3 tests/corso_test.py    # Corso Stati Uniti: hotel, uffici, officina, InPosta; navetta, pacchi, a secco fino all'Eni
+python3 tests/portogallo_test.py  # via Portogallo: centro all'ingrosso, capannoni ricalcati; lista dei grossisti, addobbi, fiori
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
 Facoltativo, per lavorare offline: copia three.js 0.160 (`build/three.module.js`) in `vendor/three.module.js`.
