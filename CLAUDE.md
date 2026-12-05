@@ -59,6 +59,16 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   `inGom` tiene fuori alberi e palme. Tetto nascosto quando sei dentro, mezzi sul piazzale da prendere,
   monster truck (`VT.monster`, `monsterBody`) sui cavalletti: entra in `vehicles` solo dopo aver montato le 4 ruote
   (scaffale → `gomRack`, mozzi → `gomMount`; con la gomma in mano non si sale sui mezzi).
+- `Viale della Regione Veneto: le attività vere` — dagli elenchi pubblici, nomi storpiati come per i marchi: **Rarì** (Riri, cerniere
+  lampo, n. 3, edificio OSM 108, cerniera gigante in facciata), **Fop Articoli Tecnici** (Fip, n. 9, OSM 61, pallet di ricambi),
+  **B&M Bauer & Mikels** (Baier & Michels, viti, n. 17, OSM 6 "b&m srl"), **F.lli Rigatto** (Rigato, veicoli industriali e officina
+  camion, n. 10, OSM 256 + 255, trattori stradali `truckBody` nel piazzale), **4Pi** (4P, macchine per ufficio, n. 26, OSM 103) e il
+  gommista. `VRV.biz` (insegna + sottotitolo sulla facciata verso la via, porta, totem sul ciglio), colori in `VRV_COL`, targhe
+  della via alle estremità; `VRV.road` (tratto nord della via), `VRV.at(s)`, `VRV.near(x, z)`.
+  Tre missioni (`VRV_IDS`, logica in `vrvStart`/`vrvUpdate`/`vrvEnd`/`vrvNav`): **Gran Premio del Viale** (`viale`, 8 porte
+  `VRV_GATES` in ordine con un mezzo qualsiasi, 75 s), **Ricambi per il Rigatto** (`ricambi`, a piedi, 3 scatole dal pallet Fop
+  all'officina, `VRV.carry` blocca i mezzi), **Giro clienti del Viale** (`clienti`, catalogo alle 6 attività fermandosi nei cerchi
+  gialli, battute in `VRV.biz[].line`).
 - `Spazio 21: campi da padel` — `COURTS` (2 padel + 1 beach volley accanto alla cupola), minigioco `SPORT` contro un NPC:
   `sportStart`, `sportHit`, `ballStep`, `sportPredict`, `sportUpdate`, `sportEnd`. Si inizia **guardando l'avversario** e premendo
   E (`sportLook`: direzione del personaggio o della telecamera, fino a 24 m). In partita E = colpisci (mobile "Colpo"), Q = esci.
@@ -141,6 +151,7 @@ python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopa
 python3 tests/mob_fiera.py     # mobile: prodotto delle scatole leggibile nell'Allestimento Fiera
 python3 tests/veh_test.py      # trenino, muletto e monster truck con il pilota visibile
 python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del Corso
+python3 tests/viale_test.py    # Viale della Regione Veneto: attività vere e le 3 missioni della via
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
 Facoltativo, per lavorare offline: copia three.js 0.160 (`build/three.module.js`) in `vendor/three.module.js`.

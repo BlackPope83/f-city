@@ -505,6 +505,8 @@ for (const k in acc) {
 const FISCER = new Set();
 const TALLER = { 196: 23, 274: 8, 272: 13, 158: 7 };
 const SHOW = { 274: 0x8a929c, 158: 0xffffff };
+// Viale della Regione Veneto: colori delle facciate delle attività vere (Rarì, Fop, B&M, Rigatto, 4Pi)
+const VRV_COL = { 108: 0xe8e3d8, 61: 0xdfe9f2, 6: 0xf1f3f5, 256: 0xf4f4f2, 255: 0xd9dadc, 103: 0xece6f2 };
 const PASTEL = [0xffffff, 0xf3ede4, 0xfbd3d0, 0xd2efe8, 0xe0dbf4, 0xfbe8b8, 0xffffff, 0xe9e9ee, 0xcde6f7, 0xffd9c2];
 function area(P) { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a) / 2; }
 function centroid(P) { let x = 0, z = 0; for (const p of P) { x += p[0]; z += p[1]; } return [x / P.length, z / P.length]; }
@@ -545,7 +547,7 @@ MAP.b.forEach((b, i) => {
   const sh = new THREE.Shape(P.map(p => new THREE.Vector2(p[0], -p[1])));
   const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
   const office = i === 196 || (b.t !== 'industrial' && h > 10 && !fis);
-  const col = fis ? 0xffffff : (i === 196 ? 0xffffff : PASTEL[Math.floor(hash(i + 9) * PASTEL.length)]);
+  const col = fis ? 0xffffff : (i === 196 ? 0xffffff : VRV_COL[i] || PASTEL[Math.floor(hash(i + 9) * PASTEL.length)]);
   const style = fis ? 'fis' : (office || i === 272) ? 'ofc' : 'ind';
   const wall = mat('w' + style + col, () => lam({ color: style === 'brick' || style === 'fis' ? 0xffffff : col, map: wallTex(style === 'brick' ? T.brick : style === 'fis' ? T.fisWall : office ? T.ofc : T.ind, style === 'brick' ? 4 : 6, office ? 3.6 : 4) }));
   const roofM = mat(A > 2500 && hash(i + 3) > .45 ? 'rSol' : 'rPl', () => lam({ map: wallTex(A > 2500 && hash(i + 3) > .45 ? T.solar : T.roof, 14, 14) }));
@@ -2325,8 +2327,94 @@ function fieraTag(b) {
   FIERA.tag.position.set(b.mesh.position.x, .82 + Math.sin(ftime * 3) * .03, b.mesh.position.z);
 }
 // carrying pose: both arms forward around the box, a bit slower
-function fieraPose(U) { if (!FIERA.carry && !GOM.carry) return; U.armL.rotation.set(-1.15, 0, .18); U.armR.rotation.set(-1.15, 0, -.18); U.elbows[0].rotation.x = U.elbows[1].rotation.x = -.55; }
+function fieraPose(U) { if (!FIERA.carry && !GOM.carry && !VRV.carry) return; U.armL.rotation.set(-1.15, 0, .18); U.armR.rotation.set(-1.15, 0, -.18); U.elbows[0].rotation.x = U.elbows[1].rotation.x = -.55; }
 
+/* ---------- Viale della Regione Veneto: le attività vere della via (nomi storpiati per sicurezza legale) ----------
+   Da elenchi pubblici: Riri (cerniere lampo, n. 3), Fip Articoli Tecnici (n. 9), Baier & Michels (viti, n. 17, OSM "b&m srl"),
+   F.lli Rigato (veicoli industriali e officina camion, n. 10), 4P (macchine per ufficio, n. 26), Brusamarello Gomme (n. 21). */
+const VRV = { carry: null, road: (MAP.r.find(r => r.n && /Regione Veneto/.test(r.n) && Math.abs(r.p[0][0] - 440.7) < 1) || { p: [[440.7, -202.3], [517.9, -429], [566.8, -610]] }).p };
+VRV.at = s => { const R = VRV.road; for (let k = 1; k < R.length; k++) { const a = R[k - 1], b = R[k], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (s <= L || k === R.length - 1) { const u = Math.min(s, L) / L, t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, t }; } s -= L; } };
+VRV.near = (x, z) => { let best = null; const R = VRV.road; for (let k = 1; k < R.length; k++) { const a = R[k - 1], b = R[k], ex = b[0] - a[0], ez = b[1] - a[1], u = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez), 0, 1), q = [a[0] + ex * u, a[1] + ez * u], d = Math.hypot(x - q[0], z - q[1]); if (!best || d < best.d) best = { d, q, t: [ex / Math.sqrt(ex * ex + ez * ez), ez / Math.sqrt(ex * ex + ez * ez)] }; } return best; };
+VRV.biz = [
+  { k: 'riri', i: 108, name: 'RARÌ', sub: 'CERNIERE LAMPO DI LUSSO', bg: '#141414', fg: '#e0bd73', sbg: '#e0bd73', sfg: '#141414', line: '«Un catalogo fiscer? Lo chiudiamo con una cerniera d’oro. Grazie!»' },
+  { k: 'fop', i: 61, name: 'FOP ARTICOLI TECNICI', sub: 'GUARNIZIONI · CINGHIE · O-RING', bg: '#0f4c8a', fg: '#ffffff', sbg: '#ffffff', sfg: '#0f4c8a', line: '«Guarnizioni nostre e tasselli vostri: tenuta perfetta!»' },
+  { k: 'bm', i: 6, name: 'B&M BAUER & MIKELS', sub: 'VITI · RONDELLE · MINUTERIA', bg: '#e9eef3', fg: '#00539b', sbg: '#00539b', sfg: '#ffffff', line: '«Viti nostre, tasselli vostri: insieme non si stacca più niente!»' },
+  { k: 'rig', i: 256, name: 'F.LLI RIGATTO', sub: 'VEICOLI INDUSTRIALI · OFFICINA CAMION', bg: '#ffcc00', fg: '#1b1b1e', sbg: '#1b1b1e', sfg: '#ffcc00', line: '«Lo lasciamo in cabina: i camionisti leggono tutto, anche i cataloghi!»' },
+  { k: '4pi', i: 103, name: '4Pi', sub: 'FOTOCOPIATRICI · STAMPANTI · NOLEGGIO', bg: '#6a2c91', fg: '#ffffff', sbg: '#ffffff', sfg: '#6a2c91', line: '«Grazie! Ne facciamo subito 500 fotocopie… a colori!»' }
+];
+{ const zipT = ctex(512, 64, (g, w, h) => { g.fillStyle = '#141414'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0bd73'; for (let x = 0; x < w; x += 16) { g.fillRect(x, 14, 9, 17); g.fillRect(x + 8, 33, 9, 17); } g.fillRect(0, 30, w, 4); g.fillStyle = '#c9a050'; g.fillRect(w - 70, 8, 40, 48); g.fillRect(w - 40, 22, 30, 20); });
+  for (const b of VRV.biz) {
+    const P = clean(MAP.b[b.i].p), c = centroid(P), n = VRV.near(c[0], c[1]), dir = [(n.q[0] - c[0]) / n.d, (n.q[1] - c[1]) / n.d], e = edgeToward(P, dir);
+    const bh = BLD.find(q => q.i === b.i), H = bh ? bh.h : 8, sw = Math.min(e.L * .8, b.k === 'bm' ? 8.5 : 16);
+    wallPanel(T.sign(b.name, b.bg, b.fg, 'bold 60px Arial'), e, e.L / 2, Math.min(H - 1.3, 6.4), sw, sw / 6.5, .12, 0x111111);
+    wallPanel(T.sign(b.sub, b.sbg, b.sfg, 'bold 34px Arial'), e, e.L / 2, Math.min(H - 1.3, 6.4) - sw / 6.5 / 2 - .75, Math.min(sw, 11), .9, .12, 0x0a0a0a);
+    if (b.k === 'riri') wallPanel(zipT, e, e.L / 2, 2.9, Math.min(e.L * .7, 22), 1.1, .12, 0x0a0a0a); // cerniera gigante in facciata
+    const door = wallPanel(T.redDoor, e, e.L * .3, 1.6, 3.2, 3.2, .1); door.material.color.set(b.k === 'rig' ? 0xffcc00 : 0x8a9099);
+    b.e = e; b.dir = dir; b.door = onEdge(e, e.L * .3, 4.5); b.front = onEdge(e, e.L / 2, 6);
+    // totem sul ciglio della strada
+    const tp = [n.q[0] - dir[0] * 7.5, n.q[1] - dir[1] * 7.5]; if (!blocked(...tp) && !onCarriageway(...tp)) { const pole = boxM(.25, 3.4, .25, lam({ color: 0x6f747a })); pole.position.set(tp[0], 1.7, tp[1]); scene.add(pole); const sm = lam({ map: T.sign(b.name, b.bg, b.fg, 'bold 60px Arial'), emissive: 0x111111 }), side = lam({ color: 0x6f747a }); const s = new THREE.Mesh(new THREE.BoxGeometry(2.6, .9, .14), [side, side, side, side, sm, sm]); s.position.set(tp[0], 3.2, tp[1]); s.rotation.y = Math.atan2(n.t[0], n.t[1]); scene.add(s); addBoxCol(tp[0], tp[1], .4, .4, 0, 3.4); }
+  }
+  // targhe della via alle due estremità
+  for (const s of [12, 430]) { const a = VRV.at(s), nx = -a.t[1], nz = a.t[0]; const x = a.x + nx * 6.2, z = a.z + nz * 6.2; if (blocked(x, z)) continue; for (const d of [-.6, .6]) { const p = boxM(.08, 2.6, .08, lam({ color: 0x9a9da2 })); p.position.set(x + a.t[0] * d, 1.3, z + a.t[1] * d); scene.add(p); }
+    const pl = new THREE.Mesh(new THREE.BoxGeometry(1.9, .5, .05), lam({ map: T.sign('VIALE DELLA REGIONE VENETO', '#f6f6f2', '#1a1a1a', 'bold 36px Arial'), emissive: 0x101010 })); pl.position.set(x, 2.45, z); pl.rotation.y = Math.atan2(a.t[0], a.t[1]); scene.add(pl); }
+}
+// F.lli Rigatto: trattori stradali parcheggiati nel piazzale davanti all'officina
+function truckBody(col) {
+  const g = new THREE.Group(), paint = lam({ color: col }), dark = lam({ color: 0x232427 }), chrome = lam({ color: 0xcfd3d8, emissive: 0x222222 }), glass = lam({ color: 0x1d2b3a, emissive: 0x0b1420 });
+  const ch = boxM(1.1, .45, 6.4, dark); ch.position.set(0, .95, -.4); g.add(ch);
+  const cab = boxM(2.5, 2.5, 2.3, paint); cab.position.set(0, 2.35, 1.75); g.add(cab);
+  const roof = boxM(2.4, .7, 1.9, paint); roof.position.set(0, 3.95, 1.55); g.add(roof);
+  const ws = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1), glass); ws.position.set(0, 2.95, 2.91); g.add(ws);
+  for (const s of [-1, 1]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .8), glass); sw.position.set(s * 1.26, 2.95, 2.2); sw.rotation.y = s * Math.PI / 2; g.add(sw); const mir = boxM(.08, .5, .25, dark); mir.position.set(s * 1.45, 2.8, 2.75); g.add(mir); const tank = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, 1.4, 14), chrome); tank.rotation.x = Math.PI / 2; tank.position.set(s * .85, 1, -.2); g.add(tank); }
+  const gr = boxM(1.9, .9, .06, dark); gr.position.set(0, 1.75, 2.92); g.add(gr); const bump = boxM(2.5, .35, .25, lam({ color: 0x3a3b3e })); bump.position.set(0, 1.05, 2.95); g.add(bump);
+  for (const s of [-1, 1]) { const l = boxM(.4, .18, .05, lam({ color: 0xfff6d0, emissive: 0x8a7a40 })); l.position.set(s * .95, 1.35, 2.96); g.add(l); }
+  const fw = new THREE.Mesh(new THREE.CylinderGeometry(.7, .7, .12, 18), lam({ color: 0x55585c })); fw.position.set(0, 1.25, -2.2); g.add(fw);
+  const wg = new THREE.CylinderGeometry(.52, .52, .4, 16); wg.rotateZ(Math.PI / 2); const wm = lam({ color: 0x1a1a1c }), hm = lam({ color: 0xb9bdc2 });
+  for (const z of [1.7, -1.6, -2.9]) for (const s of [-1, 1]) { const w = new THREE.Mesh(wg, wm); w.position.set(s * 1.05, .52, z); g.add(w); const h = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .42, 10).rotateZ(Math.PI / 2), hm); h.position.copy(w.position); g.add(h); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+}
+{ const b = VRV.biz.find(b => b.k === 'rig'), e = b.e;
+  [[0xffffff, .2], [0xc8102e, .45], [0x1f4f8c, .7], [0xffcc00, .92]].forEach(([col, u], k) => { const [x, z] = onEdge(e, e.L * u, 9.5); if (blocked(x, z) || onCarriageway(x, z)) return; const t = truckBody(col); t.position.set(x, 0, z); t.rotation.y = e.ang; scene.add(t); addBoxCol(x, z, 2.6, 7, e.ang, 4); });
+  // la porta dell'officina: un camion sul ponte che aspetta i ricambi
+  b.bay = onEdge(e, e.L * .3, 3);
+}
+// Fop: pallet con i ricambi per la missione
+{ const b = VRV.biz.find(b => b.k === 'fop'); b.pallet = onEdge(b.e, b.e.L * .72, 3.2); const pal = boxM(1.2, .15, 1, lam({ color: 0xb08a55 })); pal.position.set(b.pallet[0], .08, b.pallet[1]); scene.add(pal);
+  for (let k = 0; k < 3; k++) { const bx = boxM(.5, .4, .45, lam({ color: 0xc89b5c })); bx.position.set(b.pallet[0] + (k - 1) * .36, .36, b.pallet[1]); scene.add(bx); } addBoxCol(b.pallet[0], b.pallet[1], 1.2, 1, 0, .6); }
+VRV.byK = k => VRV.biz.find(b => b.k === k);
+// Gran Premio del Viale: porte ad arco lungo la carreggiata, in ordine
+const VRV_GATES = [30, 85, 140, 195, 250, 305, 360, 410].map(s => VRV.at(s));
+function vrvGate(a, col) { const g = new THREE.Group(); const m = lam({ color: col, emissive: col, emissiveIntensity: .35 }); for (const s of [-1, 1]) { const p = boxM(.4, 5.4, .4, m); p.position.set(s * 5.2, 2.7, 0); g.add(p); } const top = new THREE.Mesh(new THREE.BoxGeometry(10.8, .9, .3), lam({ map: T.sign('GP DEL VIALE', '#1b1446', '#ffd23f', 'bold 70px Arial'), emissive: 0x221a00 })); top.position.y = 5.6; g.add(top); g.position.set(a.x, 0, a.z); g.rotation.y = Math.atan2(a.t[0], a.t[1]); scene.add(g); return g; }
+function vrvStart(id) {
+  if (id === 'viale') { mission.t = 75; mission.gi = 0; mission.gates = VRV_GATES.map((a, k) => { const g = vrvGate(a, k ? 0xff4fa3 : 0xffd23f); g.visible = k < 2; return g; }); help('<b>Gran Premio del Viale</b>: con un mezzo qualsiasi passa sotto le <kbd>8 porte</kbd> di Viale della Regione Veneto, in ordine, fino al gommista. Le rampe a lato della strada fanno risparmiare tempo!', 7); }
+  if (id === 'ricambi') { mission.t = 150; const f = VRV.byK('fop'), r = VRV.byK('rig');
+    mission.its = [{ x: f.pallet[0], z: f.pallet[1], r: 2.4, label: () => VRV.carry ? 'hai già una scatola in mano' : 'prendere una scatola di ricambi', act: vrvPick }, { x: r.bay[0], z: r.bay[1], r: 3.2, label: () => VRV.carry ? 'consegnare i ricambi all’officina' : 'consegnare (prima prendi una scatola da Fop)', act: vrvDrop }];
+    interact.push(...mission.its); mission.destP = r.bay; mission.dest = marker(...r.bay, 0xffd23f);
+    help('<b>Ricambi per il Rigatto</b>: un camion è fermo in officina! Prendi le scatole di cinghie e guarnizioni dal pallet di <b>Fop</b> (<kbd>E</kbd>), attraversa il viale e consegnale all’<b>officina F.lli Rigatto</b>. Tre viaggi, a piedi.', 8); }
+  if (id === 'clienti') { mission.t = 160; mission.todo = [...VRV.biz.map(b => ({ name: b.name, p: freeSpot(...b.front), line: b.line })), { name: 'GOMMISTA BRUMASARELLO', p: freeSpot(...GW(321, 35)), line: '«Catalogo ricevuto! Già che ci sei, ti controllo la pressione delle gomme?»' }];
+    for (const c of mission.todo) c.mk = marker(...c.p, 0xffd23f);
+    help('<b>Giro clienti del Viale</b>: porta il catalogo fiscer alle 6 attività di Viale della Regione Veneto. Fermati nei <kbd>cerchi gialli</kbd> davanti a ogni ingresso, in qualsiasi ordine.', 7); }
+}
+function vrvPick() { if (!mission || mission.def.id !== 'ricambi') return; if (VRV.carry) { say('Una scatola alla volta: sono cinghie da camion, pesano!', 2.5); return; } const t = boxM(.55, .42, .45, lam({ color: 0xc89b5c })); t.position.set(0, 1.05, .45); player.mesh.add(t); VRV.carry = t; sfx('pick'); say('Scatola presa: attraversa il viale (occhio al traffico) e portala all’officina Rigatto.', 3); }
+function vrvDrop() { if (!mission || mission.def.id !== 'ricambi' || !VRV.carry) return; player.mesh.remove(VRV.carry); VRV.carry = null; mission.n++; sfx('cash'); say(['«Cinghia nuova, il camion respira!»', '«Guarnizioni perfette, niente più gocce d’olio.»', '«Ultimo pezzo! Il bisonte riparte.»'][Math.min(2, mission.n - 1)], 3); if (mission.n >= 3) endMission(true, 900); }
+function vrvUpdate(dt) {
+  const id = mission.def.id, me = player.car ? player.car.pos : player.pos;
+  if (id === 'viale') { $('count').style.display = 'block'; $('count').textContent = 'Porte ' + mission.gi + '/' + VRV_GATES.length;
+    const a = VRV_GATES[mission.gi]; if (Math.hypot(me.x - a.x, me.z - a.z) < 6.5) { mission.gi++; sfx('pick'); if (mission.gi >= VRV_GATES.length) return endMission(true, 700 + Math.round(mission.t) * 10);
+      mission.gates.forEach((g, k) => { g.visible = k >= mission.gi && k < mission.gi + 2; g.children.forEach(c => { if (c.material && c.material.color && !c.material.map) { c.material.color.set(k === mission.gi ? 0xffd23f : 0xff4fa3); c.material.emissive.set(k === mission.gi ? 0xffd23f : 0xff4fa3); } }); }); } }
+  if (id === 'ricambi') { $('count').style.display = 'block'; $('count').textContent = 'Ricambi ' + mission.n + '/3' + (VRV.carry ? ' · In mano: scatola' : ''); }
+  if (id === 'clienti') { $('count').style.display = 'block'; $('count').textContent = 'Cataloghi ' + mission.n + '/' + mission.todo.length;
+    const v = player.car, sp = v ? Math.hypot(v.vel.x, v.vel.z) : 0;
+    for (const c of mission.todo) if (!c.done && Math.hypot(me.x - c.p[0], me.z - c.p[1]) < (v ? 4 : 2.4) && sp < 4) { c.done = true; scene.remove(c.mk); mission.n++; sfx('cash'); say(c.name + ': ' + c.line, 4.5); if (mission.n >= mission.todo.length) return endMission(true, 1200); break; } }
+  if (mission && mission.t <= 0) endMission(false);
+}
+function vrvEnd() { if (VRV.carry) { player.mesh.remove(VRV.carry); VRV.carry = null; } if (mission.gates) mission.gates.forEach(g => scene.remove(g)); if (mission.its) for (const it of mission.its) { const k = interact.indexOf(it); if (k >= 0) interact.splice(k, 1); } if (mission.todo) for (const c of mission.todo) scene.remove(c.mk); }
+function vrvNav() { const id = mission.def.id, me = player.car ? player.car.pos : player.pos;
+  if (id === 'viale') { const a = VRV_GATES[mission.gi]; return a ? [[a.x, a.z], 'Porta ' + (mission.gi + 1)] : null; }
+  if (id === 'ricambi') return VRV.carry ? [VRV.byK('rig').bay, 'Officina Rigatto'] : [VRV.byK('fop').pallet, 'Pallet Fop'];
+  if (id === 'clienti') { const c = mission.todo.filter(c => !c.done).sort((a, b) => Math.hypot(a.p[0] - me.x, a.p[1] - me.z) - Math.hypot(b.p[0] - me.x, b.p[1] - me.z))[0]; return c ? [c.p, c.name] : null; }
+  return null; }
+const VRV_IDS = ['viale', 'ricambi', 'clienti'];
 const M_DEF = [
   { id: 'train', title: 'Trenino', pos: [TUG.pos.x + Math.sin(TUG.a) * 3.6, TUG.pos.z + Math.cos(TUG.a) * 3.6], desc: 'Porta i pacchi dalla produzione al magazzino est seguendo le linee gialle, passando a nord del palazzo rosso. Fuori dalle linee perdi pacchi!' },
   { id: 'buca', title: 'Buca e Fissa', pos: PX(684, 752), color: 0x22d3d9, desc: '' },
@@ -2334,7 +2422,10 @@ const M_DEF = [
   { id: 'fork', title: 'Muletto Mania', pos: [FORK.pos.x + Math.sin(FORK.a) * 3.8, FORK.pos.z + Math.cos(FORK.a) * 3.8], desc: 'Porta 3 pallet di tasselli nel piazzale nord, davanti al magazzino logistico. Q alza le forche, E le abbassa.' },
   { id: 'fiera', title: 'Allestimento Fiera', pos: onEdge(FIERA.e, FIERA.e.L * .62, 8), desc: 'Si parte per una fiera! Porta il furgone fiscer nella baia accanto ai camion e caricalo con i prodotti giusti per il tipo di fiera. Quelli fuori tema non fanno punti.' },
   { id: 'paint', title: 'Dipingi di rosso il Rosso', pos: onEdge(edgeToward(CW.red, [-SU, CU]), edgeToward(CW.red, [-SU, CU]).L * .3, 7), desc: 'Il palazzo rosso è sbiadito dal sole! Zaino in spalla e pistolone a spruzzo: ridipingi tutte le pareti. Occhio ai colleghi: se li sporchi paghi tu la lavanderia.' },
-  { id: 'cones', title: 'Slalom del Venerdì', pos: [PARK[0] + 8, PARK[1]], desc: 'Prove di frenata: abbatti 15 coni in 45 secondi con un mezzo qualsiasi.' }
+  { id: 'cones', title: 'Slalom del Venerdì', pos: [PARK[0] + 8, PARK[1]], desc: 'Prove di frenata: abbatti 15 coni in 45 secondi con un mezzo qualsiasi.' },
+  { id: 'viale', title: 'Gran Premio del Viale', pos: (a => [a.x + a.t[1] * 9, a.z - a.t[0] * 9])(VRV.at(4)), desc: 'Gara lungo Viale della Regione Veneto: passa sotto le 8 porte, in ordine, con un mezzo qualsiasi. Traffico e rampe compresi!' },
+  { id: 'ricambi', title: 'Ricambi per il Rigatto', pos: VRV.byK('fop').front, desc: 'All’officina F.lli Rigatto c’è un camion fermo: porta a piedi tre scatole di cinghie e guarnizioni da Fop Articoli Tecnici, dall’altra parte del viale.' },
+  { id: 'clienti', title: 'Giro clienti del Viale', pos: (a => [a.x - a.t[1] * 9, a.z + a.t[0] * 9])(VRV.at(70)), desc: 'Porta il catalogo fiscer a tutte le attività di Viale della Regione Veneto: Rarì, Fop, Bauer & Mikels, F.lli Rigatto, 4Pi e il gommista.' }
 ];
 for (const d of M_DEF) { const [x, z] = freeSpot(...d.pos); d.pos = [x, z]; d.mk = marker(x, z, d.color || 0xff4fa3); d.done = false; missions.push(d); }
 let mission = null; // {def, t, ...}
@@ -2695,7 +2786,7 @@ function sportLook(c) {
 }
 function sportStart(c) {
   if (SPORT.on) return; if (mission) { say('Prima finisci la missione in corso, poi una partita!', 2.5); return; }
-  if (FIERA.carry || GOM.carry) { say('Hai le mani occupate: posa quello che porti prima di giocare.', 2.5); return; }
+  if (FIERA.carry || GOM.carry || VRV.carry) { say('Hai le mani occupate: posa quello che porti prima di giocare.', 2.5); return; }
   toggleDrill(false); const K = SPK[c.kind];
   Object.assign(SPORT, { on: true, c, K, ball: { p: new V3(), v: new V3() }, state: 'serve', server: 0, score: [0, 0], t: 0, last: 1, bounces: 0, swing: 0, goal: null });
   SPORT.bm.material.color.setHex(K.col); SPORT.bm.scale.setScalar(K.r); SPORT.bm.visible = SPORT.shadow.visible = true; SPORT.shadow.scale.setScalar(K.r * 1.4);
@@ -2879,6 +2970,7 @@ function enterExit() {
     if (engine) engine.g.gain.setTargetAtTime(0, AC.currentTime, .1); return;
   }
   if (GOM.carry) { say('Hai una gomma in mano: montala sul monster truck (o posala sullo scaffale) prima di guidare.', 3); return; }
+  if (VRV.carry) { say('Hai una scatola di ricambi in mano: consegnala all’officina Rigatto prima di guidare.', 3); return; }
   let best = null, bd = 4.2; for (const v of vehicles) { if (v.sunk) continue; const d = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z) + (v.micro ? 1.6 : 0); if (d < bd) { bd = d; best = v; } }
   let tc = null, td = 4.8; for (const t of traffic) { const d = Math.hypot(t.pos.x - player.pos.x, t.pos.z - player.pos.z); if (d < td) { td = d; tc = t; } }
   if (tc && (!best || td < bd || tc.brand)) {
@@ -2959,7 +3051,7 @@ function playerUpdate(dt) {
   const fx = Math.sin(camYaw), fz = Math.cos(camYaw), rx = -Math.cos(camYaw), rz = Math.sin(camYaw);
   let mx = fx * f + rx * s, mz = fz * f + rz * s; const ml = Math.hypot(mx, mz);
   p.swim = inWater(p.pos.x, p.pos.z);
-  const spd = (p.swim ? 2.2 : run && p.energy > .02 ? 8.5 : 4.3) * (p.boost > 0 ? 1.45 : 1) * (FIERA.carry || GOM.carry ? .72 : 1);
+  const spd = (p.swim ? 2.2 : run && p.energy > .02 ? 8.5 : 4.3) * (p.boost > 0 ? 1.45 : 1) * (FIERA.carry || GOM.carry || VRV.carry ? .72 : 1);
   const x0 = p.pos.x, z0 = p.pos.z; // per le collisioni a passi brevi (niente "tunnel" nei muri sottili a basso frame rate)
   if (ml > .01) { mx /= ml; mz /= ml; p.pos.x += mx * spd * dt * Math.min(1, ml); p.pos.z += mz * spd * dt * Math.min(1, ml); const ta = Math.atan2(mx, mz); let d = ta - p.yaw; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; p.yaw += d * Math.min(1, dt * 12); p.anim += dt * spd * 1.9; if (run && !p.swim && p.boost <= 0) p.energy = Math.max(0, p.energy - dt * .12); }
   else p.anim *= 1 - dt * 8;
@@ -3004,11 +3096,12 @@ function startMission(d) {
   if (d.id === 'train') { mission.t = 150; mission.off = 0; if (player.car !== TUG || Math.hypot(TUG.pos.x - TUG.home[0], TUG.pos.z - TUG.home[1]) > 6) resetTrain(); else TUG.carts.forEach(c => c.mesh.userData.parcels.forEach(p => p.visible = true)); toggleDrill(false); player.car = TUG; player.mesh.visible = false; mission.destP = [100, -16.5]; mission.dest = marker(...mission.destP, 0xffd23f); $('veh').textContent = TUG.name; $('veh').classList.add('on'); vehT = 3; help('Sei alla guida del <b>trenino</b>: resta tra le <kbd>linee gialle</kbd>, passa a nord del palazzo rosso e fermati sotto la pensilina del magazzino est.', 8); }
   if (d.id === 'fiera') fieraStart(mission);
   if (d.id === 'paint') { mission.t = 300; paintStart(); }
+  if (VRV_IDS.includes(d.id)) vrvStart(d.id);
   if (d.id === 'cones') { mission.t = 45; mission.cones = []; const [cx, cz] = d.pos; for (let k = 0; k < 15; k++) { const a = k / 15 * 6.283 * 2, r = 10 + k * 1.4; const p = addProp(cone(), cx + Math.cos(a) * r, cz + Math.sin(a) * r, { kind: 'cone', r: .32, h: .8, lie: .28, mission: true }); mission.cones.push(p); } help('Sali su un mezzo qualsiasi e abbatti i coni arancioni!', 5); }
 }
 function endMission(ok, reward) {
   if (ok) setTimeout(markDone, 0);
-  const d = mission.def; $('timer').style.display = 'none'; $('count').style.display = 'none'; if (d.id === 'fiera') fieraEnd(); if (d.id === 'paint') paintEnd(ok);
+  const d = mission.def; $('timer').style.display = 'none'; $('count').style.display = 'none'; if (d.id === 'fiera') fieraEnd(); if (d.id === 'paint') paintEnd(ok); if (VRV_IDS.includes(d.id)) vrvEnd();
   if (mission.dest) scene.remove(mission.dest);
   if (mission.cones) for (const p of mission.cones) { scene.remove(p.mesh); props.splice(props.indexOf(p), 1); }
   if (ok) { big('Missione compiuta!', '+ $' + reward, 4); cash(reward); sfx('mission'); d.done = true; setTimeout(() => d.mk.visible = true, 6000); }
@@ -3017,12 +3110,13 @@ function endMission(ok, reward) {
 }
 function checkForkDrop(p) { if (!mission || mission.def.id !== 'fork' || p.delivered) return; const m = p.mesh.position; if (Math.hypot(m.x - mission.destP[0], m.z - mission.destP[1]) < 4) { p.delivered = true; mission.n++; sfx('pick'); say('Pallet ' + mission.n + '/3 consegnato.', 2); if (mission.n >= 3) endMission(true, 1000); } }
 function missionsUpdate(dt) {
-  for (const d of missions) { d.mk.rotation.y += dt; const dd = Math.hypot(d.pos[0] - player.pos.x, d.pos[1] - player.pos.z); if (d.armed === false && dd > 3) d.armed = true; const mv = { delivery: VAN, fork: FORK, train: TUG, fiera: VAN }[d.id]; const pc = player.car; const okVeh = !pc || pc === mv || (d.id === 'cones' && pc); const dv = pc ? Math.hypot(d.pos[0] - pc.pos.x, d.pos[1] - pc.pos.z) : dd;
-    if (!mission && !exec.phase && !MENSA.phase && d.mk.visible && d.armed !== false && okVeh && !(pc && (d.id === 'buca' || d.id === 'paint')) && !player.ride && dv < (pc ? 5 : 1.8)) { if (d.id === 'buca') { d.armed = false; openLab(); } else startMission(d); } }
+  for (const d of missions) { d.mk.rotation.y += dt; const dd = Math.hypot(d.pos[0] - player.pos.x, d.pos[1] - player.pos.z); if (d.armed === false && dd > 3) d.armed = true; const mv = { delivery: VAN, fork: FORK, train: TUG, fiera: VAN }[d.id]; const pc = player.car; const okVeh = !pc || pc === mv || ((d.id === 'cones' || d.id === 'viale' || d.id === 'clienti') && pc); const dv = pc ? Math.hypot(d.pos[0] - pc.pos.x, d.pos[1] - pc.pos.z) : dd;
+    if (!mission && !exec.phase && !MENSA.phase && d.mk.visible && d.armed !== false && okVeh && !(pc && (d.id === 'buca' || d.id === 'paint' || d.id === 'ricambi')) && !player.ride && dv < (pc ? 5 : 1.8)) { if (d.id === 'buca') { d.armed = false; openLab(); } else startMission(d); } }
   if (!mission) return;
   mission.t -= dt; const t = Math.max(0, mission.t); $('timer').textContent = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); $('timer').style.color = t < 10 ? '#ff4f6a' : '#fff';
   const id = mission.def.id;
   if (id === 'fiera') { fieraUpdate(dt); if (mission && mission.t <= 0) endMission(false); return; }
+  if (VRV_IDS.includes(id)) return vrvUpdate(dt);
   if (id === 'cones') { $('count').style.display = 'block'; $('count').textContent = 'Coni ' + mission.n + '/15'; if (mission.n >= 15) return endMission(true, 600); }
   if (id === 'train') { const n = trainParcels(); $('count').style.display = 'block'; $('count').textContent = 'Pacchi ' + n + '/12';
     if (player.car === TUG) { if (pathDist(TUG.pos.x, TUG.pos.z) > 2.1) { mission.off += dt; if (mission.off > 1) { mission.off = 0; dropParcel(); say('Fuori dalle linee gialle: un pacco è caduto!', 2); if (trainParcels() === 0) return endMission(false); } } else mission.off = Math.max(0, mission.off - dt); }
@@ -3059,6 +3153,8 @@ function radar() {
   for (const d of missions) if (d.mk.visible && !mission) blip(d.pos[0], d.pos[1], d.color ? '#22d3d9' : '#ff4fa3', 9, true);
   for (const o of ODD) if (!o.got) blip(o.x, o.z, '#b06bff', 5);
   if (mission && mission.destP) blip(mission.destP[0], mission.destP[1], '#ffd23f', 10);
+  if (mission && mission.todo) for (const c of mission.todo) if (!c.done) blip(c.p[0], c.p[1], '#ffd23f', 7);
+  if (mission && mission.gates && VRV_GATES[mission.gi]) blip(VRV_GATES[mission.gi].x, VRV_GATES[mission.gi].z, '#ffd23f', 9);
   if (mission && mission.def.id === 'delivery' && player.car !== VAN) blip(VAN.pos.x, VAN.pos.z, '#3aa0ff', 8);
   if (mission && mission.def.id === 'fork' && player.car !== FORK) blip(FORK.pos.x, FORK.pos.z, '#3aa0ff', 8);
   for (const t of traffic) if (t.brand) blip(t.pos.x, t.pos.z, t.brand.bg === '#f4f4f4' ? '#e8721c' : t.brand.bg, t.flat ? 7 : 5);
@@ -3592,13 +3688,16 @@ const CIRCLE_INFO = {
   fiera: ['Missione · Allestimento Fiera', 'Parcheggia il furgone fiscer nella baia FIERE accanto ai camion e caricalo coi prodotti giusti per la fiera estratta: elettricista, carpentiere, edilizia, hobbysta o idraulico. Entra nel cerchio per iniziare (a piedi o col furgone).', '#ff4fa3'],
   paint: ['Missione · Dipingi di rosso il Rosso', 'Il palazzo rosso è sbiadito: prendi lo zaino col pistolone a spruzzo e ridipingi tutte le pareti (almeno il 90%). Se spruzzi i colleghi paghi la lavanderia! Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
   cones: ['Missione · Slalom del Venerdì', 'Abbatti 15 coni in 45 secondi con un mezzo qualsiasi. Entra nel cerchio per iniziare (a piedi o già a bordo del mezzo).', '#ff4fa3'],
+  viale: ['Missione · Gran Premio del Viale', 'Corsa lungo Viale della Regione Veneto: 8 porte in ordine fino al gommista, con un mezzo qualsiasi (le rampe aiutano). Entra nel cerchio per iniziare.', '#ff4fa3'],
+  ricambi: ['Missione · Ricambi per il Rigatto', 'Porta a piedi 3 scatole di ricambi dal pallet di Fop Articoli Tecnici all’officina camion F.lli Rigatto, dall’altra parte del viale. Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
+  clienti: ['Missione · Giro clienti del Viale', 'Consegna il catalogo fiscer alle 6 attività del viale: fermati nei cerchi gialli davanti agli ingressi. Entra nel cerchio per iniziare (a piedi o con un mezzo).', '#ff4fa3'],
   rebrand: ['Cerchio verde · Officina rebranding', 'Porta qui un furgone della concorrenza catturato: lo ridipingiamo fiscer (+$500).', '#3ad36a']
 };
 function labelSprite(title, sub, col) {
   const t = ctex(512, 150, (g, w, h) => { g.fillStyle = 'rgba(16,10,40,.82)'; g.beginPath(); g.roundRect ? g.roundRect(4, 4, w - 8, h - 8, 24) : g.rect(4, 4, w - 8, h - 8); g.fill(); g.strokeStyle = col; g.lineWidth = 6; g.stroke(); g.textAlign = 'center'; g.fillStyle = col; g.font = 'bold 50px Arial, sans-serif'; g.fillText(title, w / 2, 66); g.fillStyle = '#fff'; g.font = '30px Arial, sans-serif'; g.fillText(sub, w / 2, 112); });
   t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, fog: false })); s.scale.set(7.2, 2.1, 1); s.position.y = 5.4; return s;
 }
-const SHORT = { train: ['Trenino', 'missione'], buca: ['Buca e Fissa', 'minigioco'], delivery: ['Consegna Express', 'missione'], fork: ['Muletto Mania', 'missione'], cones: ['Slalom del Venerdì', 'missione'], paint: ['Dipingi il Rosso', 'missione'], fiera: ['Allestimento Fiera', 'missione'], rebrand: ['Officina rebranding', 'furgoni concorrenza'] };
+const SHORT = { train: ['Trenino', 'missione'], buca: ['Buca e Fissa', 'minigioco'], delivery: ['Consegna Express', 'missione'], fork: ['Muletto Mania', 'missione'], cones: ['Slalom del Venerdì', 'missione'], paint: ['Dipingi il Rosso', 'missione'], fiera: ['Allestimento Fiera', 'missione'], viale: ['GP del Viale', 'missione'], ricambi: ['Ricambi Rigatto', 'missione'], clienti: ['Giro clienti', 'missione'], rebrand: ['Officina rebranding', 'furgoni concorrenza'] };
 const circles = missions.map(d => ({ id: d.id, mk: d.mk, x: d.pos[0], z: d.pos[1], def: d }));
 circles.push({ id: 'rebrand', mk: rebrandMk, x: REBRAND[0], z: REBRAND[1] });
 for (const c of circles) { const [a, b] = SHORT[c.id]; c.lbl = labelSprite(a, b, CIRCLE_INFO[c.id][2]); c.mk.add(c.lbl); }
@@ -3659,6 +3758,7 @@ function navTarget() {
     if (id === 'train') return v === TUG ? [mission.destP, 'Magazzino est'] : [[TUG.pos.x, TUG.pos.z], 'Trenino'];
     if (id === 'fork') { if (v !== FORK) return [[FORK.pos.x, FORK.pos.z], 'Muletto']; if (FORK.cargo) return [mission.destP, 'Piazzale nord']; const p = props.filter(p => p.kind === 'pallet' && !p.delivered && !p.attached).sort((a, b) => a.mesh.position.distanceTo(FORK.pos) - b.mesh.position.distanceTo(FORK.pos))[0]; return p ? [[p.mesh.position.x, p.mesh.position.z], 'Pallet'] : null; }
     if (id === 'paint') return paintNav();
+    if (VRV_IDS.includes(id)) return vrvNav();
     if (id === 'cones') { const c = (mission.cones || []).filter(p => !p.hit).sort((a, b) => a.mesh.position.distanceTo(player.pos) - b.mesh.position.distanceTo(player.pos))[0]; return c ? [[c.mesh.position.x, c.mesh.position.z], 'Coni'] : null; }
     return null; }
   if (v && v.brand) return [REBRAND, 'Officina rebranding'];
@@ -4311,7 +4411,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
