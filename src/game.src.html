@@ -504,12 +504,13 @@ for (const k in acc) {
 
 /* ---------- buildings ---------- */
 const FISCER = new Set();
-const TALLER = { 196: 23, 274: 8, 272: 13, 158: 7, 198: 11, 222: 9.5 }; // via Lisbona (ombre della foto aerea Bing): 198 centro direzionale 28, 3 piani; 222 civico 28/A con parcheggio sul tetto
+const TALLER = { 196: 23, 274: 8, 272: 13, 158: 7, 198: 11, 222: 9.5, 220: 17, 135: 15 }; // Corso: 220 Tulip Inn (5 piani), 135 uffici del n. 56 (4 piani); // via Lisbona (ombre della foto aerea Bing): 198 centro direzionale 28, 3 piani; 222 civico 28/A con parcheggio sul tetto
 // tetti visti dalla foto aerea: fotovoltaico (sol), lamiera verde (green), parcheggio sul tetto (park)
-const ROOF_FIX = { 109: 'sol', 14: 'sol', 44: 'green', 249: 'green', 250: 'green', 222: 'park' };
+const ROOF_FIX = { 109: 'sol', 14: 'sol', 44: 'green', 249: 'green', 250: 'green', 222: 'park', 274: 'sol', 63: 'pl', 5: 'pl', 131: 'pl', 11: 'pl' };
 const SHOW = { 274: 0x8a929c, 158: 0xffffff };
 // Viale della Regione Veneto: colori delle facciate delle attività vere (Rarì, Fop, B&M, Rigatto, 4Pi)
 const VRV_COL = { 108: 0xe8e3d8, 61: 0xdfe9f2, 6: 0xf1f3f5, 256: 0xf4f4f2, 255: 0xd9dadc, 103: 0xece6f2,
+  220: 0xf4f1ea, 135: 0x9aa3ad, 131: 0xe9e7e2,
   190: 0xf2e6e6, 22: 0xe3ebf4, 44: 0xe9eef5, 250: 0xeef6f2, 109: 0xf5ede0, 198: 0xdfe6ee, 65: 0xe3eef7, 222: 0xe9f4ea, 153: 0xf1e7d6, 79: 0xf4f4f0, 219: 0xe6edf4, 114: 0xf6e9df, 194: 0xf4efd2 }; // via Belgio: E.R.I., Nova Pastora, Cucco, Beton Venetta, Soll, Rotafilo, Mantovano
 const PASTEL = [0xffffff, 0xf3ede4, 0xfbd3d0, 0xd2efe8, 0xe0dbf4, 0xfbe8b8, 0xffffff, 0xe9e9ee, 0xcde6f7, 0xffd9c2];
 function area(P) { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a) / 2; }
@@ -2675,6 +2676,87 @@ function lisNav() { const id = mission.def.id, v = player.car, me = v ? v.pos : 
   if (id === 'perdite') { const L = mission.leaks.filter(L => !L.done).sort((a, b) => Math.hypot(a.p[0] - me.x, a.p[1] - me.z) - Math.hypot(b.p[0] - me.x, b.p[1] - me.z))[0]; return L ? [L.p, 'Perdita'] : null; }
   return null; }
 const LIS_IDS = ['caffe', 'baia', 'perdite'];
+
+/* ---------- Corso Stati Uniti: le attività vere ----------
+   Dai dati OSM (indirizzi e nomi) e dagli elenchi pubblici, nomi storpiati: Tulipan Inn (Tulip Inn, hotel 3 stelle, n. 54, OSM 220),
+   palazzina uffici del n. 56 (OSM 135, 4 piani, Sistenne E.S.Co.), Serenissimo Service (Serenissima Service, officina, n. 19, OSM 131),
+   armadietto pacchi InPosta (InPost, accanto al distributore). Già presenti: Banca Adria / All'Olmo (n. 23), fiscer (n. 25),
+   Eni (n. 29), Centro Porsche (n. 35, OSM 274). Il mercato agroalimentare del n. 50 è fuori dalla mappa: c'è il cartello. */
+const CSU = { road: [[-159, 30], [-138, 33], [-34, 85], [86, 140], [185, 161], [249, 183], [466, 258]] };
+{ const r = [82, 70, 124, 50].map(k => MAP.r[k]).filter(r => r && r.n === 'Corso Stati Uniti'); if (r.length === 4) CSU.road = r.reduce((a, q, k) => a.concat(k ? q.p.slice(1) : q.p), []); }
+Object.assign(CSU, roadKit(CSU.road)); kitTools(CSU);
+CSU.biz = [
+  { k: 'tulip', i: 220, name: 'TULIPAN INN', sub: 'HOTEL ★★★ · RISTORANTE · BAR', bg: '#3f2a63', fg: '#ffffff', sbg: '#ffffff', sfg: '#3f2a63', sw: 16, top: true },
+  { k: 'u56', i: 135, name: 'CORSO STATI UNITI 56', sub: 'SISTENNE E.S.CO. · EFFICIENZA ENERGETICA', bg: '#1f2a33', fg: '#ffffff', sbg: '#7fc241', sfg: '#10202a', sw: 14, top: true, line: '«Pacco consegnato! Lo apriamo con la luce a LED, risparmiamo il 60%.»' },
+  { k: 'seren', i: 131, name: 'SERENISSIMO SERVICE', sub: 'OFFICINA · GOMME · REVISIONI', bg: '#0d3b66', fg: '#ffffff', sbg: '#f4d35e', sfg: '#0d3b66', sw: 18 }
+].filter(b => MAP.b[b.i]);
+CSU.side = roadKit(MAP.r[160] && MAP.r[160].n === 'Corso Stati Uniti' ? MAP.r[160].p : [[-262, -54], [-196, -230]]); // ramo secondario del Corso (lato officina)
+for (const b of CSU.biz) bizDress(b, b.k === 'seren' ? CSU.side : CSU);
+CSU.byK = k => CSU.biz.find(b => b.k === k);
+CSU.front = (i, off = 8) => { const P = clean(MAP.b[i].p), c = centroid(P), n = CSU.near(c[0], c[1]), e = edgeToward(P, [(n.q[0] - c[0]) / n.d, (n.q[1] - c[1]) / n.d]); return freeSpot(...onEdge(e, e.L / 2, off)); };
+streetPlates(CSU, 'CORSO STATI UNITI', [60, CSU.len - 60]);
+// Tulipan Inn: pensilina d'ingresso, bandiere, divanetto nella hall (energia piena), auto degli ospiti
+{ const b = CSU.byK('tulip'); if (b) { const e = b.e, u = e.L * .3;
+  const can = boxM(6, .35, 4, lam({ color: 0xf4f1ea })); put(can, e, u, 3.4, 2); can.castShadow = true;
+  for (const d of [-2.6, 2.6]) { const p = boxM(.2, 3.4, .2, lam({ color: 0x3f2a63 })); put(p, e, u + d, 1.7, 3.7); }
+  const fl = [0x3f2a63, 0x2e8b57, 0xc8102e]; fl.forEach((c, k) => { const [x, z] = onEdge(e, e.L * .55 + k * 2.2, 5); if (blocked(x, z)) return; const pole = boxM(.12, 7, .12, lam({ color: 0xdfe2e6 })); pole.position.set(x, 3.5, z); scene.add(pole); const fg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1), new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide })); fg.position.set(x + .8 * e.t[0], 6.3, z + .8 * e.t[1]); fg.rotation.y = e.ang; scene.add(fg); addBoxCol(x, z, .3, .3, 0, 7); });
+  for (let k = 0; k < 3; k++) { const [x, z] = onEdge(e, e.L * (.62 + k * .12), 11); if (blocked(x, z) || onCarriageway(x, z)) continue; const c = carBody('sedan', [0x1d1f24, 0xe8e8e8, 0x7a1f2b][k]); c.position.set(x, 0, z); c.rotation.y = e.ang + Math.PI / 2; scene.add(c); addBoxCol(x, z, 1.9, 4.5, e.ang + Math.PI / 2, 1.5); }
+  const [hx, hz] = onEdge(e, u, 1.3); CSU.hotelP = [hx, hz];
+  interact.push({ x: hx, z: hz, r: 2, label: 'riposare sul divanetto della hall', act: () => { player.energy = 1; sfx('coffee'); say('Divanetto del Tulipan Inn: energia al massimo, e niente conto della camera.', 3); } }); } }
+// palazzina del n. 56: lucernario sul tetto
+{ const b = CSU.byK('u56'); if (b) { const bh = BLD.find(q => q.i === b.i), c = centroid(clean(MAP.b[b.i].p)); const sky = boxM(9, .6, 5, lam({ color: 0x9fc6de, emissive: 0x0a1622 })); sky.position.set(c[0], (bh ? bh.h : 15) + .3, c[1]); sky.rotation.y = b.e.ang; scene.add(sky); } }
+// Serenissimo Service: pile di gomme, ponte sollevatore all'aperto, auto in attesa e l'auto quasi a secco (missione)
+{ const b = CSU.byK('seren'); if (b) { const e = b.e, tm = lam({ color: 0x1b1b1d });
+  for (let k = 0; k < 3; k++) { const [x, z] = onEdge(e, e.L * (.12 + k * .05), 2.2); if (blocked(x, z)) continue; for (let j = 0; j < 4 + k; j++) { const t = new THREE.Mesh(new THREE.TorusGeometry(.36, .14, 8, 16), tm); t.rotation.x = Math.PI / 2; t.position.set(x, .14 + j * .27, z); scene.add(t); } addBoxCol(x, z, 1, 1, 0, 1.4); }
+  { const [x, z] = onEdge(e, e.L * .72, 5); if (!blocked(x, z)) { const g = new THREE.Group(), y = lam({ color: 0xf4d35e }); for (const sx of [-1.5, 1.5]) { const col = boxM(.3, 2.6, .3, y); col.position.set(sx, 1.3, 0); g.add(col); const arm = boxM(.2, .12, 3.6, lam({ color: 0x55585c })); arm.position.set(sx * .7, 1.6, 0); g.add(arm); } const car = carBody('sedan', 0x2a4f8a); car.position.y = 1.65; g.add(car); g.position.set(x, 0, z); g.rotation.y = e.ang; scene.add(g); addBoxCol(x, z, 3.6, 4.6, e.ang, 3); } }
+  const [x, z] = onEdge(e, e.L * .45, 9); CSU.car = addVehicle('sedan', x, z, e.ang + Math.PI / 2, 0x8a9a5b, { name: 'Auto del cliente (quasi a secco)', fuel: .1 }); } }
+// armadietto pacchi InPosta accanto al distributore (OSM: parcel locker)
+{ const P = MAP.b[24] ? clean(MAP.b[24].p) : null; if (P) { const c = centroid(P), n = CSU.near(c[0], c[1]), e = edgeToward(P, [(n.q[0] - c[0]) / n.d, (n.q[1] - c[1]) / n.d]);
+  const tex = ctex(256, 192, (g, w, h) => { g.fillStyle = '#ffcd00'; g.fillRect(0, 0, w, h); g.fillStyle = '#3c3c3c'; for (let y = 52; y < h - 8; y += 34) for (let x = 8; x < w - 8; x += 60) g.fillRect(x, y, 54, 30); g.fillStyle = '#1d1d1b'; g.font = 'bold 40px Arial'; g.textAlign = 'center'; g.fillText('InPosta', w / 2, 40); });
+  const L = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, .7), [0, 1, 2, 3, 4, 5].map(k => lam(k === 4 ? { map: tex } : { color: 0xffcd00 }))); put(L, e, e.L / 2, 1.1, 1.2); L.castShadow = true;
+  const [x, z] = onEdge(e, e.L / 2, 1.2); addBoxCol(x, z, 3.2, .8, e.ang, 2.2); CSU.lockerP = onEdge(e, e.L / 2, 2.6);
+  interact.push({ x: CSU.lockerP[0], z: CSU.lockerP[1], r: 2, label: () => mission && mission.def.id === 'pacchi' ? 'prendere i pacchi da consegnare' : 'controllare l’armadietto InPosta', act: () => { if (mission && mission.def.id === 'pacchi') csuParcels(); else say('Armadietto InPosta: nessun pacco per te. Il trapano nuovo arriva domani!', 2.5); } }); } }
+// cartello del mercato agroalimentare (n. 50, fuori mappa verso ovest)
+{ const a = CSU.at(14), q = [a.x + a.t[1] * 9, a.z - a.t[0] * 9]; if (!blocked(...q) && !onCarriageway(...q)) { const pole = boxM(.15, 3.2, .15, lam({ color: 0x6f747a })); pole.position.set(q[0], 1.6, q[1]); scene.add(pole); const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .9), new THREE.MeshLambertMaterial({ map: T.sign('← MERCATO AGROALIMENTARE', '#1d6fb8', '#ffffff', 'bold 44px Arial'), side: THREE.DoubleSide })); sg.position.set(q[0], 2.9, q[1]); sg.rotation.y = Math.atan2(a.t[0], a.t[1]) + Math.PI / 2; scene.add(sg); } }
+function csuGuest(p, k) { const o = { top: ['polo_blu', 'camicia_fischer', 'polo_antra'][k % 3], shoes: 'sneakers', pants: 'jeans' }; const m = makeWorker(o, { lite: true, skin: NPC_SKIN[(k * 3 + 2) % NPC_SKIN.length], hair: NPC_HAIR[(k * 5 + 1) % NPC_HAIR.length], topCol: [0xc8102e, 0x2e8b57, 0x3f2a63][k % 3], long: k === 1, scale: .97 });
+  const bag = boxM(.45, .6, .25, lam({ color: [0x1d1f24, 0xc8102e, 0x2a4f8a][k % 3] })); bag.position.set(.55, .3, 0); m.add(bag); m.position.set(p[0], 0, p[1]); scene.add(m); return m; }
+function csuParcels() { if (VRV.carry) { say(VRV.carryWhat === 'i pacchi InPosta' ? 'I pacchi ce li hai già in mano!' : 'Hai già le mani occupate.', 2); return; } if (mission.got) { say('Hai già ritirato i pacchi: consegnali!', 2); return; }
+  const g = new THREE.Group(); mission.boxM = []; for (let k = 0; k < mission.todo.length; k++) { const b = boxM(.42, .2, .32, lam({ color: k % 2 ? 0xc9a16a : 0xb88b52 })); b.position.set((k % 2) * .04 - .02, .1 + k * .2, 0); g.add(b); mission.boxM.push(b); }
+  g.position.set(0, .95, .4); player.mesh.add(g); VRV.carry = g; VRV.carryWhat = 'i pacchi InPosta'; mission.got = true; sfx('pick'); say('4 pacchi ritirati: consegnali lungo il Corso (a piedi).', 3); }
+function csuStart(id) {
+  if (id === 'navetta') { mission.t = 150; mission.on = 0; const pts = [[CSU.front(274, 9), 'Centro Porsche'], [CSU.front(15, 10), 'Ingresso fiscer'], [CSU.byK('seren') ? CSU.byK('seren').front : CSU.front(131, 9), 'Serenissimo Service']];
+    mission.todo = pts.map(([p, name], k) => ({ p, name, m: csuGuest(p, k), mk: marker(...p, 0xffd23f) })); mission.destP = CSU.hotelP || CSU.front(220, 8); mission.dropped = false;
+    help('<b>Navetta del Tulipan</b>: tre ospiti dell’hotel aspettano col trolley lungo il Corso. Vai a prenderli con un’auto (fermati accanto a loro) e portali tutti alla <kbd>reception del Tulipan Inn</kbd>.', 8); }
+  if (id === 'pacchi') { mission.t = 180; mission.got = false; mission.todo = [['u56', CSU.front(135, 7)], ['tulip', CSU.hotelP || CSU.front(220, 7)], ['porsche', CSU.front(274, 7)], ['fiscer', CSU.front(15, 9)]].map(([k, p]) => ({ k, p, name: { u56: 'Uffici del n. 56', tulip: 'Reception Tulipan Inn', porsche: 'Centro Porsche', fiscer: 'Reception fiscer' }[k], line: { u56: CSU.byK('u56') ? CSU.byK('u56').line : '', tulip: '«Il pacco della suite 12! Finalmente il cuscino ortopedico.»', porsche: '«I tappetini nuovi della 911, grazie: guai a chi li sporca.»', fiscer: '«Altri campioni di DuoPower: mettili in fondo al corridoio.»' }[k] }));
+    for (const c of mission.todo) c.mk = marker(...c.p, 0xffd23f); mission.destP = CSU.lockerP;
+    help('<b>Pacchi InPosta</b>: ritira i 4 pacchi all’<kbd>armadietto InPosta</kbd> accanto al distributore (<kbd>E</kbd>) e consegnali a piedi lungo il Corso Stati Uniti prima della chiusura.', 8); }
+  if (id === 'secco') { mission.t = 150; const v = CSU.car; if (player.car !== v) resetVehicle(v); v.fuel = .1; mission.dry = 0;
+    help('<b>A secco fino all’Eni</b>: l’auto del cliente di Serenissimo Service ha la spia della benzina accesa. Portala alle <kbd>pompe Eni</kbd> del Corso: più vai forte, più consuma (sopra i 70 km/h non ci arrivi)!', 8); }
+}
+function csuUpdate(dt) {
+  const id = mission.def.id, v = player.car, me = v ? v.pos : player.pos;
+  if (id === 'navetta') { const left = mission.todo.filter(c => !c.on).length; $('count').style.display = 'block'; $('count').textContent = left ? 'Ospiti a bordo ' + mission.on + '/' + mission.todo.length : 'Tutti a bordo: alla reception!';
+    for (const c of mission.todo) if (!c.on) { c.m.rotation.y += dt * 1.5 * Math.sin(mission.t * 2 + c.p[0]); if (v && !v.micro && Math.hypot(v.pos.x - c.p[0], v.pos.z - c.p[1]) < 4.5 && Math.hypot(v.vel.x, v.vel.z) < 2) { c.on = true; mission.on++; scene.remove(c.m); scene.remove(c.mk); sfx('pick'); say(c.name + ': «Grazie del passaggio! Il trolley lo tengo sulle ginocchia.» (' + mission.on + '/' + mission.todo.length + ')', 3); } }
+    else if (v && v.micro && Math.hypot(v.pos.x - c.p[0], v.pos.z - c.p[1]) < 4.5 && !mission.warn) { mission.warn = 3; say('Sul monopattino non ci sta un ospite col trolley: serve un’auto!', 2.5); }
+    if (mission.warn) mission.warn = Math.max(0, mission.warn - dt);
+    if (!left && v && Math.hypot(me.x - mission.destP[0], me.z - mission.destP[1]) < 6 && Math.hypot(v.vel.x, v.vel.z) < 2) { sfx('cash'); say('Ospiti consegnati al Tulipan Inn: check-in fatto, mancia in arrivo!', 3); return endMission(true, 900 + Math.round(mission.t) * 4); } }
+  if (id === 'pacchi') { const left = mission.todo.filter(c => !c.done).length; $('count').style.display = 'block'; $('count').textContent = mission.got ? 'Pacchi consegnati ' + (mission.todo.length - left) + '/' + mission.todo.length : 'Ritira i pacchi all’armadietto InPosta';
+    if (mission.got && !v) for (const c of mission.todo) if (!c.done && Math.hypot(me.x - c.p[0], me.z - c.p[1]) < 2.6) { c.done = true; scene.remove(c.mk); const b = mission.boxM.pop(); if (b) b.parent.remove(b); sfx('cash'); say(c.name + ': ' + c.line, 3.5); if (left - 1 <= 0) return endMission(true, 700 + Math.round(mission.t) * 3); break; } }
+  if (id === 'secco') { const V = CSU.car, sp = Math.hypot(V.vel.x, V.vel.z); $('count').style.display = 'block'; $('count').textContent = 'Benzina ' + Math.max(0, V.fuel * 100).toFixed(1) + '% · ' + Math.round(sp * 3.6) + ' km/h';
+    if (v === V && sp > .5) V.fuel = Math.max(0, V.fuel - sp * sp * dt / 250000); // oltre al consumo normale: a tavoletta beve di più
+    if (v === V && pumps.some(p => Math.hypot(p.x - V.pos.x, p.z - V.pos.z) < 3.4) && sp < .8) { sfx('cash'); say('Arrivato alla pompa con il ' + (V.fuel * 100).toFixed(1) + '% di benzina: il cliente ringrazia (e paga il pieno).', 3.5); return endMission(true, 800 + Math.round(V.fuel * 8000) + Math.round(mission.t) * 2); }
+    if (V.fuel <= 0 && sp < .3) { mission.dry += dt; if (mission.dry > 1.5) { say('A secco in mezzo al Corso! Toccherà spingerla…', 3); return endMission(false); } } else mission.dry = 0; }
+  if (mission && mission.t <= 0) endMission(false);
+}
+function csuEnd() { if (VRV.carry && VRV.carryWhat === 'i pacchi InPosta') { player.mesh.remove(VRV.carry); VRV.carry = null; }
+  if (mission.todo) for (const c of mission.todo) { scene.remove(c.mk); if (c.m) scene.remove(c.m); }
+  if (mission.def.id === 'secco' && CSU.car) CSU.car.fuel = .1; }
+function csuNav() { const id = mission.def.id, v = player.car, me = v ? v.pos : player.pos, near = L => L.sort((a, b) => Math.hypot(a.p[0] - me.x, a.p[1] - me.z) - Math.hypot(b.p[0] - me.x, b.p[1] - me.z))[0];
+  if (id === 'navetta') { const c = near(mission.todo.filter(c => !c.on)); return c ? [c.p, c.name] : [mission.destP, 'Tulipan Inn']; }
+  if (id === 'pacchi') { if (!mission.got) return [CSU.lockerP, 'Armadietto InPosta']; const c = near(mission.todo.filter(c => !c.done)); return c ? [c.p, c.name] : null; }
+  if (id === 'secco') { if (v !== CSU.car) return [[CSU.car.pos.x, CSU.car.pos.z], 'Auto del cliente']; const p = pumps.slice().sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]; return p ? [[p.x, p.z], 'Pompe Eni'] : null; }
+  return null; }
+const CSU_IDS = ['navetta', 'pacchi', 'secco'];
 const M_DEF = [
   { id: 'train', title: 'Trenino', pos: [TUG.pos.x + Math.sin(TUG.a) * 3.6, TUG.pos.z + Math.cos(TUG.a) * 3.6], desc: 'Porta i pacchi dalla produzione al magazzino est seguendo le linee gialle, passando a nord del palazzo rosso. Fuori dalle linee perdi pacchi!' },
   { id: 'buca', title: 'Buca e Fissa', pos: PX(684, 752), color: 0x22d3d9, desc: '' },
@@ -2683,7 +2765,7 @@ const M_DEF = [
   { id: 'fiera', title: 'Allestimento Fiera', pos: onEdge(FIERA.e, FIERA.e.L * .62, 8), desc: 'Si parte per una fiera! Porta il furgone fiscer nella baia accanto ai camion e caricalo con i prodotti giusti per il tipo di fiera. Quelli fuori tema non fanno punti.' },
   { id: 'paint', title: 'Dipingi di rosso il Rosso', pos: onEdge(edgeToward(CW.red, [-SU, CU]), edgeToward(CW.red, [-SU, CU]).L * .3, 7), desc: 'Il palazzo rosso è sbiadito dal sole! Zaino in spalla e pistolone a spruzzo: ridipingi tutte le pareti. Occhio ai colleghi: se li sporchi paghi tu la lavanderia.' },
   { id: 'cones', title: 'Slalom del Venerdì', pos: [PARK[0] + 8, PARK[1]], desc: 'Prove di frenata: abbatti 15 coni in 45 secondi con un mezzo qualsiasi.' },
-  { id: 'caffe', title: 'Giro del caffè', pos: LIS.barP ? (q => LIS.frame(q.s + 8, -q.d))(LIS.near(...LIS.barP)) : LIS.byK('bar').front, desc: 'Al Snack Bar Lisbonetta sono pronti 5 espressi: portane uno a 4 uffici di via Lisbona prima che si raffreddino. A piedi e senza saltare!' },
+  { id: 'caffe', title: 'Giro del caffè', pos: LIS.barP ? (q => LIS.frame(q.s + 8, -q.d))(LIS.near(...LIS.barP)) : LIS.byK('bar').front, desc: 'Allo Snack Bar Lisbonetta sono pronti 5 espressi: portane uno a 4 uffici di via Lisbona prima che si raffreddino. A piedi e senza saltare!' },
   { id: 'baia', title: 'Manovra in baia', pos: (v => [v.pos.x + Math.sin(v.a + Math.PI / 2) * 3.5, v.pos.z + Math.cos(v.a + Math.PI / 2) * 3.5])(LIS.van), desc: 'Il centro logistico C.L.M.D. aspetta il furgone elettrico: parcheggialo in retromarcia nelle baie di carico, una dopo l’altra.' },
   { id: 'perdite', title: 'Perdite idrauliche', pos: LIS.byK('flo').front, desc: 'La rete di Flodraulik perde acqua in 5 punti di via Lisbona: chiudi tutti i getti prima che la strada si allaghi.' },
   { id: 'beton', title: 'Betoniera Express', pos: BEL.plant ? BEL.frame(BEL.near(...BEL.plant).s - 14, 9) : BEL.byK('beton').front, desc: 'Il cantiere Mantovano aspetta il calcestruzzo: guida la betoniera di Beton Venetta fino in fondo a via Belgio prima che faccia presa. Niente salti: ogni atterraggio ne rovescia un quarto!' },
@@ -2691,6 +2773,9 @@ const M_DEF = [
   { id: 'collaudo', title: 'Collaudo in carrozzeria', pos: BEL.byK('nova').front, desc: 'La Carrozzeria Nova Pastora ha appena riverniciato un’auto: collaudala fino in fondo a via Belgio e ritorno, senza graffi.' },
   { id: 'viale', title: 'Gran Premio del Viale', pos: (a => [a.x + a.t[1] * 9, a.z - a.t[0] * 9])(VRV.at(4)), desc: 'Gara lungo Viale della Regione Veneto: passa sotto le 8 porte, in ordine, con un mezzo qualsiasi. Traffico e rampe compresi!' },
   { id: 'ricambi', title: 'Ricambi per il Rigatto', pos: VRV.byK('fop').front, desc: 'All’officina F.lli Rigatto c’è un camion fermo: porta a piedi tre scatole di cinghie e guarnizioni da Fop Articoli Tecnici, dall’altra parte del viale.' },
+  { id: 'navetta', title: 'Navetta del Tulipan', pos: CSU.hotelP ? (p => [p[0] + CSU.byK('tulip').dir[0] * 9, p[1] + CSU.byK('tulip').dir[1] * 9])(CSU.hotelP) : CSU.front(220, 10), desc: 'Tre ospiti del Tulipan Inn aspettano col trolley lungo il Corso Stati Uniti: vai a prenderli in auto e portali alla reception.' },
+  { id: 'pacchi', title: 'Pacchi InPosta', pos: CSU.lockerP ? (p => [p[0], p[1]])(freeSpot(CSU.lockerP[0] + 4, CSU.lockerP[1] + 4)) : CSU.front(24, 6), desc: 'All’armadietto InPosta ci sono 4 pacchi per le attività del Corso: ritirali e consegnali a piedi prima della chiusura.' },
+  { id: 'secco', title: 'A secco fino all’Eni', pos: CSU.car ? [CSU.car.pos.x + Math.sin(CSU.car.a + Math.PI / 2) * 3.5, CSU.car.pos.z + Math.cos(CSU.car.a + Math.PI / 2) * 3.5] : CSU.front(131, 9), desc: 'Da Serenissimo Service c’è un’auto con la spia della benzina accesa: portala alle pompe Eni senza restare a secco. Più corri, più consuma!' },
   { id: 'clienti', title: 'Giro clienti del Viale', pos: (a => [a.x - a.t[1] * 9, a.z + a.t[0] * 9])(VRV.at(70)), desc: 'Porta il catalogo fiscer a tutte le attività di Viale della Regione Veneto: Rarì, Fop, Bauer & Mikels, F.lli Rigatto, 4Pi e il gommista.' }
 ];
 for (const d of M_DEF) { const [x, z] = freeSpot(...d.pos); d.pos = [x, z]; d.mk = marker(x, z, d.color || 0xff4fa3); d.done = false; missions.push(d); }
@@ -3365,11 +3450,12 @@ function startMission(d) {
   if (VRV_IDS.includes(d.id)) vrvStart(d.id);
   if (BEL_IDS.includes(d.id)) belStart(d.id);
   if (LIS_IDS.includes(d.id)) lisStart(d.id);
+  if (CSU_IDS.includes(d.id)) csuStart(d.id);
   if (d.id === 'cones') { mission.t = 45; mission.cones = []; const [cx, cz] = d.pos; for (let k = 0; k < 15; k++) { const a = k / 15 * 6.283 * 2, r = 10 + k * 1.4; const p = addProp(cone(), cx + Math.cos(a) * r, cz + Math.sin(a) * r, { kind: 'cone', r: .32, h: .8, lie: .28, mission: true }); mission.cones.push(p); } help('Sali su un mezzo qualsiasi e abbatti i coni arancioni!', 5); }
 }
 function endMission(ok, reward) {
   if (ok) setTimeout(markDone, 0);
-  const d = mission.def; $('timer').style.display = 'none'; $('count').style.display = 'none'; if (d.id === 'fiera') fieraEnd(); if (d.id === 'paint') paintEnd(ok); if (VRV_IDS.includes(d.id)) vrvEnd(); if (BEL_IDS.includes(d.id)) belEnd(); if (LIS_IDS.includes(d.id)) lisEnd();
+  const d = mission.def; $('timer').style.display = 'none'; $('count').style.display = 'none'; if (d.id === 'fiera') fieraEnd(); if (d.id === 'paint') paintEnd(ok); if (VRV_IDS.includes(d.id)) vrvEnd(); if (BEL_IDS.includes(d.id)) belEnd(); if (LIS_IDS.includes(d.id)) lisEnd(); if (CSU_IDS.includes(d.id)) csuEnd();
   if (mission.dest) scene.remove(mission.dest);
   // chi finisce una missione dentro il cerchio di un'altra non la fa partire subito: si riarma quando esce dal cerchio
   { const me = player.car ? player.car.pos : player.pos; for (const m of missions) if (m !== d && Math.hypot(m.pos[0] - me.x, m.pos[1] - me.z) < 6) m.armed = false; }
@@ -3381,8 +3467,8 @@ function endMission(ok, reward) {
 function checkForkDrop(p) { if (!mission || mission.def.id !== 'fork' || p.delivered) return; const m = p.mesh.position; if (Math.hypot(m.x - mission.destP[0], m.z - mission.destP[1]) < 4) { p.delivered = true; mission.n++; sfx('pick'); say('Pallet ' + mission.n + '/3 consegnato.', 2); if (mission.n >= 3) endMission(true, 1000); } }
 function missionsUpdate(dt) {
   belTick(dt);
-  for (const d of missions) { d.mk.rotation.y += dt; const dd = Math.hypot(d.pos[0] - player.pos.x, d.pos[1] - player.pos.z); if (d.armed === false && dd > 3) d.armed = true; const mv = { delivery: VAN, fork: FORK, train: TUG, fiera: VAN, beton: BEL.mixer, collaudo: BEL.car, baia: LIS.van }[d.id]; const pc = player.car; const okVeh = !pc || pc === mv || ((d.id === 'cones' || d.id === 'viale' || d.id === 'clienti' || d.id === 'palloncini' || d.id === 'perdite') && pc); const dv = pc ? Math.hypot(d.pos[0] - pc.pos.x, d.pos[1] - pc.pos.z) : dd;
-    if (!mission && !exec.phase && !MENSA.phase && d.mk.visible && d.armed !== false && okVeh && !(pc && (d.id === 'buca' || d.id === 'paint' || d.id === 'ricambi' || d.id === 'caffe')) && !player.ride && dv < (pc ? 5 : 1.8)) { if (d.id === 'buca') { d.armed = false; openLab(); } else startMission(d); } }
+  for (const d of missions) { d.mk.rotation.y += dt; const dd = Math.hypot(d.pos[0] - player.pos.x, d.pos[1] - player.pos.z); if (d.armed === false && dd > 3) d.armed = true; const mv = { delivery: VAN, fork: FORK, train: TUG, fiera: VAN, beton: BEL.mixer, collaudo: BEL.car, baia: LIS.van, secco: CSU.car }[d.id]; const pc = player.car; const okVeh = !pc || pc === mv || ((d.id === 'cones' || d.id === 'viale' || d.id === 'clienti' || d.id === 'palloncini' || d.id === 'perdite' || d.id === 'navetta') && pc); const dv = pc ? Math.hypot(d.pos[0] - pc.pos.x, d.pos[1] - pc.pos.z) : dd;
+    if (!mission && !exec.phase && !MENSA.phase && d.mk.visible && d.armed !== false && okVeh && !(pc && (d.id === 'buca' || d.id === 'paint' || d.id === 'ricambi' || d.id === 'caffe' || d.id === 'pacchi')) && !player.ride && dv < (pc ? 5 : 1.8)) { if (d.id === 'buca') { d.armed = false; openLab(); } else startMission(d); } }
   if (!mission) return;
   mission.t -= dt; const t = Math.max(0, mission.t); $('timer').textContent = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); $('timer').style.color = t < 10 ? '#ff4f6a' : '#fff';
   const id = mission.def.id;
@@ -3390,6 +3476,7 @@ function missionsUpdate(dt) {
   if (VRV_IDS.includes(id)) return vrvUpdate(dt);
   if (BEL_IDS.includes(id)) return belUpdate(dt);
   if (LIS_IDS.includes(id)) return lisUpdate(dt);
+  if (CSU_IDS.includes(id)) return csuUpdate(dt);
   if (id === 'cones') { $('count').style.display = 'block'; $('count').textContent = 'Coni ' + mission.n + '/15'; if (mission.n >= 15) return endMission(true, 600); }
   if (id === 'train') { const n = trainParcels(); $('count').style.display = 'block'; $('count').textContent = 'Pacchi ' + n + '/12';
     if (player.car === TUG) { if (pathDist(TUG.pos.x, TUG.pos.z) > 2.1) { mission.off += dt; if (mission.off > 1) { mission.off = 0; dropParcel(); say('Fuori dalle linee gialle: un pacco è caduto!', 2); if (trainParcels() === 0) return endMission(false); } } else mission.off = Math.max(0, mission.off - dt); }
@@ -3962,7 +4049,10 @@ const CIRCLE_INFO = {
   fiera: ['Missione · Allestimento Fiera', 'Parcheggia il furgone fiscer nella baia FIERE accanto ai camion e caricalo coi prodotti giusti per la fiera estratta: elettricista, carpentiere, edilizia, hobbysta o idraulico. Entra nel cerchio per iniziare (a piedi o col furgone).', '#ff4fa3'],
   paint: ['Missione · Dipingi di rosso il Rosso', 'Il palazzo rosso è sbiadito: prendi lo zaino col pistolone a spruzzo e ridipingi tutte le pareti (almeno il 90%). Se spruzzi i colleghi paghi la lavanderia! Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
   cones: ['Missione · Slalom del Venerdì', 'Abbatti 15 coni in 45 secondi con un mezzo qualsiasi. Entra nel cerchio per iniziare (a piedi o già a bordo del mezzo).', '#ff4fa3'],
-  caffe: ['Missione · Giro del caffè', 'Prendi il vassoio al bancone del Snack Bar Lisbonetta e porta un espresso a 4 uffici di via Lisbona. A piedi e senza saltare: ogni salto rovescia una tazzina. Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
+  navetta: ['Missione · Navetta del Tulipan', 'Raccogli in auto i 3 ospiti del Tulipan Inn (Centro Porsche, ingresso fiscer, Serenissimo Service) e portali alla reception. Entra nel cerchio per iniziare (a piedi o con un’auto).', '#ff4fa3'],
+  pacchi: ['Missione · Pacchi InPosta', 'Ritira 4 pacchi all’armadietto InPosta e consegnali a piedi lungo il Corso: uffici del n. 56, Tulipan Inn, Centro Porsche, reception fiscer. Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
+  secco: ['Missione · A secco fino all’Eni', 'Porta l’auto del cliente di Serenissimo Service alle pompe Eni con l’ultimo goccio di benzina: più vai forte, più consuma. Entra nel cerchio per iniziare (a piedi o con l’auto).', '#ff4fa3'],
+  caffe: ['Missione · Giro del caffè', 'Prendi il vassoio al bancone dello Snack Bar Lisbonetta e porta un espresso a 4 uffici di via Lisbona. A piedi e senza saltare: ogni salto rovescia una tazzina. Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
   baia: ['Missione · Manovra in baia', 'Parcheggia in retromarcia il furgone elettrico C.L.M.D. nelle 3 baie di carico, muso verso la strada, fermo per 2 secondi. Entra nel cerchio per iniziare (a piedi o col furgone).', '#ff4fa3'],
   perdite: ['Missione · Perdite idrauliche', 'Chiudi i 5 getti d’acqua della rete Flodraulik lungo via Lisbona: raggiungili e premi E a piedi. Entra nel cerchio per iniziare.', '#ff4fa3'],
   beton: ['Missione · Betoniera Express', 'Guida la betoniera di Beton Venetta fino al cantiere Mantovano in fondo a via Belgio prima che il calcestruzzo faccia presa. Ogni atterraggio da un salto ne rovescia un quarto. Entra nel cerchio per iniziare (a piedi o con la betoniera).', '#ff4fa3'],
@@ -3977,7 +4067,7 @@ function labelSprite(title, sub, col) {
   const t = ctex(512, 150, (g, w, h) => { g.fillStyle = 'rgba(16,10,40,.82)'; g.beginPath(); g.roundRect ? g.roundRect(4, 4, w - 8, h - 8, 24) : g.rect(4, 4, w - 8, h - 8); g.fill(); g.strokeStyle = col; g.lineWidth = 6; g.stroke(); g.textAlign = 'center'; g.fillStyle = col; g.font = 'bold 50px Arial, sans-serif'; g.fillText(title, w / 2, 66); g.fillStyle = '#fff'; g.font = '30px Arial, sans-serif'; g.fillText(sub, w / 2, 112); });
   t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, fog: false })); s.scale.set(7.2, 2.1, 1); s.position.y = 5.4; return s;
 }
-const SHORT = { train: ['Trenino', 'missione'], buca: ['Buca e Fissa', 'minigioco'], delivery: ['Consegna Express', 'missione'], fork: ['Muletto Mania', 'missione'], cones: ['Slalom del Venerdì', 'missione'], paint: ['Dipingi il Rosso', 'missione'], fiera: ['Allestimento Fiera', 'missione'], caffe: ['Giro del caffè', 'missione'], baia: ['Manovra in baia', 'missione'], perdite: ['Perdite idrauliche', 'missione'], beton: ['Betoniera Express', 'missione'], palloncini: ['Palloncini in fuga', 'missione'], collaudo: ['Collaudo', 'missione'], viale: ['GP del Viale', 'missione'], ricambi: ['Ricambi Rigatto', 'missione'], clienti: ['Giro clienti', 'missione'], rebrand: ['Officina rebranding', 'furgoni concorrenza'] };
+const SHORT = { navetta: ['Navetta del Tulipan', 'missione'], pacchi: ['Pacchi InPosta', 'missione'], secco: ['A secco fino all’Eni', 'missione'], train: ['Trenino', 'missione'], buca: ['Buca e Fissa', 'minigioco'], delivery: ['Consegna Express', 'missione'], fork: ['Muletto Mania', 'missione'], cones: ['Slalom del Venerdì', 'missione'], paint: ['Dipingi il Rosso', 'missione'], fiera: ['Allestimento Fiera', 'missione'], caffe: ['Giro del caffè', 'missione'], baia: ['Manovra in baia', 'missione'], perdite: ['Perdite idrauliche', 'missione'], beton: ['Betoniera Express', 'missione'], palloncini: ['Palloncini in fuga', 'missione'], collaudo: ['Collaudo', 'missione'], viale: ['GP del Viale', 'missione'], ricambi: ['Ricambi Rigatto', 'missione'], clienti: ['Giro clienti', 'missione'], rebrand: ['Officina rebranding', 'furgoni concorrenza'] };
 const circles = missions.map(d => ({ id: d.id, mk: d.mk, x: d.pos[0], z: d.pos[1], def: d }));
 circles.push({ id: 'rebrand', mk: rebrandMk, x: REBRAND[0], z: REBRAND[1] });
 for (const c of circles) { const [a, b] = SHORT[c.id]; c.lbl = labelSprite(a, b, CIRCLE_INFO[c.id][2]); c.mk.add(c.lbl); }
@@ -4041,6 +4131,7 @@ function navTarget() {
     if (VRV_IDS.includes(id)) return vrvNav();
     if (BEL_IDS.includes(id)) return belNav();
     if (LIS_IDS.includes(id)) return lisNav();
+    if (CSU_IDS.includes(id)) return csuNav();
     if (id === 'cones') { const c = (mission.cones || []).filter(p => !p.hit).sort((a, b) => a.mesh.position.distanceTo(player.pos) - b.mesh.position.distanceTo(player.pos))[0]; return c ? [[c.mesh.position.x, c.mesh.position.z], 'Coni'] : null; }
     return null; }
   if (v && v.brand) return [REBRAND, 'Officina rebranding'];
@@ -4693,7 +4784,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
