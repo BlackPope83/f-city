@@ -175,14 +175,14 @@ body.mobile #alert.on{opacity:1;transform:none}body.mobile #alert b{font-size:12
 body.mobile #alert .amin{width:26px;height:26px;font-size:13px;top:4px;right:6px}
 body.mobile #alert.min{padding:4px 38px 4px 10px}body.mobile #alert.min span,body.mobile #alert.min b{display:none}body.mobile #alert.min i{display:block;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.mobile #alert.min{min-height:26px;display:flex;align-items:center}body.mobile #alert .aok{font-size:12px;padding:3px 10px;margin-top:4px}body.mobile #alert.min .aok{margin:0 0 0 6px;padding:2px 8px;font-size:11px;flex:none}
 body.mobile #alert.on:not(.min) ~ #tip{transform:translateX(calc(100% + 170px))}
-body.mobile #sub{left:50%;top:auto;bottom:8px;width:min(420px,44vw);font-size:13px;line-height:1.25;background:#000a;padding:5px 10px;border-radius:8px;text-shadow:none;opacity:1;transform:translateX(calc(-50% - 75vw));transition:transform .35s ease}
+body.mobile #sub{left:50%;top:auto;bottom:8px;width:min(420px,44vw);font-size:13px;line-height:1.25;background:#000a;padding:5px 10px;border-radius:8px;text-shadow:none;opacity:1;transform:translateX(calc(-50% - 100vw));transition:transform .35s ease}
 body.mobile #sub.on{transform:translateX(-50%)}
 body.mobile #big{top:16vh;font-size:26px;opacity:1;transform:translateX(100vw);transition:transform .4s ease}
 body.mobile #big.on{transform:translateX(-50%)}body.mobile #big small{font-size:13px}
-body.mobile #radio{top:auto;bottom:44px;font-size:15px;opacity:1;transform:translateX(-100vw);transition:transform .35s ease}
+body.mobile #radio{top:auto;bottom:44px;font-size:15px;opacity:1;transform:translateX(calc(-50% - 100vw));transition:transform .35s ease}
 body.mobile #radio.on{transform:translateX(-50%)}body.mobile #radio small{font-size:11px}
 body.mobile #prompt,body.mobile #veh{display:none!important}
-body.mobile #timer{top:4px;font-size:20px}body.mobile #count{top:30px;font-size:13px}
+body.mobile #timer{top:4px;font-size:20px}body.mobile #count{top:30px;font-size:13px;pointer-events:auto;cursor:pointer}body.mobile #count::after{content:' ⓘ';color:#fff}
 @media (orientation:portrait){
 body.mobile #count{left:8px;top:32px;transform:none;max-width:56vw;text-align:left;font-size:12px;line-height:1.35}
 body.mobile #help{top:70px;max-width:min(250px,62vw)}
@@ -2792,7 +2792,8 @@ function hud() {
 }
 let helpT = 0, subT = 0, bigT = 0, vehT = 0, radT = 0;
 const IS_MOB = () => document.body.classList.contains('mobile');
-function help(html, t = 5) { $('help').innerHTML = html; $('help').classList.add('on'); helpT = IS_MOB() ? Math.min(t, 5) : t; }
+let lastHelp = ''; // l'ultima istruzione si rilegge toccando la riga della missione (mobile) o premendo I
+function help(html, t = 5) { if (mission) lastHelp = html; $('help').innerHTML = html; $('help').classList.add('on'); helpT = IS_MOB() ? Math.min(t, 5) : t; }
 function say(txt, t = 4) { $('sub').textContent = txt; $('sub').classList.add('on'); subT = t; }
 function big(txt, small = '', t = 3) { $('big').innerHTML = ''; $('big').append(txt); if (small) { const s = document.createElement('small'); s.textContent = small; $('big').append(s); } $('big').classList.add('on'); bigT = t; }
 function cash(n) { state.money = Math.max(0, state.money + n); }
@@ -4517,6 +4518,8 @@ function shopRender() {
 $('shopClose').addEventListener('click', e => { e.stopPropagation(); shopToggle(false); });
 $('shop').addEventListener('pointerdown', e => e.stopPropagation());
 addEventListener('keydown', e => { if (e.code === 'Escape' && $('shop').style.display === 'block') shopToggle(false); });
+{ const reHelp = e => { if (!mission || !lastHelp) return; e.preventDefault(); e.stopPropagation(); help(lastHelp, 8); }; $('count').addEventListener('click', reHelp); $('count').addEventListener('touchstart', reHelp, { passive: false });
+  addEventListener('keydown', e => { if (e.code === 'KeyI' && !(e.target && e.target.tagName === 'INPUT')) { if (mission && lastHelp) help(lastHelp, 8); } }); }
 
 /* ---------- colleghi (NPC): passeggiano, salutano, schivano i mezzi. Mai violenza. + missione "Corsa in mensa" ---------- */
 const NPC_PEOPLE = [['Giulia', 'Marketing'], ['Marco', 'Logistica'], ['Sara', 'Ufficio Tecnico'], ['Luca', 'Vendite Italia'], ['Elena', 'Acquisti'], ['Paolo', 'Produzione'], ['Chiara', 'HR'], ['Andrea', 'IT'], ['Francesca', 'Amministrazione'], ['Davide', 'Qualità'], ['Marta', 'Customer Service'], ['Stefano', 'Magazzino'], ['Anna', 'R&D'], ['Matteo', 'Export'], ['Laura', 'Formazione'], ['Giorgio', 'Sicurezza']];
