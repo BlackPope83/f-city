@@ -69,6 +69,17 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   `VRV_GATES` in ordine con un mezzo qualsiasi, 75 s), **Ricambi per il Rigatto** (`ricambi`, a piedi, 3 scatole dal pallet Fop
   all'officina, `VRV.carry` blocca i mezzi), **Giro clienti del Viale** (`clienti`, catalogo alle 6 attività fermandosi nei cerchi
   gialli, battute in `VRV.biz[].line`).
+- `Via Belgio: le attività vere` — stesso schema (`roadKit` per la polilinea della via, `bizDress` per insegna/porta/totem,
+  `streetPlates` per le targhe): **E.R.I. Ricambi Auto** (E.R.A., n. 3, OSM 190), **Carrozzeria Nova Pastora** (Nova Pastore, n. 6,
+  OSM 22), **Cucco Serramenti** (Cacco, n. 7, OSM 153, cavalletti con finestre), **Beton Venetta** (Beton Veneta, n. 13, OSM 79 +
+  impianto di betonaggio: silos, torre, nastro, cumuli di inerti), **Soll Gas Tecnici** (SOL/Vivisol, n. 16, OSM 219 + serbatoi
+  criogenici recintati), **Rotafilo** (Rotafil, n. 20, OSM 114), **Mantovano Costruzioni** (Mantovani, n. 26, OSM 194 + cantiere
+  recintato con palazzina in costruzione e gru a torre che ruota, `BEL.jib`). Posizioni libere con `BEL.yard(s, v, w, d)` nel
+  sistema strada (`BEL.frame(s, v)`: v > 0 lato sud). Mezzi: **betoniera** guidabile (`VT.mixer`, `mixerBody`, tamburo che gira
+  in `belTick`) e l'auto riverniciata `BEL.car`. Missioni (`BEL_IDS`, `belStart`/`belUpdate`/`belEnd`/`belNav`): **Betoniera Express**
+  (`beton`, consegna al cantiere, ogni atterraggio da un salto rovescia il 25%), **Palloncini in fuga** (`palloncini`, 8 palloncini
+  all'elio `BEL.balloons` che volano lungo la via e salgono), **Collaudo in carrozzeria** (`collaudo`, andata e ritorno senza
+  graffi: `v.bumps` conta urti contro muri/auto e atterraggi duri).
 - `Spazio 21: campi da padel` — `COURTS` (2 padel + 1 beach volley accanto alla cupola), minigioco `SPORT` contro un NPC:
   `sportStart`, `sportHit`, `ballStep`, `sportPredict`, `sportUpdate`, `sportEnd`. Si inizia **guardando l'avversario** e premendo
   E (`sportLook`: direzione del personaggio o della telecamera, fino a 24 m). In partita E = colpisci (mobile "Colpo"), Q = esci.
@@ -152,6 +163,7 @@ python3 tests/mob_fiera.py     # mobile: prodotto delle scatole leggibile nell'A
 python3 tests/veh_test.py      # trenino, muletto e monster truck con il pilota visibile
 python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del Corso
 python3 tests/viale_test.py    # Viale della Regione Veneto: attività vere e le 3 missioni della via
+python3 tests/belgio_test.py   # via Belgio: attività vere, betoniera, palloncini, collaudo
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
 Facoltativo, per lavorare offline: copia three.js 0.160 (`build/three.module.js`) in `vendor/three.module.js`.

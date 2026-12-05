@@ -506,7 +506,8 @@ const FISCER = new Set();
 const TALLER = { 196: 23, 274: 8, 272: 13, 158: 7 };
 const SHOW = { 274: 0x8a929c, 158: 0xffffff };
 // Viale della Regione Veneto: colori delle facciate delle attività vere (Rarì, Fop, B&M, Rigatto, 4Pi)
-const VRV_COL = { 108: 0xe8e3d8, 61: 0xdfe9f2, 6: 0xf1f3f5, 256: 0xf4f4f2, 255: 0xd9dadc, 103: 0xece6f2 };
+const VRV_COL = { 108: 0xe8e3d8, 61: 0xdfe9f2, 6: 0xf1f3f5, 256: 0xf4f4f2, 255: 0xd9dadc, 103: 0xece6f2,
+  190: 0xf2e6e6, 22: 0xe3ebf4, 153: 0xf1e7d6, 79: 0xf4f4f0, 219: 0xe6edf4, 114: 0xf6e9df, 194: 0xf4efd2 }; // via Belgio: E.R.I., Nova Pastora, Cucco, Beton Venetta, Soll, Rotafilo, Mantovano
 const PASTEL = [0xffffff, 0xf3ede4, 0xfbd3d0, 0xd2efe8, 0xe0dbf4, 0xfbe8b8, 0xffffff, 0xe9e9ee, 0xcde6f7, 0xffd9c2];
 function area(P) { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a) / 2; }
 function centroid(P) { let x = 0, z = 0; for (const p of P) { x += p[0]; z += p[1]; } return [x / P.length, z / P.length]; }
@@ -1261,6 +1262,7 @@ const VT = {
   fork: { name: 'Muletto fiscer', max: 9, acc: 7, turn: 3.2, r: 1, len: 2.8, wid: 1.3 },
   ev: { name: 'Elettrica', max: 46, acc: 26, turn: 2.4, r: 1.1, len: 4.6, wid: 1.9 },
   monster: { name: 'Monster truck', max: 32, acc: 16, turn: 2.1, r: 1.6, len: 5, wid: 3 },
+  mixer: { name: 'Betoniera Beton Venetta', max: 24, acc: 8, turn: 1.7, r: 1.6, len: 8, wid: 2.5 },
   cart: { name: 'Golf cart Sicurezza', max: 14, acc: 8, turn: 3, r: .9, len: 2.6, wid: 1.3 },
   // micromobilità (Padovaland): il personaggio resta visibile in sella, nessun carburante
   scooter: { name: 'Monopattino elettrico', max: 14, acc: 9, turn: 3.4, r: .45, len: 1.2, wid: .5, micro: true },
@@ -1719,6 +1721,7 @@ function carBody(type, color, style) {
   if (VT[type] && VT[type].micro) return microBody(type, color === undefined ? RED : color);
   if (type === 'sedan' || type === 'sports' || type === 'ev') return smoothCar(style || (type === 'sports' ? 'sports' : type === 'ev' ? 'ev' : STYLE_POOL[Math.floor(hash(carSeq++ * 7.13) * STYLE_POOL.length)]), color);
   if (type === 'monster') return monsterBody(color === undefined ? RED : color);
+  if (type === 'mixer') return mixerBody(color);
   if (type === 'van') return ducatoBody();
   if (type === 'cart') return cartBody();
   if (type === 'fork') return forkBody();
@@ -2332,9 +2335,13 @@ function fieraPose(U) { if (!FIERA.carry && !GOM.carry && !VRV.carry) return; U.
 /* ---------- Viale della Regione Veneto: le attività vere della via (nomi storpiati per sicurezza legale) ----------
    Da elenchi pubblici: Riri (cerniere lampo, n. 3), Fip Articoli Tecnici (n. 9), Baier & Michels (viti, n. 17, OSM "b&m srl"),
    F.lli Rigato (veicoli industriali e officina camion, n. 10), 4P (macchine per ufficio, n. 26), Brusamarello Gomme (n. 21). */
+// strada come polilinea: at(s) = punto e direzione a s metri dall'inizio, near(x, z) = punto più vicino (con s), len = lunghezza
+function roadKit(R) { const cum = [0]; for (let k = 1; k < R.length; k++) cum.push(cum[k - 1] + Math.hypot(R[k][0] - R[k - 1][0], R[k][1] - R[k - 1][1]));
+  const at = s => { for (let k = 1; k < R.length; k++) { const a = R[k - 1], b = R[k], L = cum[k] - cum[k - 1]; if (s <= cum[k] || k === R.length - 1) { const u = clamp((s - cum[k - 1]) / L, -1, 2), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, t }; } } };
+  const near = (x, z) => { let best = null; for (let k = 1; k < R.length; k++) { const a = R[k - 1], b = R[k], ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez), u = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (L * L), 0, 1), q = [a[0] + ex * u, a[1] + ez * u], d = Math.hypot(x - q[0], z - q[1]); if (!best || d < best.d) best = { d, q, t: [ex / L, ez / L], s: cum[k - 1] + u * L }; } return best; };
+  return { at, near, len: cum[cum.length - 1] }; }
 const VRV = { carry: null, road: (MAP.r.find(r => r.n && /Regione Veneto/.test(r.n) && Math.abs(r.p[0][0] - 440.7) < 1) || { p: [[440.7, -202.3], [517.9, -429], [566.8, -610]] }).p };
-VRV.at = s => { const R = VRV.road; for (let k = 1; k < R.length; k++) { const a = R[k - 1], b = R[k], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (s <= L || k === R.length - 1) { const u = Math.min(s, L) / L, t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; return { x: a[0] + (b[0] - a[0]) * u, z: a[1] + (b[1] - a[1]) * u, t }; } s -= L; } };
-VRV.near = (x, z) => { let best = null; const R = VRV.road; for (let k = 1; k < R.length; k++) { const a = R[k - 1], b = R[k], ex = b[0] - a[0], ez = b[1] - a[1], u = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez), 0, 1), q = [a[0] + ex * u, a[1] + ez * u], d = Math.hypot(x - q[0], z - q[1]); if (!best || d < best.d) best = { d, q, t: [ex / Math.sqrt(ex * ex + ez * ez), ez / Math.sqrt(ex * ex + ez * ez)] }; } return best; };
+Object.assign(VRV, roadKit(VRV.road));
 VRV.biz = [
   { k: 'riri', i: 108, name: 'RARÌ', sub: 'CERNIERE LAMPO DI LUSSO', bg: '#141414', fg: '#e0bd73', sbg: '#e0bd73', sfg: '#141414', line: '«Un catalogo fiscer? Lo chiudiamo con una cerniera d’oro. Grazie!»' },
   { k: 'fop', i: 61, name: 'FOP ARTICOLI TECNICI', sub: 'GUARNIZIONI · CINGHIE · O-RING', bg: '#0f4c8a', fg: '#ffffff', sbg: '#ffffff', sfg: '#0f4c8a', line: '«Guarnizioni nostre e tasselli vostri: tenuta perfetta!»' },
@@ -2342,21 +2349,27 @@ VRV.biz = [
   { k: 'rig', i: 256, name: 'F.LLI RIGATTO', sub: 'VEICOLI INDUSTRIALI · OFFICINA CAMION', bg: '#ffcc00', fg: '#1b1b1e', sbg: '#1b1b1e', sfg: '#ffcc00', line: '«Lo lasciamo in cabina: i camionisti leggono tutto, anche i cataloghi!»' },
   { k: '4pi', i: 103, name: '4Pi', sub: 'FOTOCOPIATRICI · STAMPANTI · NOLEGGIO', bg: '#6a2c91', fg: '#ffffff', sbg: '#ffffff', sfg: '#6a2c91', line: '«Grazie! Ne facciamo subito 500 fotocopie… a colori!»' }
 ];
-{ const zipT = ctex(512, 64, (g, w, h) => { g.fillStyle = '#141414'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0bd73'; for (let x = 0; x < w; x += 16) { g.fillRect(x, 14, 9, 17); g.fillRect(x + 8, 33, 9, 17); } g.fillRect(0, 30, w, 4); g.fillStyle = '#c9a050'; g.fillRect(w - 70, 8, 40, 48); g.fillRect(w - 40, 22, 30, 20); });
-  for (const b of VRV.biz) {
-    const P = clean(MAP.b[b.i].p), c = centroid(P), n = VRV.near(c[0], c[1]), dir = [(n.q[0] - c[0]) / n.d, (n.q[1] - c[1]) / n.d], e = edgeToward(P, dir);
+// targhe stradali su due paletti, parallele alla via
+function streetPlates(kit, name, ss) {
+  for (const s of ss) { const a = kit.at(s), nx = -a.t[1], nz = a.t[0]; const x = a.x + nx * 6.2, z = a.z + nz * 6.2; if (blocked(x, z)) continue; for (const d of [-.6, .6]) { const p = boxM(.08, 2.6, .08, lam({ color: 0x9a9da2 })); p.position.set(x + a.t[0] * d, 1.3, z + a.t[1] * d); scene.add(p); }
+    const pl = new THREE.Mesh(new THREE.BoxGeometry(1.9, .5, .05), lam({ map: T.sign(name, '#f6f6f2', '#1a1a1a', 'bold 36px Arial'), emissive: 0x101010 })); pl.position.set(x, 2.45, z); pl.rotation.y = Math.atan2(a.t[0], a.t[1]); scene.add(pl); }
+}
+// insegna, sottotitolo, porta e totem sul ciglio per un'attività vera lungo una via (kit = roadKit della via)
+function bizDress(b, kit, zipT) {
+    const P = clean(MAP.b[b.i].p), c = centroid(P), n = kit.near(c[0], c[1]), dir = [(n.q[0] - c[0]) / n.d, (n.q[1] - c[1]) / n.d], e = edgeToward(P, dir);
     const bh = BLD.find(q => q.i === b.i), H = bh ? bh.h : 8, sw = Math.min(e.L * .8, b.k === 'bm' ? 8.5 : 16);
     wallPanel(T.sign(b.name, b.bg, b.fg, 'bold 60px Arial'), e, e.L / 2, Math.min(H - 1.3, 6.4), sw, sw / 6.5, .12, 0x111111);
     wallPanel(T.sign(b.sub, b.sbg, b.sfg, 'bold 34px Arial'), e, e.L / 2, Math.min(H - 1.3, 6.4) - sw / 6.5 / 2 - .75, Math.min(sw, 11), .9, .12, 0x0a0a0a);
-    if (b.k === 'riri') wallPanel(zipT, e, e.L / 2, 2.9, Math.min(e.L * .7, 22), 1.1, .12, 0x0a0a0a); // cerniera gigante in facciata
+    if (zipT && b.k === 'riri') wallPanel(zipT, e, e.L / 2, 2.9, Math.min(e.L * .7, 22), 1.1, .12, 0x0a0a0a); // cerniera gigante in facciata
     const door = wallPanel(T.redDoor, e, e.L * .3, 1.6, 3.2, 3.2, .1); door.material.color.set(b.k === 'rig' ? 0xffcc00 : 0x8a9099);
     b.e = e; b.dir = dir; b.door = onEdge(e, e.L * .3, 4.5); b.front = onEdge(e, e.L / 2, 6);
     // totem sul ciglio della strada
     const tp = [n.q[0] - dir[0] * 7.5, n.q[1] - dir[1] * 7.5]; if (!blocked(...tp) && !onCarriageway(...tp)) { const pole = boxM(.25, 3.4, .25, lam({ color: 0x6f747a })); pole.position.set(tp[0], 1.7, tp[1]); scene.add(pole); const sm = lam({ map: T.sign(b.name, b.bg, b.fg, 'bold 60px Arial'), emissive: 0x111111 }), side = lam({ color: 0x6f747a }); const s = new THREE.Mesh(new THREE.BoxGeometry(2.6, .9, .14), [side, side, side, side, sm, sm]); s.position.set(tp[0], 3.2, tp[1]); s.rotation.y = Math.atan2(n.t[0], n.t[1]); scene.add(s); addBoxCol(tp[0], tp[1], .4, .4, 0, 3.4); }
-  }
+}
+{ const zipT = ctex(512, 64, (g, w, h) => { g.fillStyle = '#141414'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0bd73'; for (let x = 0; x < w; x += 16) { g.fillRect(x, 14, 9, 17); g.fillRect(x + 8, 33, 9, 17); } g.fillRect(0, 30, w, 4); g.fillStyle = '#c9a050'; g.fillRect(w - 70, 8, 40, 48); g.fillRect(w - 40, 22, 30, 20); });
+  for (const b of VRV.biz) bizDress(b, VRV, zipT);
   // targhe della via alle due estremità
-  for (const s of [12, 430]) { const a = VRV.at(s), nx = -a.t[1], nz = a.t[0]; const x = a.x + nx * 6.2, z = a.z + nz * 6.2; if (blocked(x, z)) continue; for (const d of [-.6, .6]) { const p = boxM(.08, 2.6, .08, lam({ color: 0x9a9da2 })); p.position.set(x + a.t[0] * d, 1.3, z + a.t[1] * d); scene.add(p); }
-    const pl = new THREE.Mesh(new THREE.BoxGeometry(1.9, .5, .05), lam({ map: T.sign('VIALE DELLA REGIONE VENETO', '#f6f6f2', '#1a1a1a', 'bold 36px Arial'), emissive: 0x101010 })); pl.position.set(x, 2.45, z); pl.rotation.y = Math.atan2(a.t[0], a.t[1]); scene.add(pl); }
+  streetPlates(VRV, 'VIALE DELLA REGIONE VENETO', [12, 430]);
 }
 // F.lli Rigatto: trattori stradali parcheggiati nel piazzale davanti all'officina
 function truckBody(col) {
@@ -2415,6 +2428,135 @@ function vrvNav() { const id = mission.def.id, me = player.car ? player.car.pos 
   if (id === 'clienti') { const c = mission.todo.filter(c => !c.done).sort((a, b) => Math.hypot(a.p[0] - me.x, a.p[1] - me.z) - Math.hypot(b.p[0] - me.x, b.p[1] - me.z))[0]; return c ? [c.p, c.name] : null; }
   return null; }
 const VRV_IDS = ['viale', 'ricambi', 'clienti'];
+/* ---------- Via Belgio: le attività vere della via (nomi storpiati per sicurezza legale) ----------
+   Da elenchi pubblici: E.R.A. ricambi auto (n. 3), Carrozzeria Nova Pastore (n. 6), Cacco Serramenti (n. 7), Beton Veneta
+   calcestruzzi (n. 13), SOL / Vivisol gas tecnici (n. 16), Rotafil motori elettrici (n. 20), Impresa Mantovani costruzioni (n. 26). */
+const BEL = { road: (MAP.r.find(r => r.n === 'Via Belgio') || { p: [[-36.7, -384.2], [440.7, -202.3]] }).p, balloons: [] };
+Object.assign(BEL, roadKit(BEL.road));
+BEL.biz = [
+  { k: 'eri', i: 190, name: 'E.R.I. RICAMBI AUTO', sub: 'RICAMBI · ACCESSORI · LUBRIFICANTI', bg: '#c8102e', fg: '#ffffff', sbg: '#ffffff', sfg: '#c8102e' },
+  { k: 'nova', i: 22, name: 'CARROZZERIA NOVA PASTORA', sub: 'CARROZZERIA · VERNICIATURA · SOCCORSO', bg: '#1f4f8c', fg: '#ffffff', sbg: '#ffffff', sfg: '#1f4f8c' },
+  { k: 'cucco', i: 153, name: 'CUCCO SERRAMENTI', sub: 'FINESTRE E PORTE IN LEGNO', bg: '#6b3f1d', fg: '#f6e7c8', sbg: '#f6e7c8', sfg: '#6b3f1d' },
+  { k: 'beton', i: 79, name: 'BETON VENETTA', sub: 'CALCESTRUZZI PRECONFEZIONATI', bg: '#f4f4f0', fg: '#1d6b35', sbg: '#1d6b35', sfg: '#ffffff' },
+  { k: 'soll', i: 219, name: 'SOLL GAS TECNICI', sub: 'OSSIGENO · AZOTO · ELIO · VIVISOLLE', bg: '#003c71', fg: '#ffffff', sbg: '#ffffff', sfg: '#003c71' },
+  { k: 'rota', i: 114, name: 'ROTAFILO', sub: 'MOTORI ELETTRICI · RIAVVOLGIMENTI', bg: '#e35205', fg: '#ffffff', sbg: '#ffffff', sfg: '#e35205' },
+  { k: 'mant', i: 194, name: 'MANTOVANO COSTRUZIONI', sub: 'IMPRESA DI COSTRUZIONI · GRANDI OPERE', bg: '#ffd100', fg: '#1b1b1e', sbg: '#1b1b1e', sfg: '#ffd100' }
+];
+for (const b of BEL.biz) bizDress(b, BEL);
+streetPlates(BEL, 'VIA BELGIO', [14, BEL.len - 14]);
+BEL.byK = k => BEL.biz.find(b => b.k === k);
+// rettangolo libero lungo la via: s = distanza lungo la strada, v = distanza laterale (>0 lato sud, <0 lato nord)
+BEL.frame = (s, v) => { const a = BEL.at(s), n = [-a.t[1], a.t[0]]; return [a.x + n[0] * v, a.z + n[1] * v]; };
+BEL.yard = (s0, v0, w, d, span = 40) => { for (let k = 0; k <= span; k += 3) for (const sg of [1, -1]) for (let dv = 0; dv <= 16; dv += 2) { const s = s0 + sg * k, v = v0 + Math.sign(v0) * dv; let ok = true;
+  for (let i = -.5; i <= .5 && ok; i += .25) for (let j = -.5; j <= .5 && ok; j += .25) { const [x, z] = BEL.frame(s + i * w, v + j * d); if (blocked(x, z) || onCarriageway(x, z) || inWater(x, z)) ok = false; }
+  if (ok) return { s, v }; } return null; };
+BEL.place = (obj, s, v, y = 0, rot = 0) => { const [x, z] = BEL.frame(s, v), a = BEL.at(s); obj.position.set(x, y, z); obj.rotation.y = Math.atan2(a.t[0], a.t[1]) + rot; scene.add(obj); return obj; };
+BEL.col = (s, v, w, d, h) => { const [x, z] = BEL.frame(s, v), a = BEL.at(s); addBoxCol(x, z, d, w, Math.atan2(a.t[0], a.t[1]), h); };
+// Beton Venetta: impianto di betonaggio (silos, torre di carico, nastro, cumuli di inerti) accanto alla palazzina
+{ const Y = BEL.yard(300, 22, 22, 12); if (Y) { const { s, v } = Y, grey = lam({ color: 0xd9dcde }), green = lam({ color: 0x1d6b35 }), dk = lam({ color: 0x4a4d52 });
+    for (let k = 0; k < 3; k++) { const g = new THREE.Group(); const cyl = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 9, 18), grey); cyl.position.y = 9.5; const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2.4, 18), grey); cone.rotation.x = Math.PI; cone.position.y = 3.8; const band = new THREE.Mesh(new THREE.CylinderGeometry(1.63, 1.63, .8, 18), green); band.position.y = 12.5; g.add(cyl, cone, band);
+      for (const [lx, lz] of [[-1.2, -1.2], [1.2, -1.2], [1.2, 1.2], [-1.2, 1.2]]) { const l = boxM(.18, 5, .18, dk); l.position.set(lx, 2.5, lz); g.add(l); }
+      g.traverse(o => { if (o.isMesh) o.castShadow = true; }); BEL.place(g, s - 7 + k * 3.8, v + 3); BEL.col(s - 7 + k * 3.8, v + 3, 3, 3, 14); }
+    const tw = boxM(4, 10, 4, lam({ color: 0xeeeeea })); BEL.place(tw, s + 6, v + 3, 5); BEL.col(s + 6, v + 3, 4, 4, 10);
+    const ts = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 1.2), lam({ map: T.sign('BETON VENETTA', '#1d6b35', '#ffffff', 'bold 54px Arial'), emissive: 0x0a1a0a })); BEL.place(ts, s + 6, v + .95, 8.5, Math.PI);
+    const belt = boxM(1, .3, 13, dk); BEL.place(belt, s + 6, v - 3.5, 4.5); belt.rotation.order = 'YXZ'; belt.rotation.x = .62;
+    const pileM = [0x9c9184, 0xc9b48a, 0x7d7a75]; for (let k = 0; k < 3; k++) { const p = new THREE.Mesh(new THREE.ConeGeometry(2.4, 2.2, 14), lam({ color: pileM[k] })); p.receiveShadow = true; BEL.place(p, s - 8 + k * 5.5, v - 4, 1.1); }
+    BEL.plant = BEL.frame(s, v - 7.5); } }
+// Soll gas tecnici: serbatoi criogenici verticali davanti al capannone, recintati
+{ const b = BEL.byK('soll'), Y = BEL.yard(70, -24, 20, 6); if (Y) { const { s, v } = Y, wh = lam({ color: 0xf6f7f8, emissive: 0x1a1a1a }), bl = lam({ color: 0x003c71 });
+    for (let k = 0; k < 3; k++) { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 10, 20), wh); c.position.y = 6.5; const cap = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), wh); cap.position.y = 11.5; const st = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, .6, 20), bl); st.position.y = 9.5; g.add(c, cap, st);
+      for (const a of [0, 2.1, 4.2]) { const l = boxM(.2, 1.6, .2, lam({ color: 0x9a9da2 })); l.position.set(Math.cos(a) * 1.1, .8, Math.sin(a) * 1.1); g.add(l); }
+      const lbl = new THREE.Mesh(new THREE.PlaneGeometry(2, .7), lam({ map: T.sign(['AZOTO', 'OSSIGENO', 'ELIO'][k], '#ffffff', '#003c71', 'bold 60px Arial') })); lbl.position.set(0, 5, 1.43); g.add(lbl);
+      g.traverse(o => { if (o.isMesh) o.castShadow = true; }); BEL.place(g, s - 6 + k * 6, v, 0, Math.PI); BEL.col(s - 6 + k * 6, v, 3, 3, 12); }
+    const fence = boxM(20, 1.8, .06, lam({ color: 0x8f9499, transparent: true, opacity: .55 })); BEL.place(fence, s, v + 2.6, .9, Math.PI / 2); BEL.col(s, v + 2.6, 20, .2, 1.8);
+    BEL.gas = BEL.frame(s, v + 5); } }
+// Cucco Serramenti: cavalletti con finestre e porte in legno davanti al laboratorio
+{ const b = BEL.byK('cucco'); const wood = lam({ color: 0x8a5a2b }), glass = lam({ color: 0x9cc3dd, emissive: 0x112233, transparent: true, opacity: .7 });
+  for (let k = 0; k < 3; k++) { const [x, z] = onEdge(b.e, b.e.L * (.2 + k * .3), 3); if (blocked(x, z)) continue; const g = new THREE.Group(); for (let j = 0; j < 3; j++) { const f = new THREE.Group(), at = (m, x, y) => { m.position.set(x, y, 0); f.add(m); }; at(boxM(1.2, .08, .06, wood), 0, .95); at(boxM(1.2, .08, .06, wood), 0, -.05); at(boxM(.08, 1, .06, wood), -.56, .45); at(boxM(.08, 1, .06, wood), .56, .45); at(new THREE.Mesh(new THREE.PlaneGeometry(1.05, .92), glass), 0, .45); f.position.set(0, .2, j * .12); f.rotation.x = -.18; g.add(f); }
+    g.position.set(x, 0, z); g.rotation.y = b.e.ang; scene.add(g); addBoxCol(x, z, 1.3, .6, b.e.ang, 1.2); } }
+// Mantovano Costruzioni: cantiere recintato con gru a torre e palazzina in costruzione (telaio in cemento armato)
+{ const Y = BEL.yard(352, -26, 30, 22, 30); if (Y) { const { s, v } = Y, yel = lam({ color: 0xffd100 }), conc = lam({ color: 0xb9b6ae }), net = lam({ color: 0xff7a1a, transparent: true, opacity: .75, side: THREE.DoubleSide });
+    const fenceSide = (s0, v0, s1, v1) => { const [ax, az] = BEL.frame(s0, v0), [bx, bz] = BEL.frame(s1, v1), L = Math.hypot(bx - ax, bz - az); const m = new THREE.Mesh(new THREE.PlaneGeometry(L, 2), net); m.position.set((ax + bx) / 2, 1, (az + bz) / 2); m.lookAt(m.position.x + (bz - az), 1, m.position.z - (bx - ax)); scene.add(m); addSeg(ax, az, bx, bz, 2); };
+    const s0 = s - 15, s1 = s + 15, vA = v + 11, vB = v - 11; // vA verso la strada
+    fenceSide(s0, vA, s - 3, vA); fenceSide(s + 3, vA, s1, vA); fenceSide(s1, vA, s1, vB); fenceSide(s1, vB, s0, vB); fenceSide(s0, vB, s0, vA);
+    // palazzina in costruzione: pilastri e solai su due piani
+    for (let f = 0; f < 3; f++) { const sl = boxM(9, .3, 12, conc); BEL.place(sl, s - 6, v - 3, f * 3.2 + .15); }
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const c = boxM(.4, 6.4, .4, conc); BEL.place(c, s - 11.5 + i * 3.6, v - 6.8 + j * 3.8, 3.2); BEL.col(s - 11.5 + i * 3.6, v - 6.8 + j * 3.8, .4, .4, 6.4); }
+    for (let i = 0; i < 4; i++) { const r = boxM(.05, 1.6, .05, lam({ color: 0x8a3b12 })); BEL.place(r, s - 11.5 + i * 3.6, v - 6.8, 7.2); }
+    BEL.col(s - 6, v - 3, 12, 9, .45);
+    // gru a torre
+    const crane = new THREE.Group(); const mastT = ctex(64, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#ffd100'; g.lineWidth = 7; g.strokeRect(4, 0, w - 8, h); for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(4, y); g.lineTo(w - 4, y + 32); g.stroke(); g.beginPath(); g.moveTo(4, y); g.lineTo(w - 4, y); g.stroke(); } });
+    mastT.wrapT = THREE.RepeatWrapping; mastT.repeat.set(1, 8); const mastM = new THREE.MeshLambertMaterial({ map: mastT, transparent: true, alphaTest: .4, side: THREE.DoubleSide });
+    const mast = new THREE.Mesh(new THREE.BoxGeometry(1.6, 28, 1.6), mastM); mast.position.y = 14; crane.add(mast);
+    const base = boxM(4, .8, 4, conc); base.position.y = .4; crane.add(base);
+    const top = new THREE.Group(); top.position.y = 28.4; crane.add(top);
+    const jib = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 30), mastM); jib.position.set(0, .6, 13); top.add(jib);
+    const cj = boxM(1.2, .6, 9, yel); cj.position.set(0, .3, -5.5); top.add(cj); const cw = boxM(2, 2, 2.4, conc); cw.position.set(0, -.6, -8.5); top.add(cw);
+    const cab = boxM(1.6, 1.8, 1.8, yel); cab.position.set(1.4, -.6, 1); top.add(cab); const tip = new THREE.Mesh(new THREE.ConeGeometry(.9, 4, 4), yel); tip.position.set(0, 3, 0); top.add(tip);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.1), lam({ map: T.sign('MANTOVANO', '#ffd100', '#1b1b1e', 'bold 64px Arial'), side: THREE.DoubleSide })); sign.position.set(.65, .6, 6); sign.rotation.y = Math.PI / 2; top.add(sign);
+    const cable = boxM(.05, 14, .05, lam({ color: 0x222222 })); cable.position.set(0, -7, 20); top.add(cable); const hook = boxM(1.4, 1, 1.4, lam({ color: 0x6b6b6b })); hook.position.set(0, -14.5, 20); top.add(hook);
+    crane.traverse(o => { if (o.isMesh) o.castShadow = true; }); BEL.place(crane, s + 9, v - 5); BEL.col(s + 9, v - 5, 2, 2, 28); BEL.jib = top;
+    BEL.site = BEL.frame(s, vA - 3); BEL.siteGate = BEL.frame(s, vA + 2); } }
+// betoniera guidabile (Beton Venetta): trattore con tamburo rotante
+function mixerBody(color = 0xf4f4f0) {
+  const g = new THREE.Group(), paint = lam({ color }), dark = lam({ color: 0x232427 }), glass = lam({ color: 0x1d2b3a, emissive: 0x0b1420 }), green = lam({ color: 0x1d6b35 }), wheels = [];
+  const ch = boxM(1.2, .45, 7, dark); ch.position.set(0, .95, -.3); g.add(ch);
+  const cab = boxM(2.4, 2.1, 1.9, paint); cab.position.set(0, 2.15, 2.4); g.add(cab); const ws = new THREE.Mesh(new THREE.PlaneGeometry(2.1, .9), glass); ws.position.set(0, 2.6, 3.36); g.add(ws);
+  for (const sd of [-1, 1]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .75), glass); sw.position.set(sd * 1.21, 2.6, 2.6); sw.rotation.y = sd * Math.PI / 2; g.add(sw); }
+  const stripe = boxM(2.42, .25, 1.92, green); stripe.position.set(0, 1.55, 2.4); g.add(stripe);
+  const bump = boxM(2.4, .3, .25, lam({ color: 0x3a3b3e })); bump.position.set(0, .95, 3.42); g.add(bump);
+  const drum = new THREE.Group(); drum.position.set(0, 2.55, -1.2); drum.rotation.x = -.22; g.add(drum);
+  const dm = lam({ color: 0xf2f2ee }); const body = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.05, 3.4, 18), dm); body.rotation.x = Math.PI / 2; drum.add(body);
+  const back = new THREE.Mesh(new THREE.ConeGeometry(1.05, 1.4, 18), dm); back.rotation.x = -Math.PI / 2; back.position.z = -2.4; drum.add(back);
+  const front = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1, 18), dm); front.rotation.x = Math.PI / 2; front.position.z = 2.2; drum.add(front);
+  for (let k = 0; k < 3; k++) { const st = new THREE.Mesh(new THREE.TorusGeometry(1.18, .09, 6, 18, Math.PI * 1.2), green); st.rotation.y = Math.PI / 2; st.rotation.x = k * 2.1; st.position.z = -1 + k; drum.add(st); }
+  const chute = boxM(.5, .2, 1.6, dark); chute.position.set(0, 1.6, -4.3); chute.rotation.x = .5; g.add(chute);
+  for (const [z, f] of [[2.2, 1], [-1.4, 0], [-2.7, 0]]) for (const sd of [-1, 1]) { const w = niceWheel(.52, .42); w.position.set(sd * 1.05, .52, z); g.add(w); wheels.push({ m: w, front: f, r: .52 }); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.userData = { wheels, drum, base: new THREE.Color(color) }; return g;
+}
+{ const p = BEL.plant || BEL.byK('beton').front, a = BEL.at(300); BEL.mixer = addVehicle('mixer', p[0], p[1], Math.atan2(a.t[0], a.t[1]), 0xf4f4f0, { fuel: 1 }); }
+// auto appena uscita dalla carrozzeria, per il collaudo
+{ const b = BEL.byK('nova'), [x, z] = onEdge(b.e, b.e.L / 2, 7); BEL.car = addVehicle('sedan', x, z, b.e.ang + Math.PI / 2, 0xd6a400, { name: 'Auto appena riverniciata', dirt: 0, fuel: 1 }); }
+// ogni fotogramma: tamburo della betoniera, gru, palloncini
+function belTick(dt) {
+  const m = BEL.mixer; if (m && m.mesh.userData.drum) m.mesh.userData.drum.rotation.z += dt * (1.2 + Math.abs(m.fs || 0) * .05);
+  if (BEL.jib) BEL.jib.rotation.y += dt * .06;
+  for (const b of BEL.balloons) { if (b.got) continue; b.s += dt * b.sp; b.y += dt * b.up; const [x, z] = BEL.frame(b.s, b.v + Math.sin(ftime * .7 + b.ph) * 1.5); b.m.position.set(x, b.y + Math.sin(ftime * 2 + b.ph) * .25, z); b.m.rotation.z = Math.sin(ftime * 1.3 + b.ph) * .12; }
+}
+function balloon(col) { const g = new THREE.Group(); const m = lam({ color: col, emissive: col, emissiveIntensity: .25 }); const s = new THREE.Mesh(new THREE.SphereGeometry(.55, 16, 12), m); s.scale.y = 1.2; g.add(s); const k = new THREE.Mesh(new THREE.ConeGeometry(.12, .18, 8), m); k.rotation.x = Math.PI; k.position.y = -.7; g.add(k); const st = boxM(.02, 1.6, .02, lam({ color: 0xffffff })); st.position.y = -1.55; g.add(st); scene.add(g); return g; }
+function belStart(id) {
+  if (id === 'beton') { mission.t = 75; mission.load = 100; mission.air = 0; if (player.car !== BEL.mixer) resetVehicle(BEL.mixer); mission.destP = BEL.siteGate || BEL.byK('mant').front; mission.dest = marker(...mission.destP, 0xffd23f); mission.dest.scale.set(2, 1, 2);
+    help('<b>Betoniera Express</b>: sali sulla <kbd>betoniera</kbd> di Beton Venetta e porta il calcestruzzo al <b>cantiere Mantovano</b> in fondo a via Belgio prima che faccia presa. Ogni atterraggio da un salto ne rovescia un quarto!', 8); }
+  if (id === 'palloncini') { mission.t = 90; const cols = [0xff4fa3, 0xffd23f, 0x22d3d9, 0x7cff6b, 0xb06bff, 0xff7a1a, 0x3aa0ff, 0xffffff]; const s0 = BEL.gas ? BEL.near(...BEL.gas).s : 70;
+    BEL.balloons = cols.map((c, k) => ({ m: balloon(c), s: s0 + 8 + k * 9, v: (k % 2 ? 1 : -1) * (1 + (k * 1.7) % 4), y: 1.6 + (k * 1.3) % 3.4, sp: .8 + (k % 3) * .25, up: .025 + (k % 4) * .012, ph: k * 1.7, got: false }));
+    help('<b>Palloncini in fuga</b>: dal magazzino di Soll Gas Tecnici sono scappati 8 palloncini all’elio! Volano lungo via Belgio e salgono piano: toccali (a piedi, saltando o in volo da una rampa) prima che spariscano.', 8); }
+  if (id === 'collaudo') { mission.t = 90; mission.phase = 0; mission.b0 = BEL.car.bumps || 0; mission.far = BEL.frame(BEL.len - 20, 0); mission.home = BEL.byK('nova').front;
+    mission.destP = mission.far; mission.dest = marker(...mission.far, 0xffd23f);
+    help('<b>Collaudo in carrozzeria</b>: la Carrozzeria Nova Pastora ha appena riverniciato un’auto. Provala: vai fino in fondo a via Belgio e riportala qui <b>senza un graffio</b> (urti e atterraggi duri costano cari).', 8); }
+}
+function belUpdate(dt) {
+  const id = mission.def.id, v = player.car, me = v ? v.pos : player.pos;
+  if (id === 'beton') { const M = BEL.mixer; if (v === M) { if (M.air > .35) mission.air = M.air; else if (mission.air && M.air === 0) { mission.air = 0; mission.load = Math.max(0, mission.load - 25); sfx('splash'); say(mission.load ? 'Splash! Mezzo quintale di calcestruzzo sull’asfalto… (' + mission.load + '%)' : 'Il tamburo è vuoto: il calcestruzzo è tutto per strada!', 3); if (!mission.load) return endMission(false); } }
+    $('count').style.display = 'block'; $('count').textContent = 'Calcestruzzo ' + mission.load + '%';
+    if (v === M && Math.hypot(M.pos.x - mission.destP[0], M.pos.z - mission.destP[1]) < 7 && Math.hypot(M.vel.x, M.vel.z) < 4) { say('Mantovano Costruzioni: «Giusto in tempo, il getto può partire!»', 4); return endMission(true, Math.round(10 * mission.load) + Math.round(mission.t) * 5); } }
+  if (id === 'palloncini') { const hy = v ? v.pos.y + 1.6 : player.pos.y + 1.4, n = BEL.balloons.filter(b => b.got).length;
+    $('count').style.display = 'block'; $('count').textContent = 'Palloncini ' + n + '/' + BEL.balloons.length;
+    for (const b of BEL.balloons) if (!b.got && Math.hypot(b.m.position.x - me.x, b.m.position.z - me.z) < (v ? 3 : 1.8) && Math.abs(b.m.position.y - hy) < 2.2) { b.got = true; scene.remove(b.m); sfx('pick'); say('Preso! ' + (n + 1) + '/' + BEL.balloons.length, 1.5); if (n + 1 >= BEL.balloons.length) return endMission(true, 900); break; }
+    if (BEL.balloons.every(b => b.got || b.y > 16 || b.s > BEL.len)) return endMission(false); }
+  if (id === 'collaudo') { const C = BEL.car, bumps = (C.bumps || 0) - mission.b0;
+    $('count').style.display = 'block'; $('count').textContent = (mission.phase ? 'Ritorno in carrozzeria' : 'Fino in fondo a via Belgio') + ' · graffi ' + bumps;
+    if (bumps >= 4) { say('Carrozzeria Nova Pastora: «Ma l’avevamo appena verniciata!» Collaudo bocciato.', 4); return endMission(false); }
+    if (v === C && !mission.phase && Math.hypot(C.pos.x - mission.far[0], C.pos.z - mission.far[1]) < 8) { mission.phase = 1; sfx('pick'); scene.remove(mission.dest); mission.destP = mission.home; mission.dest = marker(...mission.home, 0xffd23f); say('Giro di boa! Ora riportala in carrozzeria.', 2.5); }
+    if (v === C && mission.phase && Math.hypot(C.pos.x - mission.home[0], C.pos.z - mission.home[1]) < 6 && Math.hypot(C.vel.x, C.vel.z) < 3) { say(bumps ? 'Collaudo superato… con ' + bumps + (bumps > 1 ? ' graffi' : ' graffio') + ' da ritoccare.' : 'Carrozzeria Nova Pastora: «Perfetta! Nemmeno un graffio.»', 4); return endMission(true, Math.max(200, 1000 - bumps * 200)); } }
+  if (mission && mission.t <= 0) endMission(false);
+}
+function belEnd() { for (const b of BEL.balloons) scene.remove(b.m); BEL.balloons = []; }
+function belNav() { const id = mission.def.id, v = player.car, me = v ? v.pos : player.pos;
+  if (id === 'beton') return v === BEL.mixer ? [mission.destP, 'Cantiere Mantovano'] : [[BEL.mixer.pos.x, BEL.mixer.pos.z], 'Betoniera'];
+  if (id === 'palloncini') { const b = BEL.balloons.filter(b => !b.got).sort((a, c) => a.m.position.distanceTo(me) - c.m.position.distanceTo(me))[0]; return b ? [[b.m.position.x, b.m.position.z], 'Palloncino'] : null; }
+  if (id === 'collaudo') return v === BEL.car ? [mission.destP, mission.phase ? 'Carrozzeria' : 'Fondo di via Belgio'] : [[BEL.car.pos.x, BEL.car.pos.z], 'Auto da collaudare'];
+  return null; }
+const BEL_IDS = ['beton', 'palloncini', 'collaudo'];
 const M_DEF = [
   { id: 'train', title: 'Trenino', pos: [TUG.pos.x + Math.sin(TUG.a) * 3.6, TUG.pos.z + Math.cos(TUG.a) * 3.6], desc: 'Porta i pacchi dalla produzione al magazzino est seguendo le linee gialle, passando a nord del palazzo rosso. Fuori dalle linee perdi pacchi!' },
   { id: 'buca', title: 'Buca e Fissa', pos: PX(684, 752), color: 0x22d3d9, desc: '' },
@@ -2423,6 +2565,9 @@ const M_DEF = [
   { id: 'fiera', title: 'Allestimento Fiera', pos: onEdge(FIERA.e, FIERA.e.L * .62, 8), desc: 'Si parte per una fiera! Porta il furgone fiscer nella baia accanto ai camion e caricalo con i prodotti giusti per il tipo di fiera. Quelli fuori tema non fanno punti.' },
   { id: 'paint', title: 'Dipingi di rosso il Rosso', pos: onEdge(edgeToward(CW.red, [-SU, CU]), edgeToward(CW.red, [-SU, CU]).L * .3, 7), desc: 'Il palazzo rosso è sbiadito dal sole! Zaino in spalla e pistolone a spruzzo: ridipingi tutte le pareti. Occhio ai colleghi: se li sporchi paghi tu la lavanderia.' },
   { id: 'cones', title: 'Slalom del Venerdì', pos: [PARK[0] + 8, PARK[1]], desc: 'Prove di frenata: abbatti 15 coni in 45 secondi con un mezzo qualsiasi.' },
+  { id: 'beton', title: 'Betoniera Express', pos: BEL.plant ? BEL.frame(BEL.near(...BEL.plant).s - 14, 9) : BEL.byK('beton').front, desc: 'Il cantiere Mantovano aspetta il calcestruzzo: guida la betoniera di Beton Venetta fino in fondo a via Belgio prima che faccia presa. Niente salti: ogni atterraggio ne rovescia un quarto!' },
+  { id: 'palloncini', title: 'Palloncini in fuga', pos: BEL.gas ? BEL.frame(BEL.near(...BEL.gas).s, 9) : BEL.byK('soll').front, desc: 'Da Soll Gas Tecnici sono scappati 8 palloncini all’elio: riprendili lungo via Belgio prima che volino via.' },
+  { id: 'collaudo', title: 'Collaudo in carrozzeria', pos: BEL.byK('nova').front, desc: 'La Carrozzeria Nova Pastora ha appena riverniciato un’auto: collaudala fino in fondo a via Belgio e ritorno, senza graffi.' },
   { id: 'viale', title: 'Gran Premio del Viale', pos: (a => [a.x + a.t[1] * 9, a.z - a.t[0] * 9])(VRV.at(4)), desc: 'Gara lungo Viale della Regione Veneto: passa sotto le 8 porte, in ordine, con un mezzo qualsiasi. Traffico e rampe compresi!' },
   { id: 'ricambi', title: 'Ricambi per il Rigatto', pos: VRV.byK('fop').front, desc: 'All’officina F.lli Rigatto c’è un camion fermo: porta a piedi tre scatole di cinghie e guarnizioni da Fop Articoli Tecnici, dall’altra parte del viale.' },
   { id: 'clienti', title: 'Giro clienti del Viale', pos: (a => [a.x - a.t[1] * 9, a.z + a.t[0] * 9])(VRV.at(70)), desc: 'Porta il catalogo fiscer a tutte le attività di Viale della Regione Veneto: Rarì, Fop, Bauer & Mikels, F.lli Rigatto, 4Pi e il gommista.' }
@@ -3006,14 +3151,14 @@ function vehicleUpdate(v, dt, drive) {
     const sp0 = Math.hypot(v.vel.x, v.vel.z);
     for (const off of [v.len * .28, -v.len * .28]) {
       const c = { x: v.pos.x + fwd.x * off, z: v.pos.z + fwd.z * off }; const n = collide(c, v.r, v.pos.y);
-      if (n) { v.pos.x += c.x - (v.pos.x + fwd.x * off); v.pos.z += c.z - (v.pos.z + fwd.z * off); const d = v.vel.x * n.x + v.vel.z * n.z; if (d < 0) { v.vel.x -= 1.4 * d * n.x; v.vel.z -= 1.4 * d * n.z; v.vel.multiplyScalar(.75); if (-d > 8 && drive) { v.dirt = Math.min(1, (v.dirt || 0) + .08); state.shake = Math.min(1, -d / 25); sfx('crash'); chaos(1); } } }
+      if (n) { v.pos.x += c.x - (v.pos.x + fwd.x * off); v.pos.z += c.z - (v.pos.z + fwd.z * off); const d = v.vel.x * n.x + v.vel.z * n.z; if (d < 0) { v.vel.x -= 1.4 * d * n.x; v.vel.z -= 1.4 * d * n.z; v.vel.multiplyScalar(.75); if (-d > 8 && drive) { v.bumps = (v.bumps || 0) + 1; v.dirt = Math.min(1, (v.dirt || 0) + .08); state.shake = Math.min(1, -d / 25); sfx('crash'); chaos(1); } } }
     }
     // other vehicles & traffic
-    for (const o of [...vehicles, ...traffic]) { if (o === v || o.sunk) continue; const dx = v.pos.x - o.pos.x, dz = v.pos.z - o.pos.z, d = Math.hypot(dx, dz), R = v.r + (o.r || 1.1) + .6; if (d < R && d > .01 && Math.abs(v.pos.y - (o.pos.y || 0)) < 1.5) { const nx = dx / d, nz = dz / d; v.pos.x += nx * (R - d) * .6; v.pos.z += nz * (R - d) * .6; const rel = v.vel.x * nx + v.vel.z * nz; if (rel < 0) { v.vel.x -= 1.2 * rel * nx; v.vel.z -= 1.2 * rel * nz; if (o.crashed !== undefined && -rel > 5) { o.crashed = 6; o.vel = new V3(-nx * -rel * .8, 0, -nz * -rel * .8); o.spin = rnd(-3, 3); chaos(2); sfx('crash'); state.shake = .6; } else if (o.vel && o.crashed === undefined) { o.vel.x += rel * nx * .8; o.vel.z += rel * nz * .8; } } } }
+    for (const o of [...vehicles, ...traffic]) { if (o === v || o.sunk) continue; const dx = v.pos.x - o.pos.x, dz = v.pos.z - o.pos.z, d = Math.hypot(dx, dz), R = v.r + (o.r || 1.1) + .6; if (d < R && d > .01 && Math.abs(v.pos.y - (o.pos.y || 0)) < 1.5) { const nx = dx / d, nz = dz / d; v.pos.x += nx * (R - d) * .6; v.pos.z += nz * (R - d) * .6; const rel = v.vel.x * nx + v.vel.z * nz; if (rel < 0) { v.vel.x -= 1.2 * rel * nx; v.vel.z -= 1.2 * rel * nz; if (o.crashed !== undefined && -rel > 5) { v.bumps = (v.bumps || 0) + 1; o.crashed = 6; o.vel = new V3(-nx * -rel * .8, 0, -nz * -rel * .8); o.spin = rnd(-3, 3); chaos(2); sfx('crash'); state.shake = .6; } else if (o.vel && o.crashed === undefined) { o.vel.x += rel * nx * .8; o.vel.z += rel * nz * .8; } } } }
     if (drive && sp0 > 2) { const n = hitProps(v.pos.clone().addScaledVector(fwd, v.len * .35), v.vel, v.r + .3); if (n) v.vel.multiplyScalar(.96); }
   }
   const g = groundH(v.pos.x, v.pos.z);
-  if (v.pos.y > g + .05) { v.vy -= 22 * dt; v.pos.y += v.vy * dt; v.air += dt; v.pitch = lerp(v.pitch, -.25, dt * .6); if (v.pos.y <= g) { v.pos.y = g; if (v.air > .7 && drive) { const b = Math.round(v.air * 150); big('Salto acrobatico!', '+ $' + b); cash(b); sfx('cash'); } if (v.vy < -6) { sfx('thud'); state.shake = .4; v.dirt = Math.min(1, (v.dirt || 0) + .1); } v.vy = 0; v.air = 0; } }
+  if (v.pos.y > g + .05) { v.vy -= 22 * dt; v.pos.y += v.vy * dt; v.air += dt; v.pitch = lerp(v.pitch, -.25, dt * .6); if (v.pos.y <= g) { v.pos.y = g; if (v.air > .7 && drive) { const b = Math.round(v.air * 150); big('Salto acrobatico!', '+ $' + b); cash(b); sfx('cash'); } if (v.vy < -6) { v.bumps = (v.bumps || 0) + 1; sfx('thud'); state.shake = .4; v.dirt = Math.min(1, (v.dirt || 0) + .1); } v.vy = 0; v.air = 0; } }
   else { const climb = (g - prevG) / dt; v.pos.y = g; v.vy = climb; v.air = 0; const ahead = groundH(v.pos.x + fwd.x, v.pos.z + fwd.z), behind = groundH(v.pos.x - fwd.x, v.pos.z - fwd.z); v.pitch = lerp(v.pitch, Math.atan2(ahead - behind, 2), Math.min(1, dt * 10)); }
   v.fs = fs; v.ride = (v.ride || 0) + fs * dt;
   if (v.micro && inWater(v.pos.x, v.pos.z) && v.pos.y < .5) { // micromobilità in piscina: tu nuoti, il mezzo torna al suo posto (niente multa)
@@ -3097,11 +3242,12 @@ function startMission(d) {
   if (d.id === 'fiera') fieraStart(mission);
   if (d.id === 'paint') { mission.t = 300; paintStart(); }
   if (VRV_IDS.includes(d.id)) vrvStart(d.id);
+  if (BEL_IDS.includes(d.id)) belStart(d.id);
   if (d.id === 'cones') { mission.t = 45; mission.cones = []; const [cx, cz] = d.pos; for (let k = 0; k < 15; k++) { const a = k / 15 * 6.283 * 2, r = 10 + k * 1.4; const p = addProp(cone(), cx + Math.cos(a) * r, cz + Math.sin(a) * r, { kind: 'cone', r: .32, h: .8, lie: .28, mission: true }); mission.cones.push(p); } help('Sali su un mezzo qualsiasi e abbatti i coni arancioni!', 5); }
 }
 function endMission(ok, reward) {
   if (ok) setTimeout(markDone, 0);
-  const d = mission.def; $('timer').style.display = 'none'; $('count').style.display = 'none'; if (d.id === 'fiera') fieraEnd(); if (d.id === 'paint') paintEnd(ok); if (VRV_IDS.includes(d.id)) vrvEnd();
+  const d = mission.def; $('timer').style.display = 'none'; $('count').style.display = 'none'; if (d.id === 'fiera') fieraEnd(); if (d.id === 'paint') paintEnd(ok); if (VRV_IDS.includes(d.id)) vrvEnd(); if (BEL_IDS.includes(d.id)) belEnd();
   if (mission.dest) scene.remove(mission.dest);
   if (mission.cones) for (const p of mission.cones) { scene.remove(p.mesh); props.splice(props.indexOf(p), 1); }
   if (ok) { big('Missione compiuta!', '+ $' + reward, 4); cash(reward); sfx('mission'); d.done = true; setTimeout(() => d.mk.visible = true, 6000); }
@@ -3110,13 +3256,15 @@ function endMission(ok, reward) {
 }
 function checkForkDrop(p) { if (!mission || mission.def.id !== 'fork' || p.delivered) return; const m = p.mesh.position; if (Math.hypot(m.x - mission.destP[0], m.z - mission.destP[1]) < 4) { p.delivered = true; mission.n++; sfx('pick'); say('Pallet ' + mission.n + '/3 consegnato.', 2); if (mission.n >= 3) endMission(true, 1000); } }
 function missionsUpdate(dt) {
-  for (const d of missions) { d.mk.rotation.y += dt; const dd = Math.hypot(d.pos[0] - player.pos.x, d.pos[1] - player.pos.z); if (d.armed === false && dd > 3) d.armed = true; const mv = { delivery: VAN, fork: FORK, train: TUG, fiera: VAN }[d.id]; const pc = player.car; const okVeh = !pc || pc === mv || ((d.id === 'cones' || d.id === 'viale' || d.id === 'clienti') && pc); const dv = pc ? Math.hypot(d.pos[0] - pc.pos.x, d.pos[1] - pc.pos.z) : dd;
+  belTick(dt);
+  for (const d of missions) { d.mk.rotation.y += dt; const dd = Math.hypot(d.pos[0] - player.pos.x, d.pos[1] - player.pos.z); if (d.armed === false && dd > 3) d.armed = true; const mv = { delivery: VAN, fork: FORK, train: TUG, fiera: VAN, beton: BEL.mixer, collaudo: BEL.car }[d.id]; const pc = player.car; const okVeh = !pc || pc === mv || ((d.id === 'cones' || d.id === 'viale' || d.id === 'clienti' || d.id === 'palloncini') && pc); const dv = pc ? Math.hypot(d.pos[0] - pc.pos.x, d.pos[1] - pc.pos.z) : dd;
     if (!mission && !exec.phase && !MENSA.phase && d.mk.visible && d.armed !== false && okVeh && !(pc && (d.id === 'buca' || d.id === 'paint' || d.id === 'ricambi')) && !player.ride && dv < (pc ? 5 : 1.8)) { if (d.id === 'buca') { d.armed = false; openLab(); } else startMission(d); } }
   if (!mission) return;
   mission.t -= dt; const t = Math.max(0, mission.t); $('timer').textContent = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); $('timer').style.color = t < 10 ? '#ff4f6a' : '#fff';
   const id = mission.def.id;
   if (id === 'fiera') { fieraUpdate(dt); if (mission && mission.t <= 0) endMission(false); return; }
   if (VRV_IDS.includes(id)) return vrvUpdate(dt);
+  if (BEL_IDS.includes(id)) return belUpdate(dt);
   if (id === 'cones') { $('count').style.display = 'block'; $('count').textContent = 'Coni ' + mission.n + '/15'; if (mission.n >= 15) return endMission(true, 600); }
   if (id === 'train') { const n = trainParcels(); $('count').style.display = 'block'; $('count').textContent = 'Pacchi ' + n + '/12';
     if (player.car === TUG) { if (pathDist(TUG.pos.x, TUG.pos.z) > 2.1) { mission.off += dt; if (mission.off > 1) { mission.off = 0; dropParcel(); say('Fuori dalle linee gialle: un pacco è caduto!', 2); if (trainParcels() === 0) return endMission(false); } } else mission.off = Math.max(0, mission.off - dt); }
@@ -3185,7 +3333,7 @@ function cameraUpdate(dt) {
     sky.position.copy(camera.position); sun.position.set(t.x + SUNDIR.x * 160, SUNDIR.y * 160, t.z + SUNDIR.z * 160); sun.target.position.set(t.x, 0, t.z); return;
   }
   const inside = !inCar && bars.some(b => inBar(b, t.x, t.z));
-  const dist = inCar ? (player.car.micro ? 6 : player.car.type === 'monster' ? 12 : player.car.type === 'van' ? 11 : player.car.type === 'fork' ? 7 : 9) + camDist - 6 : inside ? Math.min(camDist, 3.6) : SPORT.on && SPORT.c.kind === 'padel' ? Math.min(camDist, 4.2) : camDist;
+  const dist = inCar ? (player.car.micro ? 6 : player.car.type === 'monster' || player.car.type === 'mixer' ? 12 : player.car.type === 'van' ? 11 : player.car.type === 'fork' ? 7 : 9) + camDist - 6 : inside ? Math.min(camDist, 3.6) : SPORT.on && SPORT.c.kind === 'padel' ? Math.min(camDist, 4.2) : camDist;
   const h = (inCar ? 2.2 : 1.6);
   const want = new V3(t.x - Math.sin(camYaw) * Math.cos(camPitch) * dist, t.y + h + Math.sin(camPitch) * dist, t.z - Math.cos(camYaw) * Math.cos(camPitch) * dist);
   // keep camera out of buildings
@@ -3688,6 +3836,9 @@ const CIRCLE_INFO = {
   fiera: ['Missione · Allestimento Fiera', 'Parcheggia il furgone fiscer nella baia FIERE accanto ai camion e caricalo coi prodotti giusti per la fiera estratta: elettricista, carpentiere, edilizia, hobbysta o idraulico. Entra nel cerchio per iniziare (a piedi o col furgone).', '#ff4fa3'],
   paint: ['Missione · Dipingi di rosso il Rosso', 'Il palazzo rosso è sbiadito: prendi lo zaino col pistolone a spruzzo e ridipingi tutte le pareti (almeno il 90%). Se spruzzi i colleghi paghi la lavanderia! Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
   cones: ['Missione · Slalom del Venerdì', 'Abbatti 15 coni in 45 secondi con un mezzo qualsiasi. Entra nel cerchio per iniziare (a piedi o già a bordo del mezzo).', '#ff4fa3'],
+  beton: ['Missione · Betoniera Express', 'Guida la betoniera di Beton Venetta fino al cantiere Mantovano in fondo a via Belgio prima che il calcestruzzo faccia presa. Ogni atterraggio da un salto ne rovescia un quarto. Entra nel cerchio per iniziare (a piedi o con la betoniera).', '#ff4fa3'],
+  palloncini: ['Missione · Palloncini in fuga', 'Riprendi gli 8 palloncini all’elio scappati da Soll Gas Tecnici: volano lungo via Belgio e salgono piano. Usa salti e rampe per quelli alti. Entra nel cerchio per iniziare.', '#ff4fa3'],
+  collaudo: ['Missione · Collaudo in carrozzeria', 'Prova l’auto appena riverniciata dalla Carrozzeria Nova Pastora: fino in fondo a via Belgio e ritorno, senza urti né atterraggi duri. Entra nel cerchio per iniziare (a piedi o con l’auto).', '#ff4fa3'],
   viale: ['Missione · Gran Premio del Viale', 'Corsa lungo Viale della Regione Veneto: 8 porte in ordine fino al gommista, con un mezzo qualsiasi (le rampe aiutano). Entra nel cerchio per iniziare.', '#ff4fa3'],
   ricambi: ['Missione · Ricambi per il Rigatto', 'Porta a piedi 3 scatole di ricambi dal pallet di Fop Articoli Tecnici all’officina camion F.lli Rigatto, dall’altra parte del viale. Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
   clienti: ['Missione · Giro clienti del Viale', 'Consegna il catalogo fiscer alle 6 attività del viale: fermati nei cerchi gialli davanti agli ingressi. Entra nel cerchio per iniziare (a piedi o con un mezzo).', '#ff4fa3'],
@@ -3697,7 +3848,7 @@ function labelSprite(title, sub, col) {
   const t = ctex(512, 150, (g, w, h) => { g.fillStyle = 'rgba(16,10,40,.82)'; g.beginPath(); g.roundRect ? g.roundRect(4, 4, w - 8, h - 8, 24) : g.rect(4, 4, w - 8, h - 8); g.fill(); g.strokeStyle = col; g.lineWidth = 6; g.stroke(); g.textAlign = 'center'; g.fillStyle = col; g.font = 'bold 50px Arial, sans-serif'; g.fillText(title, w / 2, 66); g.fillStyle = '#fff'; g.font = '30px Arial, sans-serif'; g.fillText(sub, w / 2, 112); });
   t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, fog: false })); s.scale.set(7.2, 2.1, 1); s.position.y = 5.4; return s;
 }
-const SHORT = { train: ['Trenino', 'missione'], buca: ['Buca e Fissa', 'minigioco'], delivery: ['Consegna Express', 'missione'], fork: ['Muletto Mania', 'missione'], cones: ['Slalom del Venerdì', 'missione'], paint: ['Dipingi il Rosso', 'missione'], fiera: ['Allestimento Fiera', 'missione'], viale: ['GP del Viale', 'missione'], ricambi: ['Ricambi Rigatto', 'missione'], clienti: ['Giro clienti', 'missione'], rebrand: ['Officina rebranding', 'furgoni concorrenza'] };
+const SHORT = { train: ['Trenino', 'missione'], buca: ['Buca e Fissa', 'minigioco'], delivery: ['Consegna Express', 'missione'], fork: ['Muletto Mania', 'missione'], cones: ['Slalom del Venerdì', 'missione'], paint: ['Dipingi il Rosso', 'missione'], fiera: ['Allestimento Fiera', 'missione'], beton: ['Betoniera Express', 'missione'], palloncini: ['Palloncini in fuga', 'missione'], collaudo: ['Collaudo', 'missione'], viale: ['GP del Viale', 'missione'], ricambi: ['Ricambi Rigatto', 'missione'], clienti: ['Giro clienti', 'missione'], rebrand: ['Officina rebranding', 'furgoni concorrenza'] };
 const circles = missions.map(d => ({ id: d.id, mk: d.mk, x: d.pos[0], z: d.pos[1], def: d }));
 circles.push({ id: 'rebrand', mk: rebrandMk, x: REBRAND[0], z: REBRAND[1] });
 for (const c of circles) { const [a, b] = SHORT[c.id]; c.lbl = labelSprite(a, b, CIRCLE_INFO[c.id][2]); c.mk.add(c.lbl); }
@@ -3759,6 +3910,7 @@ function navTarget() {
     if (id === 'fork') { if (v !== FORK) return [[FORK.pos.x, FORK.pos.z], 'Muletto']; if (FORK.cargo) return [mission.destP, 'Piazzale nord']; const p = props.filter(p => p.kind === 'pallet' && !p.delivered && !p.attached).sort((a, b) => a.mesh.position.distanceTo(FORK.pos) - b.mesh.position.distanceTo(FORK.pos))[0]; return p ? [[p.mesh.position.x, p.mesh.position.z], 'Pallet'] : null; }
     if (id === 'paint') return paintNav();
     if (VRV_IDS.includes(id)) return vrvNav();
+    if (BEL_IDS.includes(id)) return belNav();
     if (id === 'cones') { const c = (mission.cones || []).filter(p => !p.hit).sort((a, b) => a.mesh.position.distanceTo(player.pos) - b.mesh.position.distanceTo(player.pos))[0]; return c ? [[c.mesh.position.x, c.mesh.position.z], 'Coni'] : null; }
     return null; }
   if (v && v.brand) return [REBRAND, 'Officina rebranding'];
@@ -4411,7 +4563,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
