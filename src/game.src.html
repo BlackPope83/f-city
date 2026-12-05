@@ -503,11 +503,11 @@ for (const k in acc) {
 
 /* ---------- buildings ---------- */
 const FISCER = new Set();
-const TALLER = { 196: 23, 274: 8, 272: 13, 158: 7 };
+const TALLER = { 196: 23, 274: 8, 272: 13, 158: 7, 198: 24 }; // 198: centro direzionale di via Lisbona 28 (7 piani)
 const SHOW = { 274: 0x8a929c, 158: 0xffffff };
 // Viale della Regione Veneto: colori delle facciate delle attività vere (Rarì, Fop, B&M, Rigatto, 4Pi)
 const VRV_COL = { 108: 0xe8e3d8, 61: 0xdfe9f2, 6: 0xf1f3f5, 256: 0xf4f4f2, 255: 0xd9dadc, 103: 0xece6f2,
-  190: 0xf2e6e6, 22: 0xe3ebf4, 153: 0xf1e7d6, 79: 0xf4f4f0, 219: 0xe6edf4, 114: 0xf6e9df, 194: 0xf4efd2 }; // via Belgio: E.R.I., Nova Pastora, Cucco, Beton Venetta, Soll, Rotafilo, Mantovano
+  190: 0xf2e6e6, 22: 0xe3ebf4, 44: 0xe9eef5, 250: 0xeef6f2, 109: 0xf5ede0, 198: 0xdfe6ee, 65: 0xe3eef7, 222: 0xe9f4ea, 153: 0xf1e7d6, 79: 0xf4f4f0, 219: 0xe6edf4, 114: 0xf6e9df, 194: 0xf4efd2 }; // via Belgio: E.R.I., Nova Pastora, Cucco, Beton Venetta, Soll, Rotafilo, Mantovano
 const PASTEL = [0xffffff, 0xf3ede4, 0xfbd3d0, 0xd2efe8, 0xe0dbf4, 0xfbe8b8, 0xffffff, 0xe9e9ee, 0xcde6f7, 0xffd9c2];
 function area(P) { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a) / 2; }
 function centroid(P) { let x = 0, z = 0; for (const p of P) { x += p[0]; z += p[1]; } return [x / P.length, z / P.length]; }
@@ -2354,17 +2354,27 @@ function streetPlates(kit, name, ss) {
   for (const s of ss) { const a = kit.at(s), nx = -a.t[1], nz = a.t[0]; const x = a.x + nx * 6.2, z = a.z + nz * 6.2; if (blocked(x, z)) continue; for (const d of [-.6, .6]) { const p = boxM(.08, 2.6, .08, lam({ color: 0x9a9da2 })); p.position.set(x + a.t[0] * d, 1.3, z + a.t[1] * d); scene.add(p); }
     const pl = new THREE.Mesh(new THREE.BoxGeometry(1.9, .5, .05), lam({ map: T.sign(name, '#f6f6f2', '#1a1a1a', 'bold 36px Arial'), emissive: 0x101010 })); pl.position.set(x, 2.45, z); pl.rotation.y = Math.atan2(a.t[0], a.t[1]); scene.add(pl); }
 }
+// sistema di riferimento della via: frame(s, v) = punto a s metri lungo la strada e v di lato (v > 0 a sinistra della direzione di marcia
+// ruotata di 90°: n = (-t.z, t.x)); yard = rettangolo libero, place = oggetto allineato alla via, col = collisione allineata
+function kitTools(K) {
+K.frame = (s, v) => { const a = K.at(s), n = [-a.t[1], a.t[0]]; return [a.x + n[0] * v, a.z + n[1] * v]; };
+K.yard = (s0, v0, w, d, span = 40) => { for (let k = 0; k <= span; k += 3) for (const sg of [1, -1]) for (let dv = 0; dv <= 16; dv += 2) { const s = s0 + sg * k, v = v0 + Math.sign(v0) * dv; let ok = true;
+  for (let i = -.5; i <= .5 && ok; i += .25) for (let j = -.5; j <= .5 && ok; j += .25) { const [x, z] = K.frame(s + i * w, v + j * d); if (blocked(x, z) || onCarriageway(x, z) || inWater(x, z)) ok = false; }
+  if (ok) return { s, v }; } return null; };
+K.place = (obj, s, v, y = 0, rot = 0) => { const [x, z] = K.frame(s, v), a = K.at(s); obj.position.set(x, y, z); obj.rotation.y = Math.atan2(a.t[0], a.t[1]) + rot; scene.add(obj); return obj; };
+K.col = (s, v, w, d, h) => { const [x, z] = K.frame(s, v), a = K.at(s); addBoxCol(x, z, d, w, Math.atan2(a.t[0], a.t[1]), h); };
+  return K; }
 // insegna, sottotitolo, porta e totem sul ciglio per un'attività vera lungo una via (kit = roadKit della via)
 function bizDress(b, kit, zipT) {
     const P = clean(MAP.b[b.i].p), c = centroid(P), n = kit.near(c[0], c[1]), dir = [(n.q[0] - c[0]) / n.d, (n.q[1] - c[1]) / n.d], e = edgeToward(P, dir);
-    const bh = BLD.find(q => q.i === b.i), H = bh ? bh.h : 8, sw = Math.min(e.L * .8, b.k === 'bm' ? 8.5 : 16);
-    wallPanel(T.sign(b.name, b.bg, b.fg, 'bold 60px Arial'), e, e.L / 2, Math.min(H - 1.3, 6.4), sw, sw / 6.5, .12, 0x111111);
-    wallPanel(T.sign(b.sub, b.sbg, b.sfg, 'bold 34px Arial'), e, e.L / 2, Math.min(H - 1.3, 6.4) - sw / 6.5 / 2 - .75, Math.min(sw, 11), .9, .12, 0x0a0a0a);
+    const bh = BLD.find(q => q.i === b.i), H = bh ? bh.h : 8, sw = Math.min(e.L * .8, b.k === 'bm' ? 8.5 : b.sw || 16), sy = b.top ? H - sw / 6.5 / 2 - .6 : Math.min(H - 1.3, 6.4);
+    wallPanel(T.sign(b.name, b.bg, b.fg, 'bold 60px Arial'), e, e.L / 2, sy, sw, sw / 6.5, .12, 0x111111);
+    wallPanel(T.sign(b.sub, b.sbg, b.sfg, 'bold 34px Arial'), e, e.L / 2, b.top ? 4.2 : sy - sw / 6.5 / 2 - .75, Math.min(sw, b.top ? 18 : 11), b.top ? 1.3 : .9, .12, 0x0a0a0a);
     if (zipT && b.k === 'riri') wallPanel(zipT, e, e.L / 2, 2.9, Math.min(e.L * .7, 22), 1.1, .12, 0x0a0a0a); // cerniera gigante in facciata
     const door = wallPanel(T.redDoor, e, e.L * .3, 1.6, 3.2, 3.2, .1); door.material.color.set(b.k === 'rig' ? 0xffcc00 : 0x8a9099);
     b.e = e; b.dir = dir; b.door = onEdge(e, e.L * .3, 4.5); b.front = onEdge(e, e.L / 2, 6);
     // totem sul ciglio della strada
-    const tp = [n.q[0] - dir[0] * 7.5, n.q[1] - dir[1] * 7.5]; if (!blocked(...tp) && !onCarriageway(...tp)) { const pole = boxM(.25, 3.4, .25, lam({ color: 0x6f747a })); pole.position.set(tp[0], 1.7, tp[1]); scene.add(pole); const sm = lam({ map: T.sign(b.name, b.bg, b.fg, 'bold 60px Arial'), emissive: 0x111111 }), side = lam({ color: 0x6f747a }); const s = new THREE.Mesh(new THREE.BoxGeometry(2.6, .9, .14), [side, side, side, side, sm, sm]); s.position.set(tp[0], 3.2, tp[1]); s.rotation.y = Math.atan2(n.t[0], n.t[1]); scene.add(s); addBoxCol(tp[0], tp[1], .4, .4, 0, 3.4); }
+    const tp = [n.q[0] - dir[0] * 7.5, n.q[1] - dir[1] * 7.5]; if (!b.noTotem && !blocked(...tp) && !onCarriageway(...tp)) { const pole = boxM(.25, 3.4, .25, lam({ color: 0x6f747a })); pole.position.set(tp[0], 1.7, tp[1]); scene.add(pole); const sm = lam({ map: T.sign(b.name, b.bg, b.fg, 'bold 60px Arial'), emissive: 0x111111 }), side = lam({ color: 0x6f747a }); const s = new THREE.Mesh(new THREE.BoxGeometry(2.6, .9, .14), [side, side, side, side, sm, sm]); s.position.set(tp[0], 3.2, tp[1]); s.rotation.y = Math.atan2(n.t[0], n.t[1]); scene.add(s); addBoxCol(tp[0], tp[1], .4, .4, 0, 3.4); }
 }
 { const zipT = ctex(512, 64, (g, w, h) => { g.fillStyle = '#141414'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0bd73'; for (let x = 0; x < w; x += 16) { g.fillRect(x, 14, 9, 17); g.fillRect(x + 8, 33, 9, 17); } g.fillRect(0, 30, w, 4); g.fillStyle = '#c9a050'; g.fillRect(w - 70, 8, 40, 48); g.fillRect(w - 40, 22, 30, 20); });
   for (const b of VRV.biz) bizDress(b, VRV, zipT);
@@ -2446,12 +2456,7 @@ for (const b of BEL.biz) bizDress(b, BEL);
 streetPlates(BEL, 'VIA BELGIO', [14, BEL.len - 14]);
 BEL.byK = k => BEL.biz.find(b => b.k === k);
 // rettangolo libero lungo la via: s = distanza lungo la strada, v = distanza laterale (>0 lato sud, <0 lato nord)
-BEL.frame = (s, v) => { const a = BEL.at(s), n = [-a.t[1], a.t[0]]; return [a.x + n[0] * v, a.z + n[1] * v]; };
-BEL.yard = (s0, v0, w, d, span = 40) => { for (let k = 0; k <= span; k += 3) for (const sg of [1, -1]) for (let dv = 0; dv <= 16; dv += 2) { const s = s0 + sg * k, v = v0 + Math.sign(v0) * dv; let ok = true;
-  for (let i = -.5; i <= .5 && ok; i += .25) for (let j = -.5; j <= .5 && ok; j += .25) { const [x, z] = BEL.frame(s + i * w, v + j * d); if (blocked(x, z) || onCarriageway(x, z) || inWater(x, z)) ok = false; }
-  if (ok) return { s, v }; } return null; };
-BEL.place = (obj, s, v, y = 0, rot = 0) => { const [x, z] = BEL.frame(s, v), a = BEL.at(s); obj.position.set(x, y, z); obj.rotation.y = Math.atan2(a.t[0], a.t[1]) + rot; scene.add(obj); return obj; };
-BEL.col = (s, v, w, d, h) => { const [x, z] = BEL.frame(s, v), a = BEL.at(s); addBoxCol(x, z, d, w, Math.atan2(a.t[0], a.t[1]), h); };
+kitTools(BEL);
 // Beton Venetta: impianto di betonaggio (silos, torre di carico, nastro, cumuli di inerti) accanto alla palazzina
 { const Y = BEL.yard(300, 22, 22, 12); if (Y) { const { s, v } = Y, grey = lam({ color: 0xd9dcde }), green = lam({ color: 0x1d6b35 }), dk = lam({ color: 0x4a4d52 });
     for (let k = 0; k < 3; k++) { const g = new THREE.Group(); const cyl = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 9, 18), grey); cyl.position.y = 9.5; const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6, 2.4, 18), grey); cone.rotation.x = Math.PI; cone.position.y = 3.8; const band = new THREE.Mesh(new THREE.CylinderGeometry(1.63, 1.63, .8, 18), green); band.position.y = 12.5; g.add(cyl, cone, band);
@@ -2557,6 +2562,92 @@ function belNav() { const id = mission.def.id, v = player.car, me = v ? v.pos : 
   if (id === 'collaudo') return v === BEL.car ? [mission.destP, mission.phase ? 'Carrozzeria' : 'Fondo di via Belgio'] : [[BEL.car.pos.x, BEL.car.pos.z], 'Auto da collaudare'];
   return null; }
 const BEL_IDS = ['beton', 'palloncini', 'collaudo'];
+/* ---------- Via Lisbona: le attività vere della via (nomi storpiati per sicurezza legale) ----------
+   Da elenchi pubblici: Cinetix software (n. 1), studio di osteopatia (n. 7), Bar Padova zona industriale (n. 14), centro direzionale
+   al n. 28 / 28a-28b (7 piani: Centro Logistico Distribuzione Merci, Omnia Costruzioni, Flodraulic, Sitel). La banca del n. 6 è già
+   nel palazzo Banca Adria / Emerson (OSM 196). */
+const LIS = { road: [[-150.2, 3.9], [-150.8, -1.2], [-150.3, -7.6], [-149.2, -12.9], [-144.7, -24.1], [-139.6, -37.6], [-126.6, -67.4], [-120.4, -92.5], [-107.3, -126], [-71.4, -219.6], [-68, -230.7], [-64.7, -241.5], [-60.4, -256.5], [-59, -263.5], [-53.2, -291.7], [-50.7, -305.2], [-43.9, -334.2], [-40.1, -355], [-38.6, -377.7], [-36.7, -384.2], [-29.4, -411.2], [-25.3, -427], [-17.3, -443], [-10.5, -462.1], [-7.2, -469.3]] };
+Object.assign(LIS, roadKit(LIS.road)); kitTools(LIS);
+LIS.biz = [
+  { k: 'cine', i: 44, name: 'CINETICS SOFTWARE', sub: 'CONSULENZA INFORMATICA · APP · GESTIONALI', bg: '#101826', fg: '#3fd0ff', sbg: '#3fd0ff', sfg: '#101826', line: '«Caffè! Il codice compila meglio con la caffeina.»' },
+  { k: 'osteo', i: 250, name: 'STUDIO DI OSTEOPATIA', sub: 'SCHIENA · POSTURA · CERVICALE', bg: '#e8f4ef', fg: '#1f7a5c', sbg: '#1f7a5c', sfg: '#ffffff', line: '«Grazie! Bevilo seduto dritto, mi raccomando.»' },
+  { k: 'bar', i: 109, name: 'BAR ZONA INDUSTRIALE', sub: 'COLAZIONI · PRANZI VELOCI · CAFFÈ', bg: '#7a1f1f', fg: '#ffe7b0', sbg: '#ffe7b0', sfg: '#7a1f1f' },
+  { k: 'cd28', i: 198, name: 'CENTRO DIREZIONALE LISBONA 28', sub: 'C.L.M.D. · OMNIO COSTRUZIONI · FLODRAULIK · SITAL', bg: '#2b3440', fg: '#ffffff', sbg: '#ffffff', sfg: '#2b3440', sw: 30, top: true, line: '«Sesto piano, ufficio Omnio: grazie del caffè, l’ascensore è rotto!»' },
+  { k: 'flo', i: 65, name: 'FLODRAULIK', sub: 'OLEODINAMICA · TUBI · RACCORDI', bg: '#0067b1', fg: '#ffffff', sbg: '#ffffff', sfg: '#0067b1', line: '«Un caffè? Speriamo non perda come i nostri tubi.»' },
+  { k: 'cldm', i: 222, name: 'C.L.M.D. CENTRO LOGISTICO', sub: 'DISTRIBUZIONE MERCI · ULTIMO MIGLIO', bg: '#2e9e44', fg: '#ffffff', sbg: '#ffffff', sfg: '#2e9e44', noTotem: true, line: '«Caffè consegnato in orario: meglio dei nostri furgoni!»' }
+];
+for (const b of LIS.biz) bizDress(b, LIS);
+streetPlates(LIS, 'VIA LISBONA', [30, LIS.len - 40]);
+LIS.byK = k => LIS.biz.find(b => b.k === k);
+// centro direzionale: fascia vetrata e targa con le aziende ospitate accanto all'ingresso
+{ const b = LIS.byK('cd28'), e = b.e;
+  const dir = ctex(256, 320, (g, w, h) => { g.fillStyle = '#2b3440'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffffff'; g.font = 'bold 26px Arial'; g.textAlign = 'center'; g.fillText('LISBONA 28', w / 2, 40); g.font = 'bold 21px Arial';
+    ['C.L.M.D. · piano terra', 'SITAL · 2° piano', 'FLODRAULIK · 3° piano', 'OMNIO COSTRUZIONI · 6°', 'BAR · di fronte'].forEach((t, k) => { g.fillStyle = k % 2 ? '#3a4656' : '#334050'; g.fillRect(12, 62 + k * 50, w - 24, 42); g.fillStyle = '#ffffff'; g.fillText(t, w / 2, 90 + k * 50); }); });
+  wallPanel(dir, e, e.L * .3 + 3, 1.6, 1.6, 2, .12, 0x111111); }
+// Bar Zona Industriale: dehors con tavolini e ombrelloni, bancone all'aperto per l'espresso
+{ const b = LIS.byK('bar'), Y = LIS.yard(LIS.near(...b.front).s, -14, 12, 7, 30); if (Y) { const { s, v } = Y, wood = lam({ color: 0x7a4a22 }), wh = lam({ color: 0xf3efe6 });
+    const counter = boxM(1, 1.1, 4, lam({ color: 0x7a1f1f })); LIS.place(counter, s - 4, v - 2.5, .55); LIS.col(s - 4, v - 2.5, 4, 1, 1.1); const top = boxM(1.2, .08, 4.2, wh); LIS.place(top, s - 4, v - 2.5, 1.14);
+    const awn = new THREE.Mesh(new THREE.BoxGeometry(1.6, .08, 4.6), [0, 1, 2, 3, 4, 5].map(k => lam({ color: k === 2 ? 0xc8302a : 0xf3efe6 }))); LIS.place(awn, s - 4, v - 2.1, 2.6); awn.rotation.order = 'YXZ'; awn.rotation.z = .12;
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(4, .6), lam({ map: T.sign('BAR · CAFFÈ', '#7a1f1f', '#ffe7b0', 'bold 60px Arial'), emissive: 0x220a0a })); LIS.place(sg, s - 4, v - 1.95, 1.75, -Math.PI / 2);
+    for (let k = 0; k < 3; k++) { const g = new THREE.Group(); const tb = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .05, 16), wh); tb.position.y = .75; const lg = boxM(.06, .75, .06, wood); lg.position.y = .37; g.add(tb, lg);
+      for (const a of [0, Math.PI]) { const ch = boxM(.42, .45, .42, wood); ch.position.set(Math.sin(a) * .75, .22, Math.cos(a) * .75); g.add(ch); }
+      const pole = boxM(.05, 2.4, .05, wh); pole.position.y = 1.2; g.add(pole); const um = new THREE.Mesh(new THREE.ConeGeometry(1.3, .5, 8), lam({ color: k % 2 ? 0xc8302a : 0xf3efe6 })); um.position.y = 2.45; g.add(um);
+      g.traverse(o => { if (o.isMesh) o.castShadow = true; }); LIS.place(g, s + 1 + k * 2.6, v + (k % 2 ? 1 : -1)); LIS.col(s + 1 + k * 2.6, v + (k % 2 ? 1 : -1), 1, 1, 1); }
+    const [cx, cz] = LIS.frame(s - 4, v - .9); interact.push({ x: cx, z: cz, r: 1.9, label: () => mission && mission.def.id === 'caffe' ? 'prendere il vassoio dei caffè' : 'prendere un espresso al Bar Zona Industriale (€1)', act: () => { if (mission && mission.def.id === 'caffe') lisTray(); else coffee(); } });
+    LIS.barP = [cx, cz]; } }
+// C.L.M.D.: tre baie di carico sulla facciata verso la via (portoni, strisce gialle) e furgoni elettrici del centro logistico
+const LIS_VAN_B = { name: 'C.L.M.D.', bg: '#2e9e44', fg: '#ffffff', body: 0xf4f4f4 };
+LIS_VAN_B.tex = ctex(512, 256, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); g.fillStyle = '#2e9e44'; g.fillRect(0, h * .62, w, h * .38); g.fillStyle = '#2e9e44'; g.font = 'bold 84px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('C.L.M.D.', w / 2, h * .32); g.fillStyle = '#ffffff'; g.font = 'bold 40px Arial'; g.fillText('100% ELETTRICO', w / 2, h * .8); });
+{ const b = LIS.byK('cldm'), e = b.e; LIS.bays = [];
+  for (let k = 0; k < 3; k++) { const u = e.L * (.25 + k * .25); if (u < 3 || u > e.L - 3) continue; const door = wallPanel(T.redDoor, e, u, 1.9, 3.4, 3.8, .1); door.material.color.set(0x8a9099);
+    const n = wallPanel(T.sign('BAIA ' + (k + 1), '#ffd21a', '#1b1b1e', 'bold 64px Arial'), e, u, 4.3, 2.2, .6, .1, 0x111100);
+    for (const sd of [-1.6, 1.6]) stripe(onEdge(e, u + sd, .3), onEdge(e, u + sd, 8), .15, 0xffd21a, .07);
+    LIS.bays.push({ p: onEdge(e, u, 3.6), a: e.ang, k }); }
+  const [x, z] = onEdge(e, e.L * .5, 15); LIS.van = addVehicle('van', x, z, e.ang + Math.PI / 2, 0xffffff, { name: 'Furgone elettrico C.L.M.D.', fuel: 1 }); scene.remove(LIS.van.mesh); LIS.van.mesh = brandVan(LIS_VAN_B); LIS.van.mesh.position.copy(LIS.van.pos); LIS.van.mesh.rotation.y = LIS.van.a;
+  for (const [u, off] of [[e.L * .9, 9], [e.L * .08, 9]]) { if (u < 2) continue; const [px, pz] = onEdge(e, u, off); if (blocked(px, pz) || onCarriageway(px, pz)) continue; const m = brandVan(LIS_VAN_B); m.position.set(px, 0, pz); m.rotation.y = e.ang; addBoxCol(px, pz, 2.1, 5.4, e.ang, 2.6); } }
+// Flodraulik: pile di tubi idraulici davanti al capannone
+{ const b = LIS.byK('flo'); const tm = lam({ color: 0x9aa3ab }); for (let k = 0; k < 2; k++) { const [x, z] = onEdge(b.e, b.e.L * (.3 + k * .4), 3); if (blocked(x, z)) continue; const g = new THREE.Group(); for (let r = 0; r < 3; r++) for (let j = 0; j < 3 - r; j++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 3.4, 10), tm); t.rotation.z = Math.PI / 2; t.position.set(0, .16 + r * .28, (j - (2 - r) / 2) * .34); g.add(t); } g.position.set(x, 0, z); g.rotation.y = b.e.ang + Math.PI / 2; scene.add(g); addBoxCol(x, z, 3.5, 1.2, b.e.ang + Math.PI / 2, .9); } }
+function lisTray() { if (VRV.carry) { say('Il vassoio ce l’hai già in mano!', 2); return; } if (mission.tray) { say('Hai già preso il vassoio: porta i caffè!', 2); return; }
+  const t = new THREE.Group(); const tr = boxM(.6, .03, .4, lam({ color: 0xc9ccd1 })); t.add(tr); mission.cupM = []; for (let k = 0; k < mission.cups; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.05, .04, .08, 10), lam({ color: 0xffffff })); c.position.set(-.2 + (k % 3) * .2, .055, k < 3 ? -.08 : .08); t.add(c); mission.cupM.push(c); }
+  t.position.set(0, 1.12, .42); player.mesh.add(t); VRV.carry = t; VRV.carryWhat = 'il vassoio dei caffè'; mission.tray = true; sfx('coffee'); say('Vassoio preso: 5 espressi bollenti, uno di scorta. Non saltare!', 3); }
+function lisStart(id) {
+  if (id === 'caffe') { mission.t = 90; mission.cups = 5; mission.tray = false; mission.todo = ['cine', 'osteo', 'cd28', 'cldm'].map(k => LIS.byK(k)).filter(Boolean).map(b => ({ name: b.name, p: freeSpot(...b.front), line: b.line }));
+    for (const c of mission.todo) c.mk = marker(...c.p, 0xffd23f); mission.destP = LIS.barP;
+    help('<b>Giro del caffè</b>: prendi il vassoio al bancone del <b>Bar Zona Industriale</b> (<kbd>E</kbd>) e porta un espresso a 4 uffici di via Lisbona prima che si raffreddi. A piedi e <b>senza saltare</b>: ogni salto rovescia una tazzina!', 8); }
+  if (id === 'baia') { mission.t = 120; mission.bi = 0; mission.hold = 0; mission.order = [2, 0, 1].filter(k => LIS.bays[k]).map(k => LIS.bays[k]); if (player.car !== LIS.van) resetVehicle(LIS.van);
+    mission.destP = mission.order[0].p; mission.dest = marker(...mission.destP, 0xffd23f);
+    help('<b>Manovra in baia</b>: sali sul <kbd>furgone elettrico C.L.M.D.</kbd> e parcheggialo <b>in retromarcia</b> nelle baie di carico indicate (muso verso la strada), fermo per 2 secondi.', 8); }
+  if (id === 'perdite') { mission.t = 120; const ss = [60, 150, 240, 330, 420]; mission.leaks = ss.map((s, k) => { const sd = k % 2 ? 1 : -1; let p = null; for (let v = 9; v <= 20 && !p; v += 2) { const q = LIS.frame(s, sd * v); if (!blocked(...q) && !onCarriageway(...q)) p = q; } p = p || freeSpot(...LIS.frame(s, sd * 12));
+      const pipe = boxM(.3, 1, .3, lam({ color: 0x0067b1 })); pipe.position.set(p[0], .5, p[1]); scene.add(pipe); const f = { x: p[0], z: p[1], t: Infinity, y: 1 }; fountains.push(f);
+      const it = { x: p[0], z: p[1], r: 2, label: 'chiudere la perdita col raccordo Flodraulik', act: () => lisFix(L) }; const L = { p, pipe, f, it, done: false }; interact.push(it); return L; });
+    help('<b>Perdite idrauliche</b>: i tubi della rete di Flodraulik perdono lungo via Lisbona! Raggiungi i <kbd>5 getti d’acqua</kbd> e chiudili con <kbd>E</kbd> (a piedi) prima che la strada diventi una piscina.', 8); }
+}
+function lisFix(L) { if (!mission || mission.def.id !== 'perdite' || L.done) return; L.done = true; L.f.t = 0; L.pipe.material.color.set(0x3ad36a); const k = interact.indexOf(L.it); if (k >= 0) interact.splice(k, 1); mission.n++; sfx('pick'); tone(1320, .1, 'square', .08, .1); say('Raccordo stretto! Perdite chiuse ' + mission.n + '/' + mission.leaks.length + '.', 2); if (mission.n >= mission.leaks.length) endMission(true, 800 + Math.round(mission.t) * 4); }
+function lisUpdate(dt) {
+  const id = mission.def.id, v = player.car, me = v ? v.pos : player.pos;
+  if (id === 'caffe') { const left = mission.todo.filter(c => !c.done).length;
+    $('count').style.display = 'block'; $('count').textContent = mission.tray ? 'Caffè ' + mission.cups + ' in mano · uffici ' + (mission.todo.length - left) + '/' + mission.todo.length : 'Prendi il vassoio al bar';
+    if (mission.tray && !player.ground && player.vy > 3 && !mission.jump) { mission.jump = true; mission.cups--; const c = mission.cupM.pop(); if (c) c.parent.remove(c); sfx('splash'); say(mission.cups ? 'Splash! Una tazzina in meno (' + mission.cups + ').' : 'Vassoio vuoto!', 2); }
+    if (player.ground) mission.jump = false;
+    if (mission.tray && mission.cups < left) { say('Non bastano più i caffè per tutti gli uffici…', 3); return endMission(false); }
+    if (mission.tray && !v) for (const c of mission.todo) if (!c.done && Math.hypot(me.x - c.p[0], me.z - c.p[1]) < 2.4) { c.done = true; scene.remove(c.mk); mission.cups--; const m = mission.cupM.pop(); if (m) m.parent.remove(m); sfx('cash'); say(c.name + ': ' + c.line, 4); if (left - 1 <= 0) return endMission(true, 600 + mission.cups * 150 + Math.round(mission.t) * 4); break; } }
+  if (id === 'baia') { const V = LIS.van, B = mission.order[mission.bi];
+    $('count').style.display = 'block'; $('count').textContent = 'Baie ' + mission.bi + '/' + mission.order.length + (mission.hold > 0 ? ' · fermo… ' + Math.max(0, 2 - mission.hold).toFixed(1) + ' s' : '');
+    const da = Math.abs(((V.a - B.a) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI);
+    if (v === V && Math.hypot(V.pos.x - B.p[0], V.pos.z - B.p[1]) < 1.6 && Math.hypot(V.vel.x, V.vel.z) < .8) { if (da < .3) { mission.hold += dt; if (mission.hold >= 2) { mission.hold = 0; mission.bi++; sfx('cash'); say('Baia ' + (B.k + 1) + ' presa! I carrellisti scaricano.', 2); scene.remove(mission.dest);
+        if (mission.bi >= mission.order.length) return endMission(true, 1000 + Math.round(mission.t) * 5); mission.destP = mission.order[mission.bi].p; mission.dest = marker(...mission.destP, 0xffd23f); } } else if (!mission.warn) { mission.warn = 3; say('In retromarcia! Il muso deve guardare la strada.', 2.5); } }
+    else mission.hold = 0; if (mission.warn) mission.warn = Math.max(0, mission.warn - dt); }
+  if (id === 'perdite') { $('count').style.display = 'block'; $('count').textContent = 'Perdite chiuse ' + mission.n + '/' + mission.leaks.length; }
+  if (mission && mission.t <= 0) endMission(false);
+}
+function lisEnd() { if (VRV.carry && VRV.carryWhat === 'il vassoio dei caffè') { player.mesh.remove(VRV.carry); VRV.carry = null; } if (mission.todo) for (const c of mission.todo) scene.remove(c.mk);
+  if (mission.leaks) for (const L of mission.leaks) { L.f.t = 0; scene.remove(L.pipe); const k = interact.indexOf(L.it); if (k >= 0) interact.splice(k, 1); } }
+function lisNav() { const id = mission.def.id, v = player.car, me = v ? v.pos : player.pos;
+  if (id === 'caffe') { if (!mission.tray) return [LIS.barP, 'Bancone del bar']; const c = mission.todo.filter(c => !c.done).sort((a, b) => Math.hypot(a.p[0] - me.x, a.p[1] - me.z) - Math.hypot(b.p[0] - me.x, b.p[1] - me.z))[0]; return c ? [c.p, c.name] : null; }
+  if (id === 'baia') return v === LIS.van ? [mission.destP, 'Baia ' + (mission.order[mission.bi].k + 1)] : [[LIS.van.pos.x, LIS.van.pos.z], 'Furgone C.L.M.D.'];
+  if (id === 'perdite') { const L = mission.leaks.filter(L => !L.done).sort((a, b) => Math.hypot(a.p[0] - me.x, a.p[1] - me.z) - Math.hypot(b.p[0] - me.x, b.p[1] - me.z))[0]; return L ? [L.p, 'Perdita'] : null; }
+  return null; }
+const LIS_IDS = ['caffe', 'baia', 'perdite'];
 const M_DEF = [
   { id: 'train', title: 'Trenino', pos: [TUG.pos.x + Math.sin(TUG.a) * 3.6, TUG.pos.z + Math.cos(TUG.a) * 3.6], desc: 'Porta i pacchi dalla produzione al magazzino est seguendo le linee gialle, passando a nord del palazzo rosso. Fuori dalle linee perdi pacchi!' },
   { id: 'buca', title: 'Buca e Fissa', pos: PX(684, 752), color: 0x22d3d9, desc: '' },
@@ -2565,6 +2656,9 @@ const M_DEF = [
   { id: 'fiera', title: 'Allestimento Fiera', pos: onEdge(FIERA.e, FIERA.e.L * .62, 8), desc: 'Si parte per una fiera! Porta il furgone fiscer nella baia accanto ai camion e caricalo con i prodotti giusti per il tipo di fiera. Quelli fuori tema non fanno punti.' },
   { id: 'paint', title: 'Dipingi di rosso il Rosso', pos: onEdge(edgeToward(CW.red, [-SU, CU]), edgeToward(CW.red, [-SU, CU]).L * .3, 7), desc: 'Il palazzo rosso è sbiadito dal sole! Zaino in spalla e pistolone a spruzzo: ridipingi tutte le pareti. Occhio ai colleghi: se li sporchi paghi tu la lavanderia.' },
   { id: 'cones', title: 'Slalom del Venerdì', pos: [PARK[0] + 8, PARK[1]], desc: 'Prove di frenata: abbatti 15 coni in 45 secondi con un mezzo qualsiasi.' },
+  { id: 'caffe', title: 'Giro del caffè', pos: LIS.barP ? (q => LIS.frame(q.s + 8, -q.d))(LIS.near(...LIS.barP)) : LIS.byK('bar').front, desc: 'Al Bar Zona Industriale sono pronti 5 espressi: portane uno a 4 uffici di via Lisbona prima che si raffreddino. A piedi e senza saltare!' },
+  { id: 'baia', title: 'Manovra in baia', pos: (v => [v.pos.x + Math.sin(v.a + Math.PI / 2) * 3.5, v.pos.z + Math.cos(v.a + Math.PI / 2) * 3.5])(LIS.van), desc: 'Il centro logistico C.L.M.D. aspetta il furgone elettrico: parcheggialo in retromarcia nelle baie di carico, una dopo l’altra.' },
+  { id: 'perdite', title: 'Perdite idrauliche', pos: LIS.byK('flo').front, desc: 'La rete di Flodraulik perde acqua in 5 punti di via Lisbona: chiudi tutti i getti prima che la strada si allaghi.' },
   { id: 'beton', title: 'Betoniera Express', pos: BEL.plant ? BEL.frame(BEL.near(...BEL.plant).s - 14, 9) : BEL.byK('beton').front, desc: 'Il cantiere Mantovano aspetta il calcestruzzo: guida la betoniera di Beton Venetta fino in fondo a via Belgio prima che faccia presa. Niente salti: ogni atterraggio ne rovescia un quarto!' },
   { id: 'palloncini', title: 'Palloncini in fuga', pos: BEL.gas ? BEL.frame(BEL.near(...BEL.gas).s, 9) : BEL.byK('soll').front, desc: 'Da Soll Gas Tecnici sono scappati 8 palloncini all’elio: riprendili lungo via Belgio prima che volino via.' },
   { id: 'collaudo', title: 'Collaudo in carrozzeria', pos: BEL.byK('nova').front, desc: 'La Carrozzeria Nova Pastora ha appena riverniciato un’auto: collaudala fino in fondo a via Belgio e ritorno, senza graffi.' },
@@ -3115,7 +3209,7 @@ function enterExit() {
     if (engine) engine.g.gain.setTargetAtTime(0, AC.currentTime, .1); return;
   }
   if (GOM.carry) { say('Hai una gomma in mano: montala sul monster truck (o posala sullo scaffale) prima di guidare.', 3); return; }
-  if (VRV.carry) { say('Hai una scatola di ricambi in mano: consegnala all’officina Rigatto prima di guidare.', 3); return; }
+  if (VRV.carry) { say('Hai ' + (VRV.carryWhat || 'una scatola di ricambi') + ' in mano: consegna prima di guidare.', 3); return; }
   let best = null, bd = 4.2; for (const v of vehicles) { if (v.sunk) continue; const d = Math.hypot(v.pos.x - player.pos.x, v.pos.z - player.pos.z) + (v.micro ? 1.6 : 0); if (d < bd) { bd = d; best = v; } }
   let tc = null, td = 4.8; for (const t of traffic) { const d = Math.hypot(t.pos.x - player.pos.x, t.pos.z - player.pos.z); if (d < td) { td = d; tc = t; } }
   if (tc && (!best || td < bd || tc.brand)) {
@@ -3243,12 +3337,15 @@ function startMission(d) {
   if (d.id === 'paint') { mission.t = 300; paintStart(); }
   if (VRV_IDS.includes(d.id)) vrvStart(d.id);
   if (BEL_IDS.includes(d.id)) belStart(d.id);
+  if (LIS_IDS.includes(d.id)) lisStart(d.id);
   if (d.id === 'cones') { mission.t = 45; mission.cones = []; const [cx, cz] = d.pos; for (let k = 0; k < 15; k++) { const a = k / 15 * 6.283 * 2, r = 10 + k * 1.4; const p = addProp(cone(), cx + Math.cos(a) * r, cz + Math.sin(a) * r, { kind: 'cone', r: .32, h: .8, lie: .28, mission: true }); mission.cones.push(p); } help('Sali su un mezzo qualsiasi e abbatti i coni arancioni!', 5); }
 }
 function endMission(ok, reward) {
   if (ok) setTimeout(markDone, 0);
-  const d = mission.def; $('timer').style.display = 'none'; $('count').style.display = 'none'; if (d.id === 'fiera') fieraEnd(); if (d.id === 'paint') paintEnd(ok); if (VRV_IDS.includes(d.id)) vrvEnd(); if (BEL_IDS.includes(d.id)) belEnd();
+  const d = mission.def; $('timer').style.display = 'none'; $('count').style.display = 'none'; if (d.id === 'fiera') fieraEnd(); if (d.id === 'paint') paintEnd(ok); if (VRV_IDS.includes(d.id)) vrvEnd(); if (BEL_IDS.includes(d.id)) belEnd(); if (LIS_IDS.includes(d.id)) lisEnd();
   if (mission.dest) scene.remove(mission.dest);
+  // chi finisce una missione dentro il cerchio di un'altra non la fa partire subito: si riarma quando esce dal cerchio
+  { const me = player.car ? player.car.pos : player.pos; for (const m of missions) if (m !== d && Math.hypot(m.pos[0] - me.x, m.pos[1] - me.z) < 6) m.armed = false; }
   if (mission.cones) for (const p of mission.cones) { scene.remove(p.mesh); props.splice(props.indexOf(p), 1); }
   if (ok) { big('Missione compiuta!', '+ $' + reward, 4); cash(reward); sfx('mission'); d.done = true; setTimeout(() => d.mk.visible = true, 6000); }
   else { big('Missione fallita', '', 3); sfx('fail'); d.mk.visible = true; }
@@ -3257,14 +3354,15 @@ function endMission(ok, reward) {
 function checkForkDrop(p) { if (!mission || mission.def.id !== 'fork' || p.delivered) return; const m = p.mesh.position; if (Math.hypot(m.x - mission.destP[0], m.z - mission.destP[1]) < 4) { p.delivered = true; mission.n++; sfx('pick'); say('Pallet ' + mission.n + '/3 consegnato.', 2); if (mission.n >= 3) endMission(true, 1000); } }
 function missionsUpdate(dt) {
   belTick(dt);
-  for (const d of missions) { d.mk.rotation.y += dt; const dd = Math.hypot(d.pos[0] - player.pos.x, d.pos[1] - player.pos.z); if (d.armed === false && dd > 3) d.armed = true; const mv = { delivery: VAN, fork: FORK, train: TUG, fiera: VAN, beton: BEL.mixer, collaudo: BEL.car }[d.id]; const pc = player.car; const okVeh = !pc || pc === mv || ((d.id === 'cones' || d.id === 'viale' || d.id === 'clienti' || d.id === 'palloncini') && pc); const dv = pc ? Math.hypot(d.pos[0] - pc.pos.x, d.pos[1] - pc.pos.z) : dd;
-    if (!mission && !exec.phase && !MENSA.phase && d.mk.visible && d.armed !== false && okVeh && !(pc && (d.id === 'buca' || d.id === 'paint' || d.id === 'ricambi')) && !player.ride && dv < (pc ? 5 : 1.8)) { if (d.id === 'buca') { d.armed = false; openLab(); } else startMission(d); } }
+  for (const d of missions) { d.mk.rotation.y += dt; const dd = Math.hypot(d.pos[0] - player.pos.x, d.pos[1] - player.pos.z); if (d.armed === false && dd > 3) d.armed = true; const mv = { delivery: VAN, fork: FORK, train: TUG, fiera: VAN, beton: BEL.mixer, collaudo: BEL.car, baia: LIS.van }[d.id]; const pc = player.car; const okVeh = !pc || pc === mv || ((d.id === 'cones' || d.id === 'viale' || d.id === 'clienti' || d.id === 'palloncini' || d.id === 'perdite') && pc); const dv = pc ? Math.hypot(d.pos[0] - pc.pos.x, d.pos[1] - pc.pos.z) : dd;
+    if (!mission && !exec.phase && !MENSA.phase && d.mk.visible && d.armed !== false && okVeh && !(pc && (d.id === 'buca' || d.id === 'paint' || d.id === 'ricambi' || d.id === 'caffe')) && !player.ride && dv < (pc ? 5 : 1.8)) { if (d.id === 'buca') { d.armed = false; openLab(); } else startMission(d); } }
   if (!mission) return;
   mission.t -= dt; const t = Math.max(0, mission.t); $('timer').textContent = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); $('timer').style.color = t < 10 ? '#ff4f6a' : '#fff';
   const id = mission.def.id;
   if (id === 'fiera') { fieraUpdate(dt); if (mission && mission.t <= 0) endMission(false); return; }
   if (VRV_IDS.includes(id)) return vrvUpdate(dt);
   if (BEL_IDS.includes(id)) return belUpdate(dt);
+  if (LIS_IDS.includes(id)) return lisUpdate(dt);
   if (id === 'cones') { $('count').style.display = 'block'; $('count').textContent = 'Coni ' + mission.n + '/15'; if (mission.n >= 15) return endMission(true, 600); }
   if (id === 'train') { const n = trainParcels(); $('count').style.display = 'block'; $('count').textContent = 'Pacchi ' + n + '/12';
     if (player.car === TUG) { if (pathDist(TUG.pos.x, TUG.pos.z) > 2.1) { mission.off += dt; if (mission.off > 1) { mission.off = 0; dropParcel(); say('Fuori dalle linee gialle: un pacco è caduto!', 2); if (trainParcels() === 0) return endMission(false); } } else mission.off = Math.max(0, mission.off - dt); }
@@ -3302,6 +3400,7 @@ function radar() {
   for (const o of ODD) if (!o.got) blip(o.x, o.z, '#b06bff', 5);
   if (mission && mission.destP) blip(mission.destP[0], mission.destP[1], '#ffd23f', 10);
   if (mission && mission.todo) for (const c of mission.todo) if (!c.done) blip(c.p[0], c.p[1], '#ffd23f', 7);
+  if (mission && mission.leaks) for (const L of mission.leaks) if (!L.done) blip(L.p[0], L.p[1], '#3aa0ff', 7);
   if (mission && mission.gates && VRV_GATES[mission.gi]) blip(VRV_GATES[mission.gi].x, VRV_GATES[mission.gi].z, '#ffd23f', 9);
   if (mission && mission.def.id === 'delivery' && player.car !== VAN) blip(VAN.pos.x, VAN.pos.z, '#3aa0ff', 8);
   if (mission && mission.def.id === 'fork' && player.car !== FORK) blip(FORK.pos.x, FORK.pos.z, '#3aa0ff', 8);
@@ -3836,6 +3935,9 @@ const CIRCLE_INFO = {
   fiera: ['Missione · Allestimento Fiera', 'Parcheggia il furgone fiscer nella baia FIERE accanto ai camion e caricalo coi prodotti giusti per la fiera estratta: elettricista, carpentiere, edilizia, hobbysta o idraulico. Entra nel cerchio per iniziare (a piedi o col furgone).', '#ff4fa3'],
   paint: ['Missione · Dipingi di rosso il Rosso', 'Il palazzo rosso è sbiadito: prendi lo zaino col pistolone a spruzzo e ridipingi tutte le pareti (almeno il 90%). Se spruzzi i colleghi paghi la lavanderia! Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
   cones: ['Missione · Slalom del Venerdì', 'Abbatti 15 coni in 45 secondi con un mezzo qualsiasi. Entra nel cerchio per iniziare (a piedi o già a bordo del mezzo).', '#ff4fa3'],
+  caffe: ['Missione · Giro del caffè', 'Prendi il vassoio al bancone del Bar Zona Industriale e porta un espresso a 4 uffici di via Lisbona. A piedi e senza saltare: ogni salto rovescia una tazzina. Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
+  baia: ['Missione · Manovra in baia', 'Parcheggia in retromarcia il furgone elettrico C.L.M.D. nelle 3 baie di carico, muso verso la strada, fermo per 2 secondi. Entra nel cerchio per iniziare (a piedi o col furgone).', '#ff4fa3'],
+  perdite: ['Missione · Perdite idrauliche', 'Chiudi i 5 getti d’acqua della rete Flodraulik lungo via Lisbona: raggiungili e premi E a piedi. Entra nel cerchio per iniziare.', '#ff4fa3'],
   beton: ['Missione · Betoniera Express', 'Guida la betoniera di Beton Venetta fino al cantiere Mantovano in fondo a via Belgio prima che il calcestruzzo faccia presa. Ogni atterraggio da un salto ne rovescia un quarto. Entra nel cerchio per iniziare (a piedi o con la betoniera).', '#ff4fa3'],
   palloncini: ['Missione · Palloncini in fuga', 'Riprendi gli 8 palloncini all’elio scappati da Soll Gas Tecnici: volano lungo via Belgio e salgono piano. Usa salti e rampe per quelli alti. Entra nel cerchio per iniziare.', '#ff4fa3'],
   collaudo: ['Missione · Collaudo in carrozzeria', 'Prova l’auto appena riverniciata dalla Carrozzeria Nova Pastora: fino in fondo a via Belgio e ritorno, senza urti né atterraggi duri. Entra nel cerchio per iniziare (a piedi o con l’auto).', '#ff4fa3'],
@@ -3848,7 +3950,7 @@ function labelSprite(title, sub, col) {
   const t = ctex(512, 150, (g, w, h) => { g.fillStyle = 'rgba(16,10,40,.82)'; g.beginPath(); g.roundRect ? g.roundRect(4, 4, w - 8, h - 8, 24) : g.rect(4, 4, w - 8, h - 8); g.fill(); g.strokeStyle = col; g.lineWidth = 6; g.stroke(); g.textAlign = 'center'; g.fillStyle = col; g.font = 'bold 50px Arial, sans-serif'; g.fillText(title, w / 2, 66); g.fillStyle = '#fff'; g.font = '30px Arial, sans-serif'; g.fillText(sub, w / 2, 112); });
   t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, fog: false })); s.scale.set(7.2, 2.1, 1); s.position.y = 5.4; return s;
 }
-const SHORT = { train: ['Trenino', 'missione'], buca: ['Buca e Fissa', 'minigioco'], delivery: ['Consegna Express', 'missione'], fork: ['Muletto Mania', 'missione'], cones: ['Slalom del Venerdì', 'missione'], paint: ['Dipingi il Rosso', 'missione'], fiera: ['Allestimento Fiera', 'missione'], beton: ['Betoniera Express', 'missione'], palloncini: ['Palloncini in fuga', 'missione'], collaudo: ['Collaudo', 'missione'], viale: ['GP del Viale', 'missione'], ricambi: ['Ricambi Rigatto', 'missione'], clienti: ['Giro clienti', 'missione'], rebrand: ['Officina rebranding', 'furgoni concorrenza'] };
+const SHORT = { train: ['Trenino', 'missione'], buca: ['Buca e Fissa', 'minigioco'], delivery: ['Consegna Express', 'missione'], fork: ['Muletto Mania', 'missione'], cones: ['Slalom del Venerdì', 'missione'], paint: ['Dipingi il Rosso', 'missione'], fiera: ['Allestimento Fiera', 'missione'], caffe: ['Giro del caffè', 'missione'], baia: ['Manovra in baia', 'missione'], perdite: ['Perdite idrauliche', 'missione'], beton: ['Betoniera Express', 'missione'], palloncini: ['Palloncini in fuga', 'missione'], collaudo: ['Collaudo', 'missione'], viale: ['GP del Viale', 'missione'], ricambi: ['Ricambi Rigatto', 'missione'], clienti: ['Giro clienti', 'missione'], rebrand: ['Officina rebranding', 'furgoni concorrenza'] };
 const circles = missions.map(d => ({ id: d.id, mk: d.mk, x: d.pos[0], z: d.pos[1], def: d }));
 circles.push({ id: 'rebrand', mk: rebrandMk, x: REBRAND[0], z: REBRAND[1] });
 for (const c of circles) { const [a, b] = SHORT[c.id]; c.lbl = labelSprite(a, b, CIRCLE_INFO[c.id][2]); c.mk.add(c.lbl); }
@@ -3911,6 +4013,7 @@ function navTarget() {
     if (id === 'paint') return paintNav();
     if (VRV_IDS.includes(id)) return vrvNav();
     if (BEL_IDS.includes(id)) return belNav();
+    if (LIS_IDS.includes(id)) return lisNav();
     if (id === 'cones') { const c = (mission.cones || []).filter(p => !p.hit).sort((a, b) => a.mesh.position.distanceTo(player.pos) - b.mesh.position.distanceTo(player.pos))[0]; return c ? [[c.mesh.position.x, c.mesh.position.z], 'Coni'] : null; }
     return null; }
   if (v && v.brand) return [REBRAND, 'Officina rebranding'];
@@ -4563,7 +4666,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
