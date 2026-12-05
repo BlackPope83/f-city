@@ -80,6 +80,16 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   (`beton`, consegna al cantiere, ogni atterraggio da un salto rovescia il 25%), **Palloncini in fuga** (`palloncini`, 8 palloncini
   all'elio `BEL.balloons` che volano lungo la via e salgono), **Collaudo in carrozzeria** (`collaudo`, andata e ritorno senza
   graffi: `v.bumps` conta urti contro muri/auto e atterraggi duri).
+- `Via Lisbona: le attività vere` — stesso schema (`kitTools` aggiunge `frame`/`yard`/`place`/`col` alla via): **Cinetics Software**
+  (Cinetix, n. 1, OSM 44), **Studio di osteopatia** (n. 7, OSM 250, senza nomi di persona), **Bar Zona Industriale** (n. 14, OSM 109 +
+  bancone all'aperto con dehors: espresso come al Bar L'Olmo, `LIS.barP`), **Centro direzionale Lisbona 28** (n. 28/28a-b, OSM 198 alzato
+  a 7 piani in `TALLER`, insegna in alto `top`, targa delle aziende ospitate), **Flodraulik** (Flodraulic, OSM 65, tubi), **C.L.M.D.
+  Centro logistico** (Centro Logistico Distribuzione Merci, OSM 222: 3 baie di carico `LIS.bays`, furgoni elettrici con livrea
+  `LIS_VAN_B`, guidabile `LIS.van`). La banca del n. 6 è già nel palazzo Banca Adria (OSM 196). Missioni (`LIS_IDS`,
+  `lisStart`/`lisUpdate`/`lisEnd`/`lisNav`): **Giro del caffè** (`caffe`, vassoio con 5 espressi `lisTray` in `VRV.carry` /
+  `VRV.carryWhat`, 4 uffici a piedi, ogni salto rovescia una tazzina), **Manovra in baia** (`baia`, furgone in retromarcia nelle
+  3 baie, muso verso la strada, fermo 2 s), **Perdite idrauliche** (`perdite`, 5 getti `fountains` da chiudere con E).
+  Finendo una missione dentro il cerchio di un'altra, quella resta disarmata (`armed = false`) finché non esci dal cerchio.
 - `Spazio 21: campi da padel` — `COURTS` (2 padel + 1 beach volley accanto alla cupola), minigioco `SPORT` contro un NPC:
   `sportStart`, `sportHit`, `ballStep`, `sportPredict`, `sportUpdate`, `sportEnd`. Si inizia **guardando l'avversario** e premendo
   E (`sportLook`: direzione del personaggio o della telecamera, fino a 24 m). In partita E = colpisci (mobile "Colpo"), Q = esci.
@@ -164,6 +174,7 @@ python3 tests/veh_test.py      # trenino, muletto e monster truck con il pilota 
 python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del Corso
 python3 tests/viale_test.py    # Viale della Regione Veneto: attività vere e le 3 missioni della via
 python3 tests/belgio_test.py   # via Belgio: attività vere, betoniera, palloncini, collaudo
+python3 tests/lisbona_test.py  # via Lisbona: attività vere, giro del caffè, baie di carico, perdite idrauliche
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
 Facoltativo, per lavorare offline: copia three.js 0.160 (`build/three.module.js`) in `vendor/three.module.js`.
