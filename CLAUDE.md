@@ -101,8 +101,8 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   sollevatore, auto quasi a secco `CSU.car`), armadietto **InPosta** (InPost, accanto al distributore, `CSU.lockerP`), cartello del
   mercato agroalimentare (n. 50, fuori mappa). Già presenti: Banca Adria/All'Olmo (n. 23), fiscer (n. 25), Eni (n. 29), Centro Porsche
   (n. 35, tetto fotovoltaico). Tesla in realtà è in via Portogallo 11. Altezze e tetti dalla foto aerea (`TALLER`, `ROOF_FIX`).
-  Missioni (`CSU_IDS`, `csuStart`/`csuUpdate`/`csuEnd`/`csuNav`): **Navetta del Tulipan** (`navetta`, 3 ospiti col trolley `csuGuest`
-  da prendere in auto, poi alla reception), **Pacchi InPosta** (`pacchi`, a piedi, pila di 4 pacchi `csuParcels` in `VRV.carry`),
+  Missioni (`CSU_IDS`, `csuStart`/`csuUpdate`/`csuEnd`/`csuNav`): **Navetta del Tulipan** (`navetta`, pulmino dell'hotel `CSU.shuttle`
+  parcheggiato davanti al Tulipan Inn, obbligatorio: 3 ospiti col trolley `csuGuest` da prendere, poi alla reception), **Pacchi InPosta** (`pacchi`, a piedi, pila di 4 pacchi `csuParcels` in `VRV.carry`),
   **A secco fino all'Eni** (`secco`, benzina al 10% e consumo extra col quadrato della velocità: oltre ~70 km/h non si arriva alle
   `pumps`).
 - `Via Portogallo: le attività vere` — il civico 11 è il centro all'ingrosso dei grossisti (`VPO`, polilinea vie OSM 43/88/129/99).
@@ -122,6 +122,8 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
 - `Spazio 21: campi da padel` — `COURTS` (2 padel + 1 beach volley accanto alla cupola), minigioco `SPORT` contro un NPC:
   `sportStart`, `sportHit`, `ballStep`, `sportPredict`, `sportUpdate`, `sportEnd`. Si inizia **guardando l'avversario** e premendo
   E (`sportLook`: direzione del personaggio o della telecamera, fino a 24 m). In partita E = colpisci (mobile "Colpo"), Q = esci.
+- Pulmino 9 posti stile T6 (`VT.t6`, `t6Body(color, livery)`: muso corto inclinato, fascia vetrata continua, porta scorrevole,
+  barre sul tetto; `livery` = texture sulla fiancata sotto i finestrini). Nel traffico (~5 su 34, colori `T6COL`) e catturabile.
 - `micromobilità` — tipi `scooter`/`bike`/`skate`/`skates`/`uni` (monociclo elettrico) in `VT` (`micro: true`): `microBody`, pose `microPose`,
   pattini spostati sulle ginocchia con `microWear`/`microUnwear`; in piscina il mezzo torna a casa e tu nuoti.
 - Traffico: **tutte le auto si catturano** (ti metti davanti, si fermano, E): `borrowCar` le trasforma in veicoli guidabili, chi

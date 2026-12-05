@@ -1271,6 +1271,7 @@ const VT = {
   sedan: { name: 'Berlina', max: 36, acc: 14, turn: 2.3, r: 1.1, len: 4.4, wid: 1.8 },
   sports: { name: 'Saetta Rosa', max: 50, acc: 22, turn: 2.6, r: 1.1, len: 4.5, wid: 1.9 },
   van: { name: 'Furgone fiscer', max: 29, acc: 10, turn: 2, r: 1.25, len: 5.4, wid: 2.1 },
+  t6: { name: 'Pulmino 9 posti', max: 34, acc: 12, turn: 2.2, r: 1.2, len: 4.9, wid: 1.95 },
   fork: { name: 'Muletto fiscer', max: 9, acc: 7, turn: 3.2, r: 1, len: 2.8, wid: 1.3 },
   ev: { name: 'Elettrica', max: 46, acc: 26, turn: 2.4, r: 1.1, len: 4.6, wid: 1.9 },
   monster: { name: 'Monster truck', max: 32, acc: 16, turn: 2.1, r: 1.6, len: 5, wid: 3 },
@@ -1433,6 +1434,46 @@ function ducatoBody(color) {
   const wheels = [];
   for (const [u, f] of [[D.wb[1], 1], [D.wb[0], 0]]) for (const s of [-1, 1]) { const w = niceWheel(D.wr, .27); w.position.set(s * (hw - .14), D.wr, u); g.add(w); wheels.push({ m: w, front: f }); }
   g.userData = { body, base: body.color.clone(), wheels, sides, isDucato: true }; return g;
+}
+
+// pulmino 9 posti stile T6: 4,9 m x 1,9 m, 1,98 m d'altezza, muso corto inclinato, finestrini su tutta la fiancata; front = +z
+const T6 = { W: 1.92, bev: .07, wb: [-1.45, 1.55], wr: .34, ar: .43, vb: .38,
+  p: [[-2.42, .4], [-2.46, 1.88], [-2.36, 1.98], [1.0, 1.98], [1.35, 1.86], [2.05, 1.15], [2.4, 1.02], [2.47, .82], [2.47, .4]] };
+function t6Body(color, livery) {
+  const g = new THREE.Group(); const body = std({ color: color === undefined ? 0xf4f4f2 : color, roughness: .3, metalness: .35 }); const T2 = ducMat;
+  const add = (geo, m, x = 0, y = 0, z = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = true; g.add(me); return me; };
+  const D = T6, hw = D.W / 2;
+  add(sideExtrude(D.p, [[D.wb[1], D.ar, D.vb], [D.wb[0], D.ar, D.vb]], D.W, D.bev, 't6Body'), body);
+  // fascia vetrata continua (parabrezza + finestrini) e lunotto
+  add(polyExtrude([[-2.3, 1.2], [-2.3, 1.8], [1.15, 1.8], [1.36, 1.9], [2.1, 1.16]], D.W + .03, 't6Glass'), carGlassM);
+  add(new THREE.BoxGeometry(D.W - .32, .56, .04), carGlassM, 0, 1.5, -2.47).castShadow = false;
+  for (const z of [.75, -.85]) add(new THREE.BoxGeometry(D.W + .05, .62, .1), body, 0, 1.5, z); // montanti B e C
+  const sides = [];
+  for (const s of [-1, 1]) {
+    add(new THREE.BoxGeometry(.02, 1.0, .025), T2.trim, s * (hw + .01), .78, .62).castShadow = false; // porta scorrevole
+    add(new THREE.BoxGeometry(.02, .02, 1.15), T2.trim, s * (hw + .01), 1.82, -.05).castShadow = false; // binario porta
+    add(new THREE.BoxGeometry(.04, .07, .18), T2.trim, s * (hw + .02), 1.05, .4).castShadow = false; // maniglia
+    add(new THREE.BoxGeometry(.03, .1, 4.3), T2.trim, s * (hw + .01), .52, 0).castShadow = false; // fascia paracolpi
+    add(rbox(.08, .2, .26, .03), T2.trim, s * (hw + .12), 1.36, 1.55); // specchietti
+    add(new THREE.BoxGeometry(.03, .05, .1), T2.amber, s * (hw + .02), .95, 1.95).castShadow = false;
+    if (livery) { const pl = add(new THREE.PlaneGeometry(3.2, .56), lam({ map: livery, transparent: true }), s * (hw + .012), .88, -.55); pl.rotation.y = s * Math.PI / 2; pl.castShadow = false; sides.push(pl); }
+  }
+  // muso: griglia nera a listelli cromati, fari allungati, paraurti, targa
+  add(rbox(D.W + .02, .34, .3, .06), T2.trim, 0, .55, 2.36);
+  add(rbox(1.0, .26, .08, .03), T2.trim, 0, .9, 2.44);
+  for (let k = 0; k < 3; k++) add(new THREE.BoxGeometry(.92, .02, .02), T2.steel, 0, .82 + k * .08, 2.485).castShadow = false;
+  for (const s of [-1, 1]) { const hl = add(rbox(.4, .14, .1, .03), headM, s * .68, .94, 2.42); hl.rotation.y = s * .18; add(new THREE.BoxGeometry(.14, .05, .04), T2.amber, s * .74, .6, 2.52).castShadow = false; }
+  add(new THREE.CylinderGeometry(.09, .09, .02, 18).rotateX(Math.PI / 2), T2.steel, 0, .9, 2.49).castShadow = false; // stemma tondo
+  add(plateGeo, plateM, 0, .52, 2.52);
+  // coda: portellone, fanali verticali, paraurti
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(.16, .5, .06), tailM, s * (hw - .1), 1.05, -2.45);
+  add(rbox(D.W, .24, .28, .05), T2.trim, 0, .52, -2.4);
+  add(new THREE.BoxGeometry(.4, .06, .04), T2.trim, 0, 1.05, -2.47).castShadow = false;
+  add(plateGeo, plateM, 0, .82, -2.48);
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(.04, .04, 3.2), T2.trim, s * .7, 2.0, -.6).castShadow = false; // barre portatutto
+  const wheels = [];
+  for (const [u, f] of [[D.wb[1], 1], [D.wb[0], 0]]) for (const s of [-1, 1]) { const w = niceWheel(D.wr, .24); w.position.set(s * (hw - .12), D.wr, u); g.add(w); wheels.push({ m: w, front: f }); }
+  g.userData = { body, base: body.color.clone(), wheels, sides, isT6: true }; return g;
 }
 
 // golf cart (security patrol): white body, red roof, light bar
@@ -1735,6 +1776,7 @@ function carBody(type, color, style) {
   if (type === 'monster') return monsterBody(color === undefined ? RED : color);
   if (type === 'mixer') return mixerBody(color);
   if (type === 'van') return ducatoBody();
+  if (type === 't6') return t6Body(color);
   if (type === 'cart') return cartBody();
   if (type === 'fork') return forkBody();
   const g = new THREE.Group(); const body = std({ color, roughness: .35, metalness: .3 }); const wheels = []; const S = (geo, m, x, y, z) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = true; g.add(me); return me; };
@@ -1904,10 +1946,11 @@ function spawnTraffic(t, far, relaxed) {
   }
   if (!relaxed) spawnTraffic(t, far, true);
 }
+const T6COL = [0x1d3557, 0xf4f4f4, 0x8a1c2b, 0x3c6e47, 0x9aa3ad, 0xe9a23b];
 const TCOL = [0xf4f4f4, 0xffd23f, 0x22d3d9, 0xff8fc8, 0x9be27a, 0xc8102e, 0x333333, 0xf7a072];
 const RB_PTS = []; MAP.r.forEach(r => { if (r.j === 'roundabout' || r.j === 'circular') RB_PTS.push(...r.p); });
 const nearRB = (x, z, R) => RB_PTS.some(p => (p[0] - x) ** 2 + (p[1] - z) ** 2 < R * R);
-for (let k = 0; k < (LOWGPU ? 24 : 34); k++) { const mesh = carBody(k % 5 === 4 ? 'van' : 'sedan', TCOL[k % TCOL.length]); mesh.rotation.order = 'YXZ'; scene.add(mesh); const t = { mesh, pos: new V3(), a: 0, r: 1.15, kind: k % 5 === 4 ? 'van' : 'sedan' }; spawnTraffic(t, false); traffic.push(t); }
+for (let k = 0; k < (LOWGPU ? 24 : 34); k++) { const kind = k % 5 === 4 ? 'van' : k % 6 === 2 ? 't6' : 'sedan'; const mesh = carBody(kind, kind === 't6' ? T6COL[k % T6COL.length] : TCOL[k % TCOL.length]); mesh.rotation.order = 'YXZ'; scene.add(mesh); const t = { mesh, pos: new V3(), a: 0, r: 1.15, kind }; spawnTraffic(t, false); traffic.push(t); }
 { const n = LOWGPU ? 4 : 7; for (let k = 0; k < n * 2; k++) { const cab = k % 2 === 0; const mesh = cab ? smoothCar('cabrio', [0xff4fa3, 0xf4f4f4, 0x22d3d9, 0xc8102e, 0xffd23f, 0x1d3557, 0xff8a65][(k / 2) % 7]) : carBody('sedan', TCOL[(k * 3) % TCOL.length]); mesh.rotation.order = 'YXZ'; scene.add(mesh); const t = { mesh, pos: new V3(), a: 0, r: 1.15, pref: true, cabrio: cab }; if (cab) t.driver = cabrioDriver(mesh, k / 2); t.kind = 'sedan'; spawnTraffic(t, false); traffic.push(t); } }
 function trafficUpdate(dt) {
   for (const t of traffic) {
@@ -2707,7 +2750,10 @@ streetPlates(CSU, 'CORSO STATI UNITI', [60, CSU.len - 60]);
   const can = boxM(6, .35, 4, lam({ color: 0xf4f1ea })); put(can, e, u, 3.4, 2); can.castShadow = true;
   for (const d of [-2.6, 2.6]) { const p = boxM(.2, 3.4, .2, lam({ color: 0x3f2a63 })); put(p, e, u + d, 1.7, 3.7); }
   const fl = [0x3f2a63, 0x2e8b57, 0xc8102e]; fl.forEach((c, k) => { const [x, z] = onEdge(e, e.L * .55 + k * 2.2, 5); if (blocked(x, z)) return; const pole = boxM(.12, 7, .12, lam({ color: 0xdfe2e6 })); pole.position.set(x, 3.5, z); scene.add(pole); const fg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1), new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide })); fg.position.set(x + .8 * e.t[0], 6.3, z + .8 * e.t[1]); fg.rotation.y = e.ang; scene.add(fg); addBoxCol(x, z, .3, .3, 0, 7); });
-  for (let k = 0; k < 3; k++) { const [x, z] = onEdge(e, e.L * (.62 + k * .12), 11); if (blocked(x, z) || onCarriageway(x, z)) continue; const c = carBody('sedan', [0x1d1f24, 0xe8e8e8, 0x7a1f2b][k]); c.position.set(x, 0, z); c.rotation.y = e.ang + Math.PI / 2; scene.add(c); addBoxCol(x, z, 1.9, 4.5, e.ang + Math.PI / 2, 1.5); }
+  { const [x, z] = onEdge(e, e.L * .62, 11); CSU.shuttle = addVehicle('t6', x, z, e.ang + Math.PI / 2, 0x5b3f8c, { name: 'Navetta Tulipan Inn', fuel: 1 }); scene.remove(CSU.shuttle.mesh); // il pulmino dell'hotel, nel parcheggio
+    const m = t6Body(0x5b3f8c, ctex(512, 90, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#3f2a63'; g.fillRect(0, h - 10, w, 10); g.font = 'bold 40px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TULIPAN INN', w / 2, 30); g.font = 'bold 22px Arial'; g.fillStyle = '#2e8b57'; g.fillText('NAVETTA OSPITI · HOTEL ★★★', w / 2, 64); }));
+    m.rotation.order = 'YXZ'; m.position.copy(CSU.shuttle.pos); m.rotation.y = CSU.shuttle.a; scene.add(m); CSU.shuttle.mesh = m; }
+  for (let k = 1; k < 3; k++) { const [x, z] = onEdge(e, e.L * (.62 + k * .12), 11); if (blocked(x, z) || onCarriageway(x, z)) continue; const c = carBody('sedan', [0x1d1f24, 0xe8e8e8, 0x7a1f2b][k]); c.position.set(x, 0, z); c.rotation.y = e.ang + Math.PI / 2; scene.add(c); addBoxCol(x, z, 1.9, 4.5, e.ang + Math.PI / 2, 1.5); }
   const [hx, hz] = onEdge(e, u, 1.3); CSU.hotelP = [hx, hz];
   interact.push({ x: hx, z: hz, r: 2, label: 'riposare sul divanetto della hall', act: () => { player.energy = 1; sfx('coffee'); say('Divanetto del Tulipan Inn: energia al massimo, e niente conto della camera.', 3); } }); } }
 // palazzina del n. 56: lucernario sul tetto
@@ -2732,8 +2778,8 @@ function csuParcels() { if (VRV.carry) { say(VRV.carryWhat === 'i pacchi InPosta
   g.position.set(0, .95, .4); player.mesh.add(g); VRV.carry = g; VRV.carryWhat = 'i pacchi InPosta'; mission.got = true; sfx('pick'); say('4 pacchi ritirati: consegnali lungo il Corso (a piedi).', 3); }
 function csuStart(id) {
   if (id === 'navetta') { mission.t = 150; mission.on = 0; const pts = [[CSU.front(274, 9), 'Centro Porsche'], [CSU.front(15, 10), 'Ingresso fiscer'], [CSU.byK('seren') ? CSU.byK('seren').front : CSU.front(131, 9), 'Serenissimo Service']];
-    mission.todo = pts.map(([p, name], k) => ({ p, name, m: csuGuest(p, k), mk: marker(...p, 0xffd23f) })); mission.destP = CSU.hotelP || CSU.front(220, 8); mission.dropped = false;
-    help('<b>Navetta del Tulipan</b>: tre ospiti dell’hotel aspettano col trolley lungo il Corso. Vai a prenderli con un’auto (fermati accanto a loro) e portali tutti alla <kbd>reception del Tulipan Inn</kbd>.', 8); }
+    mission.todo = pts.map(([p, name], k) => ({ p, name, m: csuGuest(p, k), mk: marker(...p, 0xffd23f) })); mission.destP = CSU.hotelP || CSU.front(220, 8); mission.dropped = false; if (player.car !== CSU.shuttle) resetVehicle(CSU.shuttle);
+    help('<b>Navetta del Tulipan</b>: tre ospiti dell’hotel aspettano col trolley lungo il Corso. Sali sulla <kbd>navetta</kbd> parcheggiata davanti all’hotel, vai a prenderli (fermati accanto a loro) e portali tutti alla <kbd>reception del Tulipan Inn</kbd>.', 8); }
   if (id === 'pacchi') { mission.t = 180; mission.got = false; mission.todo = [['u56', CSU.front(135, 7)], ['tulip', CSU.hotelP || CSU.front(220, 7)], ['porsche', CSU.front(274, 7)], ['fiscer', CSU.front(15, 9)]].map(([k, p]) => ({ k, p, name: { u56: 'Uffici del n. 56', tulip: 'Reception Tulipan Inn', porsche: 'Centro Porsche', fiscer: 'Reception fiscer' }[k], line: { u56: CSU.byK('u56') ? CSU.byK('u56').line : '', tulip: '«Il pacco della suite 12! Finalmente il cuscino ortopedico.»', porsche: '«I tappetini nuovi della 911, grazie: guai a chi li sporca.»', fiscer: '«Altri campioni di DuoPower: mettili in fondo al corridoio.»' }[k] }));
     for (const c of mission.todo) c.mk = marker(...c.p, 0xffd23f); mission.destP = CSU.lockerP;
     help('<b>Pacchi InPosta</b>: ritira i 4 pacchi all’<kbd>armadietto InPosta</kbd> accanto al distributore (<kbd>E</kbd>) e consegnali a piedi lungo il Corso Stati Uniti prima della chiusura.', 8); }
@@ -2743,10 +2789,10 @@ function csuStart(id) {
 function csuUpdate(dt) {
   const id = mission.def.id, v = player.car, me = v ? v.pos : player.pos;
   if (id === 'navetta') { const left = mission.todo.filter(c => !c.on).length; $('count').style.display = 'block'; $('count').textContent = left ? 'Ospiti a bordo ' + mission.on + '/' + mission.todo.length : 'Tutti a bordo: alla reception!';
-    for (const c of mission.todo) if (!c.on) { c.m.rotation.y += dt * 1.5 * Math.sin(mission.t * 2 + c.p[0]); if (v && !v.micro && Math.hypot(v.pos.x - c.p[0], v.pos.z - c.p[1]) < 4.5 && Math.hypot(v.vel.x, v.vel.z) < 2) { c.on = true; mission.on++; scene.remove(c.m); scene.remove(c.mk); sfx('pick'); say(c.name + ': «Grazie del passaggio! Il trolley lo tengo sulle ginocchia.» (' + mission.on + '/' + mission.todo.length + ')', 3); } }
-    else if (v && v.micro && Math.hypot(v.pos.x - c.p[0], v.pos.z - c.p[1]) < 4.5 && !mission.warn) { mission.warn = 3; say('Sul monopattino non ci sta un ospite col trolley: serve un’auto!', 2.5); }
+    for (const c of mission.todo) if (!c.on) { c.m.rotation.y += dt * 1.5 * Math.sin(mission.t * 2 + c.p[0]); if (v && v === CSU.shuttle && Math.hypot(v.pos.x - c.p[0], v.pos.z - c.p[1]) < 4.5 && Math.hypot(v.vel.x, v.vel.z) < 2) { c.on = true; mission.on++; scene.remove(c.m); scene.remove(c.mk); sfx('pick'); say(c.name + ': «Grazie del passaggio! Il trolley lo tengo sulle ginocchia.» (' + mission.on + '/' + mission.todo.length + ')', 3); } }
+    else if (v && v !== CSU.shuttle && Math.hypot(v.pos.x - c.p[0], v.pos.z - c.p[1]) < 4.5 && !mission.warn) { mission.warn = 3; say(v.micro ? 'Sul monopattino non ci sta un ospite col trolley: serve la navetta dell’hotel!' : '«Io salgo solo sulla navetta del Tulipan, grazie!»', 2.5); }
     if (mission.warn) mission.warn = Math.max(0, mission.warn - dt);
-    if (!left && v && Math.hypot(me.x - mission.destP[0], me.z - mission.destP[1]) < 6 && Math.hypot(v.vel.x, v.vel.z) < 2) { sfx('cash'); say('Ospiti consegnati al Tulipan Inn: check-in fatto, mancia in arrivo!', 3); return endMission(true, 900 + Math.round(mission.t) * 4); } }
+    if (!left && v === CSU.shuttle && Math.hypot(me.x - mission.destP[0], me.z - mission.destP[1]) < 6 && Math.hypot(v.vel.x, v.vel.z) < 2) { sfx('cash'); say('Ospiti consegnati al Tulipan Inn: check-in fatto, mancia in arrivo!', 3); return endMission(true, 900 + Math.round(mission.t) * 4); } }
   if (id === 'pacchi') { const left = mission.todo.filter(c => !c.done).length; $('count').style.display = 'block'; $('count').textContent = mission.got ? 'Pacchi consegnati ' + (mission.todo.length - left) + '/' + mission.todo.length : 'Ritira i pacchi all’armadietto InPosta';
     if (mission.got && !v) for (const c of mission.todo) if (!c.done && Math.hypot(me.x - c.p[0], me.z - c.p[1]) < 2.6) { c.done = true; scene.remove(c.mk); const b = mission.boxM.pop(); if (b) b.parent.remove(b); sfx('cash'); say(c.name + ': ' + c.line, 3.5); if (left - 1 <= 0) return endMission(true, 700 + Math.round(mission.t) * 3); break; } }
   if (id === 'secco') { const V = CSU.car, sp = Math.hypot(V.vel.x, V.vel.z); $('count').style.display = 'block'; $('count').textContent = 'Benzina ' + Math.max(0, V.fuel * 100).toFixed(1) + '% · ' + Math.round(sp * 3.6) + ' km/h';
@@ -2759,7 +2805,7 @@ function csuEnd() { if (VRV.carry && VRV.carryWhat === 'i pacchi InPosta') { pla
   if (mission.todo) for (const c of mission.todo) { scene.remove(c.mk); if (c.m) scene.remove(c.m); }
   if (mission.def.id === 'secco' && CSU.car) CSU.car.fuel = .1; }
 function csuNav() { const id = mission.def.id, v = player.car, me = v ? v.pos : player.pos, near = L => L.sort((a, b) => Math.hypot(a.p[0] - me.x, a.p[1] - me.z) - Math.hypot(b.p[0] - me.x, b.p[1] - me.z))[0];
-  if (id === 'navetta') { const c = near(mission.todo.filter(c => !c.on)); return c ? [c.p, c.name] : [mission.destP, 'Tulipan Inn']; }
+  if (id === 'navetta') { if (v !== CSU.shuttle) return [[CSU.shuttle.pos.x, CSU.shuttle.pos.z], 'Navetta del Tulipan']; const c = near(mission.todo.filter(c => !c.on)); return c ? [c.p, c.name] : [mission.destP, 'Tulipan Inn']; }
   if (id === 'pacchi') { if (!mission.got) return [CSU.lockerP, 'Armadietto InPosta']; const c = near(mission.todo.filter(c => !c.done)); return c ? [c.p, c.name] : null; }
   if (id === 'secco') { if (v !== CSU.car) return [[CSU.car.pos.x, CSU.car.pos.z], 'Auto del cliente']; const p = pumps.slice().sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0]; return p ? [[p.x, p.z], 'Pompe Eni'] : null; }
   return null; }
@@ -2868,7 +2914,7 @@ const M_DEF = [
   { id: 'collaudo', title: 'Collaudo in carrozzeria', pos: BEL.byK('nova').front, desc: 'La Carrozzeria Nova Pastora ha appena riverniciato un’auto: collaudala fino in fondo a via Belgio e ritorno, senza graffi.' },
   { id: 'viale', title: 'Gran Premio del Viale', pos: (a => [a.x + a.t[1] * 9, a.z - a.t[0] * 9])(VRV.at(4)), desc: 'Gara lungo Viale della Regione Veneto: passa sotto le 8 porte, in ordine, con un mezzo qualsiasi. Traffico e rampe compresi!' },
   { id: 'ricambi', title: 'Ricambi per il Rigatto', pos: VRV.byK('fop').front, desc: 'All’officina F.lli Rigatto c’è un camion fermo: porta a piedi tre scatole di cinghie e guarnizioni da Fop Articoli Tecnici, dall’altra parte del viale.' },
-  { id: 'navetta', title: 'Navetta del Tulipan', pos: CSU.hotelP ? (p => [p[0] + CSU.byK('tulip').dir[0] * 9, p[1] + CSU.byK('tulip').dir[1] * 9])(CSU.hotelP) : CSU.front(220, 10), desc: 'Tre ospiti del Tulipan Inn aspettano col trolley lungo il Corso Stati Uniti: vai a prenderli in auto e portali alla reception.' },
+  { id: 'navetta', title: 'Navetta del Tulipan', pos: CSU.shuttle ? [CSU.shuttle.pos.x + Math.sin(CSU.shuttle.a + Math.PI / 2) * 3.5, CSU.shuttle.pos.z + Math.cos(CSU.shuttle.a + Math.PI / 2) * 3.5] : CSU.front(220, 10), desc: 'Tre ospiti del Tulipan Inn aspettano col trolley lungo il Corso Stati Uniti: prendi il pulmino dell’hotel nel parcheggio, vai a prenderli e portali alla reception.' },
   { id: 'pacchi', title: 'Pacchi InPosta', pos: CSU.lockerP ? (p => [p[0], p[1]])(freeSpot(CSU.lockerP[0] + 4, CSU.lockerP[1] + 4)) : CSU.front(24, 6), desc: 'All’armadietto InPosta ci sono 4 pacchi per le attività del Corso: ritirali e consegnali a piedi prima della chiusura.' },
   { id: 'secco', title: 'A secco fino all’Eni', pos: CSU.car ? [CSU.car.pos.x + Math.sin(CSU.car.a + Math.PI / 2) * 3.5, CSU.car.pos.z + Math.cos(CSU.car.a + Math.PI / 2) * 3.5] : CSU.front(131, 9), desc: 'Da Serenissimo Service c’è un’auto con la spia della benzina accesa: portala alle pompe Eni senza restare a secco. Più corri, più consuma!' },
   { id: 'spesa', title: 'La lista dei grossisti', pos: (b => b ? freeSpot(...onEdge(b.e, Math.max(3, b.e.L * .74 - 9), 7)) : VPO.frame(200, 9))(VPO.byK('cgp')), desc: 'L’ufficio acquisti fiscer ti manda al centro all’ingrosso di via Portogallo con una lista di 5 cose: passa dai negozi giusti a piedi e porta tutto alla cassa.' },
@@ -3503,7 +3549,7 @@ function playerUpdate(dt) {
   p.swim = inWater(p.pos.x, p.pos.z);
   const spd = (p.swim ? 2.2 : run && p.energy > .02 ? 8.5 : 4.3) * (p.boost > 0 ? 1.45 : 1) * (FIERA.carry || GOM.carry || VRV.carry ? .72 : 1);
   const x0 = p.pos.x, z0 = p.pos.z; // per le collisioni a passi brevi (niente "tunnel" nei muri sottili a basso frame rate)
-  if (ml > .01) { mx /= ml; mz /= ml; p.pos.x += mx * spd * dt * Math.min(1, ml); p.pos.z += mz * spd * dt * Math.min(1, ml); const ta = Math.atan2(mx, mz); let d = ta - p.yaw; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; p.yaw += d * Math.min(1, dt * 12); p.anim += dt * spd * 1.9; if (run && !p.swim && p.boost <= 0) p.energy = Math.max(0, p.energy - dt * .12); }
+  if (ml > .01) { mx /= ml; mz /= ml; p.pos.x += mx * spd * dt * Math.min(1, ml); p.pos.z += mz * spd * dt * Math.min(1, ml); const ta = Math.atan2(mx, mz); let d = ta - p.yaw; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; p.yaw += d * Math.min(1, dt * 12); p.anim += dt * spd * 1.9; if (run && !p.swim && p.boost <= 0) p.energy = Math.max(0, p.energy - dt * .06); }
   else p.anim *= 1 - dt * 8;
   if (!(run && ml > .01)) p.energy = Math.min(1, p.energy + dt * .08);
   if (p.air && !p.ground) { p.pos.x += p.air.x * dt; p.pos.z += p.air.z * dt; }
@@ -3567,7 +3613,7 @@ function endMission(ok, reward) {
 function checkForkDrop(p) { if (!mission || mission.def.id !== 'fork' || p.delivered) return; const m = p.mesh.position; if (Math.hypot(m.x - mission.destP[0], m.z - mission.destP[1]) < 4) { p.delivered = true; mission.n++; sfx('pick'); say('Pallet ' + mission.n + '/3 consegnato.', 2); if (mission.n >= 3) endMission(true, 1000); } }
 function missionsUpdate(dt) {
   belTick(dt);
-  for (const d of missions) { d.mk.rotation.y += dt; const dd = Math.hypot(d.pos[0] - player.pos.x, d.pos[1] - player.pos.z); if (d.armed === false && dd > 3) d.armed = true; const mv = { delivery: VAN, fork: FORK, train: TUG, fiera: VAN, beton: BEL.mixer, collaudo: BEL.car, baia: LIS.van, secco: CSU.car, fiori: VPO.van }[d.id]; const pc = player.car; const okVeh = !pc || pc === mv || ((d.id === 'cones' || d.id === 'viale' || d.id === 'clienti' || d.id === 'palloncini' || d.id === 'perdite' || d.id === 'navetta' || d.id === 'addobbi') && pc); const dv = pc ? Math.hypot(d.pos[0] - pc.pos.x, d.pos[1] - pc.pos.z) : dd;
+  for (const d of missions) { d.mk.rotation.y += dt; const dd = Math.hypot(d.pos[0] - player.pos.x, d.pos[1] - player.pos.z); if (d.armed === false && dd > 3) d.armed = true; const mv = { delivery: VAN, fork: FORK, train: TUG, fiera: VAN, beton: BEL.mixer, collaudo: BEL.car, baia: LIS.van, secco: CSU.car, fiori: VPO.van, navetta: CSU.shuttle }[d.id]; const pc = player.car; const okVeh = !pc || pc === mv || ((d.id === 'cones' || d.id === 'viale' || d.id === 'clienti' || d.id === 'palloncini' || d.id === 'perdite' || d.id === 'addobbi') && pc); const dv = pc ? Math.hypot(d.pos[0] - pc.pos.x, d.pos[1] - pc.pos.z) : dd;
     if (!mission && !exec.phase && !MENSA.phase && d.mk.visible && d.armed !== false && okVeh && !(pc && (d.id === 'buca' || d.id === 'paint' || d.id === 'ricambi' || d.id === 'caffe' || d.id === 'pacchi' || d.id === 'spesa')) && !player.ride && dv < (pc ? 5 : 1.8)) { if (d.id === 'buca') { d.armed = false; openLab(); } else startMission(d); } }
   if (!mission) return;
   mission.t -= dt; const t = Math.max(0, mission.t); $('timer').textContent = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); $('timer').style.color = t < 10 ? '#ff4f6a' : '#fff';
@@ -3647,7 +3693,7 @@ function cameraUpdate(dt) {
     sky.position.copy(camera.position); sun.position.set(t.x + SUNDIR.x * 160, SUNDIR.y * 160, t.z + SUNDIR.z * 160); sun.target.position.set(t.x, 0, t.z); return;
   }
   const inside = !inCar && bars.some(b => inBar(b, t.x, t.z));
-  const dist = inCar ? (player.car.micro ? 6 : player.car.type === 'monster' || player.car.type === 'mixer' ? 12 : player.car.type === 'van' ? 11 : player.car.type === 'fork' ? 7 : 9) + camDist - 6 : inside ? Math.min(camDist, 3.6) : SPORT.on && SPORT.c.kind === 'padel' ? Math.min(camDist, 4.2) : camDist;
+  const dist = inCar ? (player.car.micro ? 6 : player.car.type === 'monster' || player.car.type === 'mixer' ? 12 : player.car.type === 'van' ? 11 : player.car.type === 't6' ? 10 : player.car.type === 'fork' ? 7 : 9) + camDist - 6 : inside ? Math.min(camDist, 3.6) : SPORT.on && SPORT.c.kind === 'padel' ? Math.min(camDist, 4.2) : camDist;
   const h = (inCar ? 2.2 : 1.6);
   const want = new V3(t.x - Math.sin(camYaw) * Math.cos(camPitch) * dist, t.y + h + Math.sin(camPitch) * dist, t.z - Math.cos(camYaw) * Math.cos(camPitch) * dist);
   // keep camera out of buildings
@@ -4071,7 +4117,7 @@ function borrowCar(t) {
   player.car = v; player.mesh.visible = false; toggleDrill(false); sfx('door'); $('veh').textContent = v.name; $('veh').classList.add('on'); vehT = 3;
   big((cab ? 'Decappottabile' : v.name) + ' in prestito!', '', 2.5); say(LEND_LINES[Math.floor(Math.random() * LEND_LINES.length)], 4);
   setTimeout(() => { // un'altra auto prende il suo posto nel traffico
-    const col = cab ? [0xff4fa3, 0xf4f4f4, 0x22d3d9, 0xc8102e, 0xffd23f, 0x1d3557, 0xff8a65][Math.floor(Math.random() * 7)] : TCOL[Math.floor(Math.random() * TCOL.length)];
+    const col = cab ? [0xff4fa3, 0xf4f4f4, 0x22d3d9, 0xc8102e, 0xffd23f, 0x1d3557, 0xff8a65][Math.floor(Math.random() * 7)] : (type === 't6' ? T6COL : TCOL)[Math.floor(Math.random() * (type === 't6' ? T6COL : TCOL).length)];
     const mesh = cab ? smoothCar('cabrio', col) : carBody(type, col); mesh.rotation.order = 'YXZ'; scene.add(mesh);
     const n = { mesh, pos: new V3(), a: 0, r: 1.15, kind: type, pref: t.pref, cabrio: cab }; if (cab) n.driver = cabrioDriver(mesh, cabSeq++); spawnTraffic(n, true); traffic.push(n);
   }, 15000);
@@ -4153,7 +4199,7 @@ const CIRCLE_INFO = {
   spesa: ['Missione · La lista dei grossisti', 'Raccogli a piedi 5 cose della lista nei negozi del centro all’ingrosso di via Portogallo e portale alla cassa. Con 3 o più scatole un salto ne fa cadere una. Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
   addobbi: ['Missione · Addobbi in fuga', 'Riprendi le 6 palline giganti che rotolano lungo via Portogallo (a piedi o con un mezzo) e accendi l’albero di Natale accanto allo snack bar. Entra nel cerchio per iniziare.', '#ff4fa3'],
   fiori: ['Missione · Fiori freschi', 'Consegna i fiori col furgone di Fiori all’Ingrosso a Tulipan Inn, Bar all’Olmo e reception fiscer: col tempo e con gli urti appassiscono. Entra nel cerchio per iniziare (a piedi o col furgone).', '#ff4fa3'],
-  navetta: ['Missione · Navetta del Tulipan', 'Raccogli in auto i 3 ospiti del Tulipan Inn (Centro Porsche, ingresso fiscer, Serenissimo Service) e portali alla reception. Entra nel cerchio per iniziare (a piedi o con un’auto).', '#ff4fa3'],
+  navetta: ['Missione · Navetta del Tulipan', 'Col pulmino navetta parcheggiato davanti al Tulipan Inn raccogli i 3 ospiti (Centro Porsche, ingresso fiscer, Serenissimo Service) e portali alla reception. Entra nel cerchio a piedi o già sulla navetta.', '#ff4fa3'],
   pacchi: ['Missione · Pacchi InPosta', 'Ritira 4 pacchi all’armadietto InPosta e consegnali a piedi lungo il Corso: uffici del n. 56, Tulipan Inn, Centro Porsche, reception fiscer. Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
   secco: ['Missione · A secco fino all’Eni', 'Porta l’auto del cliente di Serenissimo Service alle pompe Eni con l’ultimo goccio di benzina: più vai forte, più consuma. Entra nel cerchio per iniziare (a piedi o con l’auto).', '#ff4fa3'],
   caffe: ['Missione · Giro del caffè', 'Prendi il vassoio al bancone dello Snack Bar Lisbonetta e porta un espresso a 4 uffici di via Lisbona. A piedi e senza saltare: ogni salto rovescia una tazzina. Entra a piedi nel cerchio per iniziare.', '#ff4fa3'],
@@ -4428,7 +4474,7 @@ function ghostBody(vt, vs, vc, of) {
   if (vt === 'cart') return seatedGhost(carBody('cart'), 'cart', of);
   if (vt === 'fork') return seatedGhost(forkBody(), 'fork', of);
   if (vt === 'monster') return seatedGhost(monsterBody(vc === undefined ? RED : vc), 'monster', of);
-  if (vt === 'van') return carBody(vt, vc);
+  if (vt === 'van' || vt === 't6') return carBody(vt, vc);
   return makeWorker(outfitParse(of));
 }
 function ghostFor(peer) {
