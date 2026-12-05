@@ -94,6 +94,17 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   `VRV.carryWhat`, 4 uffici a piedi, ogni salto rovescia una tazzina), **Manovra in baia** (`baia`, furgone in retromarcia nelle
   3 baie, muso verso la strada, fermo 2 s), **Perdite idrauliche** (`perdite`, 5 getti `fountains` da chiudere con E).
   Finendo una missione dentro il cerchio di un'altra, quella resta disarmata (`armed = false`) finché non esci dal cerchio.
+- `Corso Stati Uniti: le attività vere` — stesso schema (`CSU`, polilinea dalle vie OSM 82/70/124/50; `CSU.side` = ramo secondario
+  verso l'officina; `CSU.front(i, off)` = punto davanti a un edificio OSM): **Tulipan Inn** (Tulip Inn, hotel 3 stelle, n. 54, OSM 220,
+  5 piani: pensilina, bandiere, divanetto della hall che ricarica l'energia, `CSU.hotelP`), palazzina **Corso Stati Uniti 56** (OSM 135,
+  4 piani, Sistenne E.S.Co., lucernario), **Serenissimo Service** (Serenissima Service, officina, n. 19, OSM 131: gomme, ponte
+  sollevatore, auto quasi a secco `CSU.car`), armadietto **InPosta** (InPost, accanto al distributore, `CSU.lockerP`), cartello del
+  mercato agroalimentare (n. 50, fuori mappa). Già presenti: Banca Adria/All'Olmo (n. 23), fiscer (n. 25), Eni (n. 29), Centro Porsche
+  (n. 35, tetto fotovoltaico). Tesla in realtà è in via Portogallo 11. Altezze e tetti dalla foto aerea (`TALLER`, `ROOF_FIX`).
+  Missioni (`CSU_IDS`, `csuStart`/`csuUpdate`/`csuEnd`/`csuNav`): **Navetta del Tulipan** (`navetta`, 3 ospiti col trolley `csuGuest`
+  da prendere in auto, poi alla reception), **Pacchi InPosta** (`pacchi`, a piedi, pila di 4 pacchi `csuParcels` in `VRV.carry`),
+  **A secco fino all'Eni** (`secco`, benzina al 10% e consumo extra col quadrato della velocità: oltre ~70 km/h non si arriva alle
+  `pumps`).
 - `Spazio 21: campi da padel` — `COURTS` (2 padel + 1 beach volley accanto alla cupola), minigioco `SPORT` contro un NPC:
   `sportStart`, `sportHit`, `ballStep`, `sportPredict`, `sportUpdate`, `sportEnd`. Si inizia **guardando l'avversario** e premendo
   E (`sportLook`: direzione del personaggio o della telecamera, fino a 24 m). In partita E = colpisci (mobile "Colpo"), Q = esci.
@@ -179,6 +190,7 @@ python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del
 python3 tests/viale_test.py    # Viale della Regione Veneto: attività vere e le 3 missioni della via
 python3 tests/belgio_test.py   # via Belgio: attività vere, betoniera, palloncini, collaudo
 python3 tests/lisbona_test.py  # via Lisbona: attività vere, giro del caffè, baie di carico, perdite idrauliche
+python3 tests/corso_test.py    # Corso Stati Uniti: hotel, uffici, officina, InPosta; navetta, pacchi, a secco fino all'Eni
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
 Facoltativo, per lavorare offline: copia three.js 0.160 (`build/three.module.js`) in `vendor/three.module.js`.
