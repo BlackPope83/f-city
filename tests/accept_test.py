@@ -29,6 +29,17 @@ async def main():
         before = await pg.evaluate(NAV)
         await pg.click('#alert .aok'); await pg.wait_for_timeout(400)
         print('lavaggio: prima', before, '· dopo click', await pg.evaluate(NAV))
+        # avviso arrivato ma NON accettato: si può entrare in un'altra missione (l'avviso sparisce); se accettato, no
+        T = """(async(kind,acc)=>{const g=__g,fr=n=>new Promise(r=>{let k=0;const f=()=>++k>=n?r():requestAnimationFrame(f);requestAnimationFrame(f)});
+          if(g.getMission())g.endMission(false);g.player.pos.set(600,0,-60);for(let k=0;k<120&&(g.MENSA.phase||g.exec.phase);k++){g.MENSA.t=0;g.exec.t=0;if(g.exec.phase===2)g.exec.phase=1;await fr(1)}g.MENSA.next=g.exec.next=999;await fr(3);
+          if(kind==='mensa'){g.MENSA.next=0;g.mensaStart();if(acc)g.MENSA.acc=true}else{g.execStart();if(acc)g.exec.acc=true}await fr(3);
+          const d=g.missions.find(m=>m.id==='pacchi');d.armed=true;d.mk.visible=true;g.player.pos.set(d.pos[0],0,d.pos[1]);await fr(8);
+          const M=g.getMission();return {missione:M?M.def.id:null,mensa:g.MENSA.phase,lavaggio:g.exec.phase,avviso:document.getElementById('alert').classList.contains('on')}})"""
+        for kind in ['mensa', 'lavaggio']:
+            for acc in [False, True]:
+                r = await pg.evaluate(T + "('%s',%s)" % (kind, 'true' if acc else 'false'))
+                print('altra missione con %s %s:' % (kind, 'accettata' if acc else 'non accettata'), r)
+                await pg.evaluate("(()=>{const g=__g;if(g.getMission())g.endMission(false);if(g.MENSA.phase)g.MENSA.t=0;if(g.exec.phase)g.exec.t=0})()"); await pg.wait_for_timeout(500)
         await ctx.close()
         for name, vp in [('verticale', {'width': 390, 'height': 844}), ('orizzontale', {'width': 844, 'height': 390})]:
             ctx, pg = await page(b, vp, True); pg.on('pageerror', lambda e: errs.append(str(e)))

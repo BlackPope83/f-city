@@ -52,7 +52,8 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
 - `5 posti riservati alla direzione` — missione a sorpresa lavaggio auto dei dirigenti (`exec`, popup `#alert` riducibile).
 - Missioni a sorpresa (mensa e lavaggio): il popup `execAlert(title, text, onAccept)` ha il pulsante **Accetta** (o Invio,
   `alertAcc`); la freccia `navTarget` compare solo dopo l'accettazione (`MENSA.acc`, `exec.acc`; il lavaggio si accetta anche
-  raggiungendo l'auto).
+  raggiungendo l'auto). Finché non sono accettate non bloccano le altre missioni: entrando in un altro cerchio `surpriseDecline()`
+  le lascia perdere senza penalità (tornano più avanti); una volta accettate, invece, le altre missioni aspettano.
 - `classifica condivisa` (LB) e `multiplayer` (MP) — usano le capability degli artifact Claude: `claude.use('db')`,
   `claude.use('user')`, `claude.use('room')`. Fuori da claude.ai passano a **Supabase** (`SUPA`, `supaClient()` condiviso):
   classifica = `lbSupa()` sulla tabella `scores` (schema e regole RLS in `supabase/scores.sql`, un utente anonimo per browser),
@@ -207,7 +208,7 @@ python3 tests/drill_test.py     # trapano nella destra, fori dove tocca la punta
 python3 tests/paint_test.py    # Dipingi di rosso il Rosso: spruzzo, lavanderia colleghi, completamento
 python3 tests/paint_quit_test.py  # abbandono della missione Dipingi il Rosso (PC e mobile)
 python3 tests/mob_paint.py     # mobile verticale/orizzontale con pistolone e pulsante Spruzza
-python3 tests/accept_test.py    # mensa/lavaggio: niente freccia finché non si accetta (anche mobile)
+python3 tests/accept_test.py    # mensa/lavaggio: niente freccia finché non si accetta (anche mobile); se non accettate non bloccano le altre missioni
 python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopattino
 python3 tests/mob_fiera.py     # mobile: prodotto delle scatole leggibile nell'Allestimento Fiera
 python3 tests/veh_test.py      # trenino, muletto e monster truck con il pilota visibile
