@@ -1940,6 +1940,11 @@ function execStart() {
   tone(1200, .12, 'square', .15); tone(900, .12, 'square', .15, .15); tone(1200, .12, 'square', .15, .3);
 }
 function execAccept() { if (exec.phase !== 1 || exec.acc) return; exec.acc = true; execAlert('Missione accettata', 'Segui la freccia fino all’auto del ' + exec.role + ' (posti riservati a sinistra delle sbarre).'); tone(880, .1, 'square', .14); tone(1320, .14, 'square', .12, .1); }
+// missioni a sorpresa non ancora accettate: entrando in un'altra missione si lasciano perdere (torneranno più avanti)
+function surpriseDecline() {
+  if (exec.phase === 1 && !exec.acc) execEnd(false);
+  if (MENSA.phase === 1 && !MENSA.acc) mensaEnd(false, true);
+}
 function execEnd(ok) { alertAcc = null;
   if (ok) setTimeout(markDone, 0);
   $('alert').classList.remove('on'); $('execT').style.display = 'none';
@@ -3715,7 +3720,7 @@ function checkForkDrop(p) { if (!mission || mission.def.id !== 'fork' || p.deliv
 function missionsUpdate(dt) {
   belTick(dt);
   for (const d of missions) { d.mk.rotation.y += dt; const dd = Math.hypot(d.pos[0] - player.pos.x, d.pos[1] - player.pos.z); if (d.armed === false && dd > 3) d.armed = true; const mv = { delivery: VAN, fork: FORK, train: TUG, fiera: VAN, beton: BEL.mixer, collaudo: BEL.car, baia: LIS.van, secco: CSU.car, fiori: VPO.van, navetta: CSU.shuttle }[d.id]; const pc = player.car; const okVeh = !pc || pc === mv || ((d.id === 'cones' || d.id === 'viale' || d.id === 'clienti' || d.id === 'palloncini' || d.id === 'perdite' || d.id === 'addobbi') && pc); const dv = pc ? Math.hypot(d.pos[0] - pc.pos.x, d.pos[1] - pc.pos.z) : dd;
-    if (!mission && !exec.phase && !MENSA.phase && d.mk.visible && d.armed !== false && okVeh && !(pc && (d.id === 'buca' || d.id === 'paint' || d.id === 'ricambi' || d.id === 'caffe' || d.id === 'pacchi' || d.id === 'spesa')) && !player.ride && dv < (pc ? 5 : 1.8)) { if (d.id === 'buca') { d.armed = false; openLab(); } else startMission(d); } }
+    if (!mission && !(exec.phase && exec.acc) && !(MENSA.phase && MENSA.acc) && d.mk.visible && d.armed !== false && okVeh && !(pc && (d.id === 'buca' || d.id === 'paint' || d.id === 'ricambi' || d.id === 'caffe' || d.id === 'pacchi' || d.id === 'spesa')) && !player.ride && dv < (pc ? 5 : 1.8)) { surpriseDecline(); if (d.id === 'buca') { d.armed = false; openLab(); } else startMission(d); } }
   if (!mission) return;
   mission.t -= dt; const t = Math.max(0, mission.t); $('timer').textContent = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'); $('timer').style.color = t < 10 ? '#ff4f6a' : '#fff';
   const id = mission.def.id;
@@ -4947,13 +4952,13 @@ function mensaStart() {
   tone(523, .12, 'triangle', .15); tone(659, .12, 'triangle', .15, .14); tone(784, .2, 'triangle', .15, .28);
 }
 function mensaAccept() { if (MENSA.phase !== 1 || MENSA.acc) return; MENSA.acc = true; execAlert('Missione accettata', 'Oggi c’è ' + MENSA.dish + '! Segui la freccia fino alla mensa (piano terra del palazzo rosso, lato est) e arriva prima dei colleghi.'); tone(784, .1, 'triangle', .14); tone(1046, .14, 'triangle', .12, .1); }
-function mensaEnd(ok) {
+function mensaEnd(ok, quiet) {
   alertAcc = null;
   MENSA.phase = 0; MENSA.next = rnd(300, 420); $('alert').classList.remove('on'); $('execT').style.display = 'none';
   for (const n of NPCS) { if (n.mode === 'gone') { n.pos.set(MENSA.door[0] + rnd(-1, 1), 0, MENSA.door[1] + rnd(-1, 1)); n.pos.add(new V3(MENSA.e.n[0], 0, MENSA.e.n[1]).multiplyScalar(1.6)); } n.mode = 'wander'; n.tgt = null; n.wait = rnd(0, 4); n.spd = rnd(1.1, 1.5); n.detour = null; }
   MENSA.queue = [];
   if (ok) { const bonus = Math.max(0, Math.ceil(MENSA.t)) * 4; cash(200 + bonus); setTimeout(markDone, 0); sfx('mission'); big('Buon appetito!', MENSA.dish + ' · + $' + (200 + bonus), 4); player.boost = 20; player.energy = 1; say('Pancia piena, trapano carico: hai 20 secondi di sprint turbo!', 4.5); }
-  else { sfx('fail'); big('Mensa chiusa!', '', 3); say(['Sono rimasti solo due grissini e una bustina di zucchero.', 'La cuoca ti guarda: «Ripassa domani, tesoro.»', 'Vassoio vuoto: la Logistica è stata più veloce. Come sempre.', 'Ti resta il distributore: cracker al gusto di cracker.'][Math.floor(Math.random() * 4)], 5); }
+  else if (!quiet) { sfx('fail'); big('Mensa chiusa!', '', 3); say(['Sono rimasti solo due grissini e una bustina di zucchero.', 'La cuoca ti guarda: «Ripassa domani, tesoro.»', 'Vassoio vuoto: la Logistica è stata più veloce. Come sempre.', 'Ti resta il distributore: cracker al gusto di cracker.'][Math.floor(Math.random() * 4)], 5); }
 }
 function mensaUpdate(dt) {
   if (MENSA.phase === 0) { if (state.started && !mission && !exec.phase && !LAB.active && !player.ride && PADO.fix !== 1 && PADO.fix !== 2 && (MENSA.next -= dt) <= 0) mensaStart(); return; }
@@ -5038,7 +5043,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { VEND, PUFFS, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { VEND, PUFFS, endMission, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
