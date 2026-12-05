@@ -1274,7 +1274,7 @@ const VT = {
   t6: { name: 'Pulmino 9 posti', max: 34, acc: 12, turn: 2.2, r: 1.2, len: 4.9, wid: 1.95 },
   fork: { name: 'Muletto fiscer', max: 9, acc: 7, turn: 3.2, r: 1, len: 2.8, wid: 1.3 },
   ev: { name: 'Elettrica', max: 46, acc: 26, turn: 2.4, r: 1.1, len: 4.6, wid: 1.9 },
-  monster: { name: 'Monster truck', max: 32, acc: 16, turn: 2.1, r: 1.6, len: 5, wid: 3 },
+  monster: { name: 'Monster truck', max: 38, acc: 21, turn: 2.1, r: 1.6, len: 5, wid: 3 },
   mixer: { name: 'Betoniera Beton Venetta', max: 24, acc: 8, turn: 1.7, r: 1.6, len: 8, wid: 2.5 },
   cart: { name: 'Golf cart Sicurezza', max: 14, acc: 8, turn: 3, r: .9, len: 2.6, wid: 1.3 },
   // micromobilità (Padovaland): il personaggio resta visibile in sella, nessun carburante
@@ -1653,13 +1653,17 @@ function monsterBody(color) {
   // telaio tubolare, assali, ponti e sospensioni a 4 ammortizzatori per ruota
   for (const s of [-1, 1]) TB([s * .55, 1.35, -2.2], [s * .55, 1.35, 2.2], .07, VX.dk);
   for (const z of [-2.1, -1.1, 0, 1.1, 2.1]) TB([-.55, 1.35, z], [.55, 1.35, z], .055, VX.dk);
+  // ponti rigidi (gruppi mobili: seguono il terreno sotto le ruote) con bracci e ammortizzatori a molla che si allungano e si comprimono
+  const axles = [], links = [];
+  const link = (ax, a, b, r, m, coils) => { const k = new THREE.Group(); const c = new THREE.Mesh(cg('vxt' + r + '_8', () => new THREE.CylinderGeometry(r, r, 1, 8)), m); c.position.y = .5; c.castShadow = true; k.add(c);
+    if (coils) for (let q = 0; q < 7; q++) { const t = new THREE.Mesh(cg('mtSpring', () => new THREE.TorusGeometry(.1, .022, 6, 14).rotateX(Math.PI / 2)), VX.pink); t.position.y = .17 + q * .11; k.add(t); }
+    g.add(k); links.push({ k, ax, a, b }); };
   for (const z of [-1.7, 1.7]) {
-    TB([-1.05, .9, z], [1.05, .9, z], .1, VX.dk, g, 12); S(cg('mtDiff', () => new THREE.SphereGeometry(.26, 14, 10).scale(1, .9, 1.1)), VX.gr, 0, .9, z);
+    const ax = new THREE.Group(); ax.position.set(0, .9, z); g.add(ax); axles.push(ax);
+    TB([-1.05, 0, 0], [1.05, 0, 0], .1, VX.dk, ax, 12); S(cg('mtDiff', () => new THREE.SphereGeometry(.26, 14, 10).scale(1, .9, 1.1)), VX.gr, 0, 0, 0, 0, 0, 0, ax);
     for (const s of [-1, 1]) {
-      TB([s * .45, .95, z], [s * .55, 1.35, z - Math.sign(z) * .9], .04, VX.steel); TB([s * .3, .8, z], [s * .45, 1.3, z - Math.sign(z) * .7], .035, VX.steel); // bracci
-      for (const dz of [-.22, .22]) { const a = [s * .85, .95, z + dz], b = [s * .7, 1.95, z + dz * .6]; TB(a, b, .045, VX.chrome); const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-        const sp = new THREE.Group(); sp.position.set(...mid); sp.quaternion.setFromUnitVectors(new V3(0, 1, 0), new V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize()); g.add(sp);
-        for (let k = 0; k < 7; k++) { const t = new THREE.Mesh(cg('mtSpring', () => new THREE.TorusGeometry(.1, .022, 6, 14).rotateX(Math.PI / 2)), VX.pink); t.position.y = -.33 + k * .11; sp.add(t); } }
+      link(ax, [s * .45, .05, 0], [s * .55, 1.35, z - Math.sign(z) * .9], .04, VX.steel); link(ax, [s * .3, -.1, 0], [s * .45, 1.3, z - Math.sign(z) * .7], .035, VX.steel); // bracci
+      for (const dz of [-.22, .22]) link(ax, [s * .85, .05, dz], [s * .7, 1.95, z + dz * .6], .045, VX.chrome, true);
     }
   }
   // carrozzeria pickup: cofano, cassone, passaruota allargati
@@ -1688,8 +1692,49 @@ function monsterBody(color) {
   S(rbox(1.7, .12, .18, .04), VX.dk, 0, 3.67, .2); for (const x of [-.6, -.2, .2, .6]) S(new THREE.BoxGeometry(.3, .09, .04), lam({ color: 0xfff3b0, emissive: 0xffd23f }), x, 3.67, .3).castShadow = false;
   for (const s of [-1, 1]) { TB([s * .85, 2.5, -1.0], [s * .85, 3.75, -1.0], .07, VX.chrome, g, 12); S(new THREE.CylinderGeometry(.085, .07, .08, 12), VX.dk, s * .85, 3.77, -1.0); }
   const lgM = lam({ map: T.logoBack, transparent: true }); for (const s of [-1, 1]) { const l = S(new THREE.PlaneGeometry(1.4, .35), lgM, s * 1.161, 2.27, -1.4, 0, s * Math.PI / 2); l.castShadow = false; } const lb = S(new THREE.PlaneGeometry(1.1, .27), lgM, 0, 2.2, -2.335, 0, Math.PI); lb.castShadow = false;
-  for (const [x, z] of [[-1.35, 1.7], [1.35, 1.7], [-1.35, -1.7], [1.35, -1.7]]) { const wh = monsterWheel(); wh.position.set(x, .9, z); g.add(wh); wheels.push({ m: wh, front: z > 0, r: .9 }); }
-  g.userData.wheels = wheels; return g;
+  for (const [x, z] of [[-1.35, 1.7], [1.35, 1.7], [-1.35, -1.7], [1.35, -1.7]]) { const wh = monsterWheel(); wh.position.set(x, 0, 0); axles[z > 0 ? 1 : 0].add(wh); wheels.push({ m: wh, front: z > 0, r: .9 }); }
+  g.userData.wheels = wheels; g.userData.axles = axles; g.userData.links = links; monsterLinks(g); return g;
+}
+
+function monsterLinks(g) { // riallinea bracci e ammortizzatori fra ponte (mobile) e telaio
+  const _a = new V3(), _d = new V3(), up = new V3(0, 1, 0);
+  for (const l of g.userData.links) { _a.set(...l.a).applyEuler(l.ax.rotation).add(l.ax.position); _d.set(l.b[0] - _a.x, l.b[1] - _a.y, l.b[2] - _a.z); const L = _d.length(); l.k.position.copy(_a); l.k.scale.set(1, L, 1); l.k.quaternion.setFromUnitVectors(up, _d.multiplyScalar(1 / L)); }
+}
+// monster truck: tetti delle auto su cui può salire (bordo a scivolo per arrampicarsi) e terreno sotto ogni ruota
+const CAR_TOP = { sedan: 1.45, sports: 1.25, ev: 1.45, t6: 1.95, cart: 1.85, tug: 1.9 };
+function climbH(x, z, self) {
+  let h = 0;
+  for (const L of [vehicles, traffic]) for (const o of L) {
+    if (o === self || o.sunk || o.micro || o.brand) continue; const kind = o.type || o.kind || 'sedan', top = o.cabrio ? 1.1 : CAR_TOP[kind]; if (!top) continue;
+    const dx = x - o.pos.x, dz = z - o.pos.z; if (dx * dx + dz * dz > 12) continue;
+    const a = o.a || 0, lz = dx * Math.sin(a) + dz * Math.cos(a), lx = dx * Math.cos(a) - dz * Math.sin(a), q = VT[kind] || VT.sedan;
+    const e = Math.min(q.len / 2 - Math.abs(lz), q.wid / 2 - Math.abs(lx)); if (e <= 0) continue;
+    h = Math.max(h, (o.pos.y || 0) + top * Math.min(1, .4 + e / .8));
+  }
+  return h;
+}
+const MT_W = [[-1.35, 1.7], [1.35, 1.7], [-1.35, -1.7], [1.35, -1.7]];
+function monsterGround(v, x, z, out) { // altezze sotto le 4 ruote; restituisce l'altezza della cassa (media)
+  const c = Math.cos(v.a), s = Math.sin(v.a); let sum = 0, car = false;
+  for (let i = 0; i < 4; i++) { const [lx, lz] = MT_W[i], wx = x + c * lx + s * lz, wz = z - s * lx + c * lz; const g0 = groundH(wx, wz), h = Math.max(g0, climbH(wx, wz, v)); if (h > g0 + .01) car = true; if (out) out[i] = h; sum += h; }
+  v.onCar = car; return sum / 4;
+}
+function monsterSusp(v, dt, fs, g, prevG, air) {
+  const hw = v.hw || (v.hw = [0, 0, 0, 0]); monsterGround(v, v.pos.x, v.pos.z, hw);
+  if (v.sb === undefined) { v.sb = v.sbv = v.sp = v.spv = v.sr = v.srv = 0; v.fs0 = fs; }
+  const acc = (fs - v.fs0) / Math.max(dt, 1e-3); v.fs0 = fs;
+  if (!air) v.sb -= clamp(g - prevG, -.5, .5) * .85; // il telaio resta indietro sui gradini: le molle assorbono
+  const tB = air ? .28 : 0; // in volo le ruote pendono
+  v.sbv += (-70 * (v.sb - tB) - 6 * v.sbv) * dt; v.sb = clamp(v.sb + v.sbv * dt, -.5, .45);
+  v.spv += (-45 * v.sp - 5 * v.spv + clamp(acc, -40, 40) * .05) * dt; v.sp = clamp(v.sp + v.spv * dt, -.14, .14); // beccheggio in accelerazione/frenata
+  v.srv += (-45 * v.sr - 5 * v.srv - v.steer * clamp(fs / v.max, -1, 1) * 2.2) * dt; v.sr = clamp(v.sr + v.srv * dt, -.12, .12); // rollio in curva
+  const tR = air ? v.roll || 0 : Math.atan2((hw[1] + hw[3]) - (hw[0] + hw[2]), 2 * 2.7); v.roll = lerp(v.roll || 0, tR, Math.min(1, dt * 8));
+  const P = v.pitch + v.sp, Rl = v.roll + v.sr, by = v.pos.y + v.sb, U = v.mesh.userData;
+  v.mesh.position.y = by; v.mesh.rotation.x = -P; v.mesh.rotation.z = Rl;
+  for (let k = 0; k < 2; k++) { const z = k ? 1.7 : -1.7, l = hw[k ? 0 : 2], r = hw[k ? 1 : 3], ax = U.axles[k];
+    const plane = by + z * Math.sin(P); const y = air ? .9 - .38 : .9 + ((l + r) / 2 - plane);
+    ax.position.y = lerp(ax.position.y, clamp(y, .9 - .5, .9 + .6), Math.min(1, dt * 25)); ax.rotation.z = lerp(ax.rotation.z, air ? 0 : clamp(Math.atan2(r - l, 2.7) - Rl, -.35, .35), Math.min(1, dt * 25)); }
+  monsterLinks(v.mesh);
 }
 
 /* ---------- micromobilità: monopattino, bicicletta, skateboard, pattini a rotelle ---------- */
@@ -3479,7 +3524,8 @@ function vehicleUpdate(v, dt, drive) {
   const fwd = tmpF.set(Math.sin(v.a), 0, Math.cos(v.a)), right = tmpR.set(Math.cos(v.a), 0, -Math.sin(v.a));
   let fs = v.vel.dot(fwd), ls = v.vel.dot(right);
   const { f, s } = drive ? inputAxes() : { f: 0, s: 0 }; const hb = drive && keys.Space;
-  const onGround = v.pos.y <= groundH(v.pos.x, v.pos.z) + .05;
+  const MT = v.type === 'monster', VG = MT ? (x, z) => monsterGround(v, x, z) : groundH; // il monster truck sente il terreno sotto ogni ruota (anche i tetti delle auto)
+  const onGround = v.pos.y <= VG(v.pos.x, v.pos.z) + .05;
   if (v.sunk) { v.sunk += dt; v.pos.y = Math.max(-2.2, v.pos.y - dt * .8); v.vel.multiplyScalar(1 - 2 * dt); v.pos.addScaledVector(v.vel, dt); v.mesh.position.copy(v.pos); return; }
   if (onGround) {
     const boost = player.boost > 0 && drive ? 1.15 : 1;
@@ -3495,7 +3541,7 @@ function vehicleUpdate(v, dt, drive) {
   fwd.set(Math.sin(v.a), 0, Math.cos(v.a)); right.set(Math.cos(v.a), 0, -Math.sin(v.a));
   if (onGround) v.vel.copy(fwd).multiplyScalar(fs).addScaledVector(right, ls);
   // vertical
-  const prevG = groundH(v.pos.x, v.pos.z);
+  const prevG = VG(v.pos.x, v.pos.z);
   const NS = Math.min(8, Math.max(2, Math.ceil(Math.hypot(v.vel.x, v.vel.z) * dt / (v.r * .7))));
   for (let sub = 0; sub < NS; sub++) {
     v.pos.x += v.vel.x * dt / NS; v.pos.z += v.vel.z * dt / NS;
@@ -3505,12 +3551,12 @@ function vehicleUpdate(v, dt, drive) {
       if (n) { v.pos.x += c.x - (v.pos.x + fwd.x * off); v.pos.z += c.z - (v.pos.z + fwd.z * off); const d = v.vel.x * n.x + v.vel.z * n.z; if (d < 0) { v.vel.x -= 1.4 * d * n.x; v.vel.z -= 1.4 * d * n.z; v.vel.multiplyScalar(.75); if (-d > 8 && drive) { v.bumps = (v.bumps || 0) + 1; v.dirt = Math.min(1, (v.dirt || 0) + .08); state.shake = Math.min(1, -d / 25); sfx('crash'); chaos(1); } } }
     }
     // other vehicles & traffic
-    for (const o of [...vehicles, ...traffic]) { if (o === v || o.sunk) continue; const dx = v.pos.x - o.pos.x, dz = v.pos.z - o.pos.z, d = Math.hypot(dx, dz), R = v.r + (o.r || 1.1) + .6; if (d < R && d > .01 && Math.abs(v.pos.y - (o.pos.y || 0)) < 1.5) { const nx = dx / d, nz = dz / d; v.pos.x += nx * (R - d) * .6; v.pos.z += nz * (R - d) * .6; const rel = v.vel.x * nx + v.vel.z * nz; if (rel < 0) { v.vel.x -= 1.2 * rel * nx; v.vel.z -= 1.2 * rel * nz; if (o.crashed !== undefined && -rel > 5) { v.bumps = (v.bumps || 0) + 1; o.crashed = 6; o.vel = new V3(-nx * -rel * .8, 0, -nz * -rel * .8); o.spin = rnd(-3, 3); chaos(2); sfx('crash'); state.shake = .6; } else if (o.vel && o.crashed === undefined) { o.vel.x += rel * nx * .8; o.vel.z += rel * nz * .8; } } } }
+    for (const o of [...vehicles, ...traffic]) { if (o === v || o.sunk) continue; if (MT && !o.brand && !o.micro && (o.cabrio || CAR_TOP[o.type || o.kind || 'sedan'])) continue; const dx = v.pos.x - o.pos.x, dz = v.pos.z - o.pos.z, d = Math.hypot(dx, dz), R = v.r + (o.r || 1.1) + .6; if (d < R && d > .01 && Math.abs(v.pos.y - (o.pos.y || 0)) < 1.5) { const nx = dx / d, nz = dz / d; v.pos.x += nx * (R - d) * .6; v.pos.z += nz * (R - d) * .6; const rel = v.vel.x * nx + v.vel.z * nz; if (rel < 0) { v.vel.x -= 1.2 * rel * nx; v.vel.z -= 1.2 * rel * nz; if (o.crashed !== undefined && -rel > 5) { v.bumps = (v.bumps || 0) + 1; o.crashed = 6; o.vel = new V3(-nx * -rel * .8, 0, -nz * -rel * .8); o.spin = rnd(-3, 3); chaos(2); sfx('crash'); state.shake = .6; } else if (o.vel && o.crashed === undefined) { o.vel.x += rel * nx * .8; o.vel.z += rel * nz * .8; } } } }
     if (drive && sp0 > 2) { const n = hitProps(v.pos.clone().addScaledVector(fwd, v.len * .35), v.vel, v.r + .3); if (n) v.vel.multiplyScalar(.96); }
   }
-  const g = groundH(v.pos.x, v.pos.z);
-  if (v.pos.y > g + .05) { v.vy -= 22 * dt; v.pos.y += v.vy * dt; v.air += dt; v.pitch = lerp(v.pitch, -.25, dt * .6); if (v.pos.y <= g) { v.pos.y = g; if (v.air > .7 && drive) { const b = Math.round(v.air * 150); big('Salto acrobatico!', '+ $' + b); cash(b); sfx('cash'); } if (v.vy < -6) { v.bumps = (v.bumps || 0) + 1; sfx('thud'); state.shake = .4; v.dirt = Math.min(1, (v.dirt || 0) + .1); } v.vy = 0; v.air = 0; } }
-  else { const climb = (g - prevG) / dt; v.pos.y = g; v.vy = climb; v.air = 0; const ahead = groundH(v.pos.x + fwd.x, v.pos.z + fwd.z), behind = groundH(v.pos.x - fwd.x, v.pos.z - fwd.z); v.pitch = lerp(v.pitch, Math.atan2(ahead - behind, 2), Math.min(1, dt * 10)); }
+  const g = VG(v.pos.x, v.pos.z);
+  if (v.pos.y > g + .05) { v.vy -= 22 * dt; v.pos.y += v.vy * dt; v.air += dt; v.pitch = lerp(v.pitch, -.25, dt * .6); if (v.pos.y <= g) { v.pos.y = g; if (v.air > .7 && drive) { const b = Math.round(v.air * 150); big('Salto acrobatico!', '+ $' + b); cash(b); sfx('cash'); } if (MT) v.sbv += v.vy * .45; if (v.vy < (MT ? -13 : -6)) { v.bumps = (v.bumps || 0) + 1; sfx('thud'); state.shake = .4; v.dirt = Math.min(1, (v.dirt || 0) + .1); } v.vy = 0; v.air = 0; } }
+  else { const climb = (g - prevG) / dt; v.pos.y = g; v.vy = MT && v.onCar ? Math.min(climb, 2.5) : climb; v.air = 0; if (MT) { const h = v.hw || (v.hw = [0, 0, 0, 0]); monsterGround(v, v.pos.x, v.pos.z, h); v.pitch = lerp(v.pitch, Math.atan2(h[0] + h[1] - h[2] - h[3], 6.8), Math.min(1, dt * 10)); } else { const ahead = groundH(v.pos.x + fwd.x, v.pos.z + fwd.z), behind = groundH(v.pos.x - fwd.x, v.pos.z - fwd.z); v.pitch = lerp(v.pitch, Math.atan2(ahead - behind, 2), Math.min(1, dt * 10)); } }
   v.fs = fs; v.ride = (v.ride || 0) + fs * dt;
   if (v.micro && inWater(v.pos.x, v.pos.z) && v.pos.y < .5) { // micromobilità in piscina: tu nuoti, il mezzo torna al suo posto (niente multa)
     if (drive) { player.car = null; player.yaw = v.a; player.pos.set(v.pos.x, 0, v.pos.z); player.vy = 0; $('veh').classList.remove('on'); say('Splash! ' + v.name + ' torna al suo posto: tu intanto fatti una nuotata.', 3.5); if (engine) engine.g.gain.value = 0; }
@@ -3522,6 +3568,7 @@ function vehicleUpdate(v, dt, drive) {
   if (v.type === 'tug') { cartsFollow(v); v.mesh.userData.beacon.material.emissiveIntensity = (performance.now() / 300 | 0) % 2 ? 1 : .2; }
   if (v.type === 'fork') { v.mesh.userData.forks.position.y = .1 + v.fork; v.mesh.userData.beacon.material.emissiveIntensity = (performance.now() / 300 | 0) % 2 ? 1 : .2; forkCargo(v); }
   v.mesh.position.copy(v.pos); v.mesh.rotation.y = v.a; v.mesh.rotation.x = -v.pitch; v.mesh.rotation.z = drive ? -v.steer * clamp(fs / v.max, 0, 1) * (v.micro ? .32 : .05) : 0;
+  if (MT && v.mesh.userData.axles) monsterSusp(v, dt, fs, g, prevG, v.air > 0);
   for (const w of v.mesh.userData.wheels) { w.m.rotation.x = (w.m.rotation.x + fs * dt / (w.r || .36)) % (Math.PI * 2); if (w.front) w.m.rotation.y = v.steer * .45 * (v.type === 'fork' ? -1 : 1); }
   if (drive && engine && v.micro) { engine.o.frequency.setTargetAtTime(200 + Math.abs(fs) * 22, AC.currentTime, .05); engine.f.frequency.setTargetAtTime(900, AC.currentTime, .05); engine.g.gain.setTargetAtTime(v.type === 'scooter' ? .022 : 0, AC.currentTime, .1); }
   else if (drive && engine) { engine.o.frequency.setTargetAtTime(v.type === 'ev' ? 160 + Math.abs(fs) * 14 : 38 + Math.abs(fs) * (v.type === 'fork' ? 6 : 3.2) + (f ? 15 : 0), AC.currentTime, .05); engine.f.frequency.setTargetAtTime(300 + Math.abs(fs) * 30, AC.currentTime, .05); engine.g.gain.setTargetAtTime(v.type === 'ev' ? .035 : .09, AC.currentTime, .1); }

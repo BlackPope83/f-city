@@ -34,6 +34,10 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
 - `mezzi da magazzino più realistici` — `tugBody` (trattore elettrico con tettuccio, sedile, gancio), `forkBody` (muletto con
   contrappeso, montante, carrello `userData.forks` mobile, griglia reggicarico), `monsterBody` + `monsterWheel` (telaio tubolare,
   ammortizzatori con molle, cabina con vetri trasparenti). Kit comune `vxKit` (`S`, `TB` tubo tra due punti, `fender`, `lamp`).
+  Monster truck con sospensioni vere: 2 ponti rigidi mobili (`userData.axles`, ruote figlie del ponte) che seguono il terreno sotto
+  ogni ruota (`monsterGround`, `MT_W`), bracci e ammortizzatori a molla ricalcolati ogni frame (`userData.links`, `monsterLinks`),
+  cassa su molla con beccheggio/rollio (`monsterSusp`: `v.sb`, `v.sp`, `v.sr`). Sale sui tetti di auto e pulmini (`CAR_TOP`,
+  `climbH`: bordo a scivolo, niente urto con quei mezzi; non sui furgoni), atterraggi duri assorbiti.
 - `missions logic` — `M_DEF`, `startMission`, `endMission`, `missionsUpdate`; etichette dei cerchi in `CIRCLE_INFO` e `SHORT`
   (ogni nuova missione va aggiunta in **tutti e tre**).
 - `Allestimento Fiera` — `FAIRS` (fiere → prodotti fischer), baia FIERE accanto ai camion, scatole da caricare. Su mobile il
@@ -202,6 +206,7 @@ python3 tests/accept_test.py    # mensa/lavaggio: niente freccia finché non si 
 python3 tests/mob_micro.py     # mobile verticale/orizzontale in sella al monopattino
 python3 tests/mob_fiera.py     # mobile: prodotto delle scatole leggibile nell'Allestimento Fiera
 python3 tests/veh_test.py      # trenino, muletto e monster truck con il pilota visibile
+python3 tests/monster_test.py  # monster truck: sospensioni, salita sul tetto di un'auto, atterraggio morbido
 python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del Corso
 python3 tests/viale_test.py    # Viale della Regione Veneto: attività vere e le 3 missioni della via
 python3 tests/belgio_test.py   # via Belgio: attività vere, betoniera, palloncini, collaudo
