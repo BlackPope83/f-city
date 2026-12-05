@@ -40,6 +40,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #big.on{opacity:1}
 #big small{display:block;font:22px Bungee,sans-serif;color:#7be07b;text-align:center}
 #timer{left:50%;top:14px;transform:translateX(-50%);font:34px Bungee,sans-serif;text-shadow:3px 3px 0 #000;display:none}
+#vend{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:30;display:none;background:linear-gradient(135deg,#7a0f22f2,#c8102ef2);border:3px solid #fff;border-radius:14px;padding:8px 12px 6px;color:#fff;font-family:inherit;text-align:center;box-shadow:0 6px 22px #0008;width:min(560px,92vw)}#vend.on{display:block}#vend>b{font-size:18px;letter-spacing:.5px}#vend>i{display:block;font-size:12px;opacity:.85;margin-top:4px}#vendB{display:flex;gap:8px;margin-top:6px}#vendB button{flex:1;background:#fff;color:#7a0f22;border:0;border-radius:10px;padding:6px 4px;font:inherit;font-size:14px;cursor:pointer;line-height:1.2}#vendB button span{display:block;font-size:26px}#vendB button small{display:block;font-size:11px;color:#444}#vendB button:hover{background:#ffe3e8}body.mobile #vend{top:6px;padding:5px 8px 4px;width:min(420px,72vw)}body.mobile #vend>b{font-size:14px}body.mobile #vend>i{display:none}body.mobile #vendB button{font-size:12px;padding:4px 2px}body.mobile #vendB button span{font-size:20px}body.mobile #vendB button small{display:none}
 #alert{left:50%;top:54px;transform:translateX(-50%) translateY(-8px);width:min(520px,90vw);background:linear-gradient(135deg,#1b1446f2,#4a1d5ef2);border:3px solid #22d3d9;border-radius:12px;padding:10px 16px;font-size:17px;line-height:1.3;opacity:0;transition:opacity .3s,transform .3s;box-shadow:0 0 24px #22d3d966,4px 4px 0 #0008}
 #alert.on{opacity:1;transform:translateX(-50%);pointer-events:auto;cursor:pointer}
 #alert .amin{position:absolute;top:6px;right:8px;width:30px;height:30px;border-radius:50%;border:2px solid #22d3d9;background:#0006;color:#22d3d9;font:16px Bungee,sans-serif;line-height:1;cursor:pointer;padding:0}
@@ -254,6 +255,7 @@ body.mobile #lbPanel{max-height:88vh}body.mobile #lbPanel .lb{padding:10px 12px}
 <div class="hud" id="timer"></div>
 <div class="hud" id="count"></div>
 <div class="hud" id="alert"></div>
+<div id="vend"><b>Macchinetta Fiscer</b><div id="vendB"></div><i>1 · 2 · 3 per scegliere, Esc per chiudere</i></div>
 <div class="hud" id="execT"></div>
 <div class="hud" id="veh"></div>
 <div class="hud" id="radio"></div>
@@ -1701,11 +1703,11 @@ function monsterLinks(g) { // riallinea bracci e ammortizzatori fra ponte (mobil
   for (const l of g.userData.links) { _a.set(...l.a).applyEuler(l.ax.rotation).add(l.ax.position); _d.set(l.b[0] - _a.x, l.b[1] - _a.y, l.b[2] - _a.z); const L = _d.length(); l.k.position.copy(_a); l.k.scale.set(1, L, 1); l.k.quaternion.setFromUnitVectors(up, _d.multiplyScalar(1 / L)); }
 }
 // monster truck: tetti delle auto su cui può salire (bordo a scivolo per arrampicarsi) e terreno sotto ogni ruota
-const CAR_TOP = { sedan: 1.45, sports: 1.25, ev: 1.45, t6: 1.95, cart: 1.85, tug: 1.9 };
+const CAR_TOP = { sedan: 1.45, sports: 1.25, ev: 1.45, t6: 1.95, van: 2.5, cart: 1.85, tug: 1.9 };
 function climbH(x, z, self) {
   let h = 0;
   for (const L of [vehicles, traffic]) for (const o of L) {
-    if (o === self || o.sunk || o.micro || o.brand) continue; const kind = o.type || o.kind || 'sedan', top = o.cabrio ? 1.1 : CAR_TOP[kind]; if (!top) continue;
+    if (o === self || o.sunk || o.micro) continue; const kind = o.brand ? 'van' : o.type || o.kind || 'sedan', top = o.cabrio ? 1.1 : CAR_TOP[kind]; if (!top) continue;
     const dx = x - o.pos.x, dz = z - o.pos.z; if (dx * dx + dz * dz > 12) continue;
     const a = o.a || 0, lz = dx * Math.sin(a) + dz * Math.cos(a), lx = dx * Math.cos(a) - dz * Math.sin(a), q = VT[kind] || VT.sedan;
     const e = Math.min(q.len / 2 - Math.abs(lz), q.wid / 2 - Math.abs(lx)); if (e <= 0) continue;
@@ -2077,7 +2079,7 @@ function oddUpdate(dt) {
 /* ---------- interactables ---------- */
 const interact = [];
 // coffee machine beside the glazed break building
-{ const [x, z] = PX(737, 698); const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.PI / 2 - TH; scene.add(g); const vm = boxM(.9, 1.9, .7, lam({ color: RED })); vm.position.y = .95; g.add(vm); const sc = new THREE.Mesh(new THREE.PlaneGeometry(.5, .6), lam({ color: 0xffeecc, emissive: 0xffcc66, emissiveIntensity: .6 })); sc.position.set(0, 1.3, .36); g.add(sc); const lg = new THREE.Mesh(new THREE.PlaneGeometry(.7, .18), lam({ map: T.logoRed })); lg.position.set(0, 1.75, .36); g.add(lg); addBoxCol(x, z, .9, .9, 0, 1.9); interact.push({ x: x + CU * .9, z: z + SU * .9, r: 2, label: 'prendi un espresso (€1)', act: coffee }); }
+{ const [x, z] = PX(737, 698); const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.PI / 2 - TH; scene.add(g); const vm = boxM(.9, 1.9, .7, lam({ color: RED })); vm.position.y = .95; g.add(vm); const sc = new THREE.Mesh(new THREE.PlaneGeometry(.5, .6), lam({ color: 0xffeecc, emissive: 0xffcc66, emissiveIntensity: .6 })); sc.position.set(0, 1.3, .36); g.add(sc); const lg = new THREE.Mesh(new THREE.PlaneGeometry(.7, .18), lam({ map: T.logoRed })); lg.position.set(0, 1.75, .36); g.add(lg); addBoxCol(x, z, .9, .9, 0, 1.9); interact.push({ x: x + CU * .9, z: z + SU * .9, r: 2, label: 'scegliere alla macchinetta Fiscer (caffè, peperoncino, fagioli)', act: () => vendOpen(x + CU * .9, z + SU * .9) }); }
 // the black plug monument on the lawn (from the aerial view)
 const mascot = new THREE.Group();
 { const [x, z] = PX(290, 900); const m = new THREE.Mesh(plugGeo, std({ color: 0x1d1d20, roughness: .35, metalness: .3 })); m.scale.setScalar(6.5); m.position.y = 2.7; const r = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, .4, 20), lam({ color: 0xdddddd })); r.position.y = .2; mascot.add(m, r); mascot.position.set(x, 0, z); scene.add(mascot); addSeg(x - .8, z, x + .8, z, 6); interact.push({ x, z, r: 3.2, label: 'abbracciare il Monumento al Tassello', act: () => { mascot.userData.b = 1.2; say('«Fissato per la vita!» dice il tassello. +5 morale.', 3); sfx('boing'); } }); }
@@ -3528,7 +3530,7 @@ function vehicleUpdate(v, dt, drive) {
   const onGround = v.pos.y <= VG(v.pos.x, v.pos.z) + .05;
   if (v.sunk) { v.sunk += dt; v.pos.y = Math.max(-2.2, v.pos.y - dt * .8); v.vel.multiplyScalar(1 - 2 * dt); v.pos.addScaledVector(v.vel, dt); v.mesh.position.copy(v.pos); return; }
   if (onGround) {
-    const boost = player.boost > 0 && drive ? 1.15 : 1;
+    const boost = drive ? (player.boost > 0 ? 1.15 : 1) * (player.gas > 0 ? 1.2 : 1) : 1;
     if (drive && v.fuel !== undefined && !v.micro && !['fork', 'cart', 'tug'].includes(v.type) && Math.abs(fs) > .1) { v.fuel = Math.max(0, v.fuel - Math.abs(fs) * dt / (v.type === 'ev' ? 9000 : 9000)); v.dirt = Math.min(1, (v.dirt || 0) + Math.abs(fs) * dt / 6000); }
     if (f > 0 && !(v.fuel <= 0)) fs += v.acc * dt * (fs < 0 ? 2.5 : 1) * f; else if (f < 0) fs -= (fs > .5 ? v.acc * 2 : v.acc * .6) * dt * -f; else fs *= 1 - .5 * dt;
     fs = clamp(fs, -v.max * .35, v.max * boost);
@@ -3551,7 +3553,7 @@ function vehicleUpdate(v, dt, drive) {
       if (n) { v.pos.x += c.x - (v.pos.x + fwd.x * off); v.pos.z += c.z - (v.pos.z + fwd.z * off); const d = v.vel.x * n.x + v.vel.z * n.z; if (d < 0) { v.vel.x -= 1.4 * d * n.x; v.vel.z -= 1.4 * d * n.z; v.vel.multiplyScalar(.75); if (-d > 8 && drive) { v.bumps = (v.bumps || 0) + 1; v.dirt = Math.min(1, (v.dirt || 0) + .08); state.shake = Math.min(1, -d / 25); sfx('crash'); chaos(1); } } }
     }
     // other vehicles & traffic
-    for (const o of [...vehicles, ...traffic]) { if (o === v || o.sunk) continue; if (MT && !o.brand && !o.micro && (o.cabrio || CAR_TOP[o.type || o.kind || 'sedan'])) continue; const dx = v.pos.x - o.pos.x, dz = v.pos.z - o.pos.z, d = Math.hypot(dx, dz), R = v.r + (o.r || 1.1) + .6; if (d < R && d > .01 && Math.abs(v.pos.y - (o.pos.y || 0)) < 1.5) { const nx = dx / d, nz = dz / d; v.pos.x += nx * (R - d) * .6; v.pos.z += nz * (R - d) * .6; const rel = v.vel.x * nx + v.vel.z * nz; if (rel < 0) { v.vel.x -= 1.2 * rel * nx; v.vel.z -= 1.2 * rel * nz; if (o.crashed !== undefined && -rel > 5) { v.bumps = (v.bumps || 0) + 1; o.crashed = 6; o.vel = new V3(-nx * -rel * .8, 0, -nz * -rel * .8); o.spin = rnd(-3, 3); chaos(2); sfx('crash'); state.shake = .6; } else if (o.vel && o.crashed === undefined) { o.vel.x += rel * nx * .8; o.vel.z += rel * nz * .8; } } } }
+    for (const o of [...vehicles, ...traffic]) { if (o === v || o.sunk) continue; if (MT && !o.micro && (o.cabrio || o.brand || CAR_TOP[o.type || o.kind || 'sedan'])) continue; const dx = v.pos.x - o.pos.x, dz = v.pos.z - o.pos.z, d = Math.hypot(dx, dz), R = v.r + (o.r || 1.1) + .6; if (d < R && d > .01 && Math.abs(v.pos.y - (o.pos.y || 0)) < 1.5) { const nx = dx / d, nz = dz / d; v.pos.x += nx * (R - d) * .6; v.pos.z += nz * (R - d) * .6; const rel = v.vel.x * nx + v.vel.z * nz; if (rel < 0) { v.vel.x -= 1.2 * rel * nx; v.vel.z -= 1.2 * rel * nz; if (o.crashed !== undefined && -rel > 5) { v.bumps = (v.bumps || 0) + 1; o.crashed = 6; o.vel = new V3(-nx * -rel * .8, 0, -nz * -rel * .8); o.spin = rnd(-3, 3); chaos(2); sfx('crash'); state.shake = .6; } else if (o.vel && o.crashed === undefined) { o.vel.x += rel * nx * .8; o.vel.z += rel * nz * .8; } } } }
     if (drive && sp0 > 2) { const n = hitProps(v.pos.clone().addScaledVector(fwd, v.len * .35), v.vel, v.r + .3); if (n) v.vel.multiplyScalar(.96); }
   }
   const g = VG(v.pos.x, v.pos.z);
@@ -3594,7 +3596,7 @@ function playerUpdate(dt) {
   const fx = Math.sin(camYaw), fz = Math.cos(camYaw), rx = -Math.cos(camYaw), rz = Math.sin(camYaw);
   let mx = fx * f + rx * s, mz = fz * f + rz * s; const ml = Math.hypot(mx, mz);
   p.swim = inWater(p.pos.x, p.pos.z);
-  const spd = (p.swim ? 2.2 : run && p.energy > .02 ? 8.5 : 4.3) * (p.boost > 0 ? 1.45 : 1) * (FIERA.carry || GOM.carry || VRV.carry ? .72 : 1);
+  const spd = (p.swim ? 2.2 : run && p.energy > .02 ? 8.5 : 4.3) * (p.boost > 0 ? 1.45 : 1) * (p.gas > 0 ? 1.6 : 1) * (FIERA.carry || GOM.carry || VRV.carry ? .72 : 1);
   const x0 = p.pos.x, z0 = p.pos.z; // per le collisioni a passi brevi (niente "tunnel" nei muri sottili a basso frame rate)
   if (ml > .01) { mx /= ml; mz /= ml; p.pos.x += mx * spd * dt * Math.min(1, ml); p.pos.z += mz * spd * dt * Math.min(1, ml); const ta = Math.atan2(mx, mz); let d = ta - p.yaw; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; p.yaw += d * Math.min(1, dt * 12); p.anim += dt * spd * 1.9; if (run && !p.swim && p.boost <= 0) p.energy = Math.max(0, p.energy - dt * .03); }
   else p.anim *= 1 - dt * 8;
@@ -3630,6 +3632,58 @@ function playerUpdate(dt) {
   const P = $('prompt'); if (pr) { P.innerHTML = pr; P.style.display = 'block'; } else P.style.display = 'none';
 }
 function coffee(where = 'al Bar L’Olmo') { if (player.boost > 0) { say('Un altro caffè? Il cuore batte già a 140 bpm.', 2.5); return; } cash(-1); player.boost = 25; player.energy = 1; sfx('coffee'); say('Espresso ' + where + ': +45% velocità per 25 secondi.', 3); }
+// macchinetta rossa Fiscer: caffè (veloce), peperoncino (sputi fuoco per un po'), fagioli (scoregge continue che spingono)
+const VEND = { open: false, at: null, items: [
+  { k: 'caffe', ico: '☕', name: 'Caffè', sub: 'vai più veloce · €1' },
+  { k: 'pepe', ico: '🌶️', name: 'Peperoncino', sub: 'sputi fuoco · €2' },
+  { k: 'fagioli', ico: '🫘', name: 'Fagioli', sub: 'turbo-scoregge · €2' }] };
+{ const B = $('vendB'); VEND.items.forEach((it, n) => { const b = document.createElement('button'); b.innerHTML = '<span>' + it.ico + '</span>' + (n + 1) + '. ' + it.name + '<small>' + it.sub + '</small>'; b.onclick = e => { e.stopPropagation(); vendPick(it.k); }; b.ontouchstart = e => { e.stopPropagation(); e.preventDefault(); vendPick(it.k); }; B.appendChild(b); }); }
+function vendOpen(x, z) { VEND.open = true; VEND.at = [x, z]; $('vend').classList.add('on'); try { document.exitPointerLock(); } catch (e) { } sfx('pick'); }
+function vendClose() { VEND.open = false; $('vend').classList.remove('on'); }
+function vendPick(k) {
+  vendClose(); const p = player;
+  if (k === 'caffe') { coffee('alla macchinetta Fiscer'); return; }
+  if (k === 'pepe') { cash(-2); p.fire = 14; p.fireB = 0; sfx('coffee'); tone(1200, .5, 'sawtooth', .08, .3, null, 300); say('Peperoncino calabrese della macchinetta: per 14 secondi sputi fuoco! (Tranquillo: non brucia nessuno, solo l’aria.)', 4); return; }
+  if (k === 'fagioli') { cash(-2); p.beans = 30; p.fartT = .8; sfx('coffee'); say('Fagioli alla Fiscer: per 30 secondi scoregge a ripetizione… e ognuna ti dà una bella spinta!', 4); }
+}
+addEventListener('keydown', e => { if (!VEND.open) return; const k = { Digit1: 'caffe', Digit2: 'pepe', Digit3: 'fagioli', Numpad1: 'caffe', Numpad2: 'pepe', Numpad3: 'fagioli' }[e.code]; if (k) { vendPick(k); e.stopImmediatePropagation(); e.preventDefault(); } else if (e.code === 'Escape' || e.code === 'KeyQ') { vendClose(); e.stopImmediatePropagation(); } }, true);
+// sprite di fuoco e nuvolette (pool)
+const PUFF_TEX = ctex(64, 64, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+const PUFFS = []; let puffI = 0;
+for (let k = 0; k < 90; k++) { const m = new THREE.SpriteMaterial({ map: PUFF_TEX, transparent: true, depthWrite: false, fog: false }); const sp = new THREE.Sprite(m); sp.visible = false; scene.add(sp); PUFFS.push({ sp, life: 0, max: 1, v: new V3(), fire: false, s0: .3, s1: 1 }); }
+function puff(x, y, z, vx, vy, vz, fire, life, s0, s1) { const q = PUFFS[puffI++ % PUFFS.length]; q.sp.position.set(x, y, z); q.v.set(vx, vy, vz); q.life = q.max = life; q.fire = fire; q.s0 = s0; q.s1 = s1; q.sp.visible = true; q.sp.material.blending = fire ? THREE.AdditiveBlending : THREE.NormalBlending; q.sp.material.needsUpdate = true; return q; }
+const FART_LINES = ['«Scusate, sono i fagioli della macchinetta!»', '«Pfff… turbo!»', '«È il motore a fagioli, novità Fiscer.»', '«Non sono stato io. Ok, sono stato io.»'];
+const SNIFF_LINES = ['Che profumino…', 'Chi ha mangiato i fagioli?', 'Apriamo una finestra!', 'Bella spinta, collega!'];
+const HOT_LINES = ['Che caldo!', 'Un drago in azienda!', 'Peperoncino, eh?', 'Mi scaldo le mani!'];
+function snackFx(dt) {
+  const p = player, v = p.car;
+  if (VEND.open && (v || Math.hypot(p.pos.x - VEND.at[0], p.pos.z - VEND.at[1]) > 3.5)) vendClose();
+  const a = v ? v.a : p.yaw, fx = Math.sin(a), fz = Math.cos(a), base = v ? v.pos : p.pos;
+  // fuoco dalla bocca (o dal muso del mezzo), a fiammate
+  if (p.fire > 0) { p.fire -= dt; p.fireB = (p.fireB || 0) + dt; const on = p.fireB % 1.7 < 1.15;
+    if (on) { if (p.fireB % 1.7 < dt * 1.5) { noiseHit(1.1, .22, 250); tone(70, 1.0, 'sawtooth', .06, 0, null, 50); }
+      const off = v ? (v.len || 4) / 2 + .2 : .35, hy = v ? (v.type === 'monster' ? 2.4 : 1.0) : 1.55;
+      const ox = base.x + fx * off, oy = base.y + hy, oz = base.z + fz * off, sp = v ? v.vel : new V3();
+      for (let k = 0; k < (LOWGPU ? 2 : 4); k++) puff(ox, oy, oz, fx * rnd(8, 12) + sp.x + rnd(-1, 1), rnd(.2, 1.6), fz * rnd(8, 12) + sp.z + rnd(-1, 1), true, rnd(.35, .6), .25, rnd(1.2, 2));
+      if (Math.random() < dt * 2) for (const n of NPCS) if (!n.bubble && Math.hypot(n.pos.x - (ox + fx * 3), n.pos.z - (oz + fz * 3)) < 4) { npcBubble(n, HOT_LINES[Math.floor(Math.random() * HOT_LINES.length)]); break; } }
+    if (p.fire <= 0) say('Il peperoncino si è calmato. Bocca spenta.', 2.5); }
+  // fagioli: scoregge continue che danno una spinta
+  if (p.beans > 0) { p.beans -= dt; p.fartT -= dt;
+    if (p.fartT <= 0) { p.fartT = rnd(.9, 2.1); p.gas = 1.3;
+      const f0 = rnd(65, 120); tone(f0, rnd(.25, .5), 'sawtooth', .22, 0, null, f0 * .55); tone(f0 * 1.5, .2, 'square', .06, .02, null, f0 * .7); noiseHit(.3, .12, 120);
+      const back = v ? (v.len || 4) / 2 : .3, by = v ? .6 : .95;
+      for (let k = 0; k < 8; k++) puff(base.x - fx * back, base.y + by, base.z - fz * back, -fx * rnd(1, 3) + rnd(-.6, .6), rnd(.2, .9), -fz * rnd(1, 3) + rnd(-.6, .6), false, rnd(1.2, 2), .3, rnd(1.4, 2.4));
+      if (v && Math.abs(v.vel.x * fx + v.vel.z * fz) < v.max * 1.15) { v.vel.x += fx * 4; v.vel.z += fz * 4; }
+      if (Math.random() < .25) say(FART_LINES[Math.floor(Math.random() * FART_LINES.length)], 2);
+      for (const n of NPCS) if (!n.bubble && Math.hypot(n.pos.x - base.x, n.pos.z - base.z) < 6) { npcBubble(n, SNIFF_LINES[Math.floor(Math.random() * SNIFF_LINES.length)]); break; } }
+    if (p.beans <= 0) say('Effetto fagioli finito. L’aria torna respirabile.', 2.5); }
+  if (p.gas > 0) p.gas -= dt;
+  for (const q of PUFFS) { if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { q.sp.visible = false; continue; } const t = 1 - q.life / q.max;
+    q.sp.position.addScaledVector(q.v, dt); q.v.multiplyScalar(1 - (q.fire ? 1.5 : 1.2) * dt); if (q.fire) q.v.y += 2.5 * dt; else q.v.y += .4 * dt;
+    q.sp.scale.setScalar(q.s0 + (q.s1 - q.s0) * t);
+    if (q.fire) { q.sp.material.color.setRGB(1, Math.max(.15, 1 - t * 1.3), Math.max(0, .5 - t * 2)); q.sp.material.opacity = (1 - t) * .55; }
+    else { q.sp.material.color.setRGB(.55, .6, .22); q.sp.material.opacity = (1 - t) * .75; } }
+}
 
 /* ---------- missions logic ---------- */
 function startMission(d) {
@@ -4954,7 +5008,7 @@ function gameStep(now) {
     if (player.car) { vehicleUpdate(player.car, dt, true); player.pos.copy(player.car.pos); $('prompt').style.display = 'none'; } else playerUpdate(dt);
     for (const v of vehicles) if (v !== player.car) { if (v.vel.lengthSq() > .01 || v.pos.y > (v.padY || 0) + .01 || v.sunk || v.cargo) vehicleUpdate(v, dt, false); }
     riderUpdate();
-    drillUpdate(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
+    drillUpdate(dt); snackFx(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
     for (const b of bars) { const ins = !player.car && inBar(b, player.pos.x, player.pos.z); b.roof.visible = !ins; if (ins && !b.seen) { b.seen = 1; say('Benvenuto al ' + b.name + '! Bancone, tavolo e jukebox: avvicinati e premi E.', 3.5); } }
     for (const v of dealers) if (v.turn0 && v !== player.car && v.vel.lengthSq() < .01 && Math.hypot(v.pos.x - v.turn0[0], v.pos.z - v.turn0[1]) < 1) { v.a += dt * .35; v.mesh.rotation.y = v.a; } trafficUpdate(dt); walkersUpdate(dt); propsUpdate(dt); particles(dt); missionsUpdate(dt);
     // plugs
@@ -4984,7 +5038,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { VEND, PUFFS, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
