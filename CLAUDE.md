@@ -153,6 +153,12 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   oltre; **strade** (`DRIVE`, non svincoli/autostrade): una ogni ~160 m a lato della carreggiata, lati e versi alternati, ≥70 m
   fra rampe. Ogni posizione passa da `rampFree` (impronta fuori da carreggiata, acqua, edifici, muri `wallNear`, zone `noGo`:
   sede fischer, Padovaland, gommista; rincorsa e atterraggio liberi).
+- Oggetti fissi abbattibili con un mezzo (come i lampioni, `kind: 'lamp'`, `heavy`): `addTopple(obj, x, z, yaw, o)` (pivot alla base,
+  il contenuto `inner` conserva l'orientamento cadendo). Totem delle attività (`bizDress` → `b.totem`), cartello del mercato,
+  totem del Centro Grossisti (`VPO.totem`), totem prezzi Eni, pali delle tettoie delle aziende (vie OSM `roof`, `CANOPY_SPEC` →
+  `CANOPIES`) e della pensilina del Tulipan Inn: abbattuta metà dei pali la tettoia crolla a terra (`canopiesUpdate`, non quelle
+  dell'autolavaggio e del distributore Eni) e cadono anche gli altri pali.
+- Palme del Corso: una sola fila al centro dello spartitraffico (`palms` nel ciclo di `MEDIAN`).
 - Spartitraffico del Corso (`MEDIAN`): ogni aiuola passa da `medianOk` (centro, angoli e lati fuori da `onCarriageway`), altrimenti
   si restringe o si scarta: niente erba sull'asfalto vicino a incroci e svincoli.
 - Movimento a piedi e veicoli a sotto-passi (`collide` ogni ≤25 cm): niente attraversamento dei muri sottili a basso fps.
@@ -214,6 +220,7 @@ python3 tests/mob_fiera.py     # mobile: prodotto delle scatole leggibile nell'A
 python3 tests/veh_test.py      # trenino, muletto e monster truck con il pilota visibile
 python3 tests/monster_test.py  # monster truck: sospensioni, salita sul tetto di un'auto e di un furgone, atterraggio morbido
 python3 tests/snack_test.py    # macchinetta Fiscer: caffè, peperoncino (fuoco), fagioli (scoregge); PC e mobile
+python3 tests/topple_test.py   # totem, cartelli e pali delle tettoie abbattibili (crollo della tettoia), palme del Corso in una fila
 python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del Corso
 python3 tests/viale_test.py    # Viale della Regione Veneto: attività vere e le 3 missioni della via
 python3 tests/belgio_test.py   # via Belgio: attività vere, betoniera, palloncini, collaudo
