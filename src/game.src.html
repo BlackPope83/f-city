@@ -781,8 +781,8 @@ faceSign(CW.hall, [-CU, -SU], T.logoW, 12, 3, 8.8);
 }
 // dock canopy on the south side of the hall, with trailers (photos 201/206-209)
 bigCanopy(CW.dock, 7.2, PX(1195, 845), PX(790, 705), 1.3);
-later(() => { const e = edgeToward(CW.dock, [-SU, CU]); const trl = () => { const g = new THREE.Group(); const b = boxM(2.5, 2.9, 12, lam({ color: 0xf2f2f2 })); b.position.y = 2.6; g.add(b); for (const zz of [-4.4, -3.2]) for (const xx of [-1.1, 1.1]) { const w = wheel(.5, .35); w.position.set(xx, .5, zz); g.add(w); } const leg = boxM(.2, 1, .2, steel); leg.position.set(0, .5, 4.5); g.add(leg); return g; };
-  for (const u of [e.L * .1, e.L * .25]) { const t = trl(); const [x, z] = onEdge(e, u, 2.8); t.position.set(x, 0, z); t.rotation.y = e.ang + Math.PI; scene.add(t); addBoxCol(x, z, 2.6, 12.2, e.ang, 4); } });
+later(() => { const e = edgeToward(CW.dock, [-SU, CU]); 
+  for (const u of [e.L * .1, e.L * .25]) { const [x, z] = onEdge(e, u, 2.8); addTrailer(x, z, e.ang, 0xf2f2f2, 'FISCER', '#c8102e', 'Semirimorchio Fiscer'); } });
 // ---- logistics hub (north-east): white, solar roof, fiscer signs, docks, glazed stair tower, green-roof annex
 campusBld(CW.logi, 20, wl(T.logi, 10, 20), rf(T.solar, 12));
 railing(CW.logi, 20);
@@ -1272,7 +1272,8 @@ const SPAWN = PX(432, 958);
 
 /* ---------- vehicles ---------- */
 const vehicles = [];
-const ENI_VANS = [], RIG_TRUCKS = [], TULIP_CARS = []; // mezzi parcheggiati guidabili
+const ENI_VANS = [], RIG_TRUCKS = [], TULIP_CARS = [], TRAILERS = [];
+const TRL = { KP: 4.4, AX: -3.8, FW: -2.2, len: 12, wid: 2.5 }; // perno (kingpin), assale e ralla del trattore, in coordinate locali // mezzi parcheggiati guidabili
 const glassM = new THREE.MeshStandardMaterial({ color: 0x1a2a40, roughness: .1, metalness: .6 });
 const wheelM = lam({ color: 0x18181a }), rimM = lam({ color: 0xcfcfcf });
 const headM = lam({ color: 0xfffbe0, emissive: 0xfff0b0, emissiveIntensity: .9 }), tailM = lam({ color: 0xff2030, emissive: 0xaa0010 });
@@ -2517,8 +2518,72 @@ function truckBody(col) {
 }
 { const b = VRV.biz.find(b => b.k === 'rig'), e = b.e;
   [[0xffffff, .2], [0xc8102e, .45], [0x1f4f8c, .7], [0xffcc00, .92]].forEach(([col, u], k) => { const [x, z] = onEdge(e, e.L * u, 9.5); if (blocked(x, z) || onCarriageway(x, z)) return; RIG_TRUCKS.push(addVehicle('truck', x, z, e.ang, col, { name: 'Trattore stradale F.lli Rigatto' })); });
+  // semirimorchi nel piazzale accanto ai trattori, col perno verso la strada (si agganciano in retromarcia verso il capannone)
+  const trlFree = (x, z, a) => { const c = Math.cos(a), s = Math.sin(a); for (let lz = -6; lz <= 24; lz += 1.5) for (const lx of [-1.4, 0, 1.4]) { const X = x + lx * c + lz * s, Z = z - lx * s + lz * c; if (blocked(X, Z) || onCarriageway(X, Z) || RIG_TRUCKS.some(v => Math.hypot(v.pos.x - X, v.pos.z - Z) < 4.2) || TRAILERS.some(t => Math.hypot(t.pos.x - X, t.pos.z - Z) < 3.2)) return false; } return true; };
+  const TS = [[0xf2f2f2, 'F.LLI RIGATTO', '#1f4f8c'], [0x1f4f8c, 'F.LLI RIGATTO', '#ffffff'], [0xd8d2c4, 'TRASPORTI', '#c8102e']]; let n = 0;
+  for (const off of [9, 14, 19]) for (const u of [1.2, 1.45, 1.7, 1.95, -.25, -.5, -.75, -1]) for (const a of [e.ang + Math.PI, e.ang]) { if (n >= TS.length) break; const [x, z] = onEdge(e, e.L * u, off); if (!trlFree(x, z, a)) continue; const [col, txt, fg] = TS[n++]; addTrailer(x, z, a, col, txt, fg, 'Semirimorchio ' + (txt === 'TRASPORTI' ? 'telonato' : 'F.lli Rigatto')); }
   // la porta dell'officina: un camion sul ponte che aspetta i ricambi
   b.bay = onEdge(e, e.L * .3, 3);
+}
+
+/* ---------- semirimorchi parcheggiati: i trattori stradali li agganciano (retromarcia sotto il rimorchio, o G) ---------- */
+function trailerBody(col, txt, fg) {
+  const g = new THREE.Group(), body = lam({ color: col }), side = txt ? lam({ map: T.sign(txt, '#' + new THREE.Color(col).getHexString(), fg || '#c8102e', 'bold 76px Arial') }) : body;
+  const b = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.9, 12), [side, side, body, body, body, body]); b.position.y = 2.65; g.add(b); // UV 0-1: la scritta occupa tutta la fiancata
+  const ch = boxM(1.2, .25, 11.6, steel); ch.position.y = 1.08; g.add(ch);
+  const bar = boxM(2.4, .25, .12, lam({ color: 0xc8102e })); bar.position.set(0, .75, -6); g.add(bar);
+  for (const s of [-1, 1]) { const l = boxM(.3, .14, .05, lam({ color: 0xff3a2a, emissive: 0x661008 })); l.position.set(s * .95, .78, -6.07); g.add(l); }
+  const pin = boxM(.15, .2, .15, steel); pin.position.set(0, .9, TRL.KP); g.add(pin);
+  const legs = new THREE.Group(); for (const s of [-1, 1]) { const l = boxM(.16, 1, .16, steel); l.position.set(s * .9, .5, 3.2); legs.add(l); const f = boxM(.32, .06, .32, steel); f.position.set(s * .9, .03, 3.2); legs.add(f); } g.add(legs);
+  const wheels = []; for (const zz of [-3.2, -4.4]) for (const xx of [-1.05, 1.05]) { const w = wheel(.5, .35); w.position.set(xx, .5, zz); g.add(w); wheels.push(w); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.rotation.order = 'YXZ'; g.userData = { wheels, legs }; return g;
+}
+function trailerCol(t) { // collisione solo sulla parte posteriore: davanti il trattore ci passa sotto per agganciarlo
+  const c = Math.cos(t.a), s = Math.sin(t.a), w = TRL.wid / 2, z0 = -6.1, z1 = 2.2;
+  const P = [[-w, z0], [w, z0], [w, z1], [-w, z1]].map(([x, z]) => [t.pos.x + x * c + z * s, t.pos.z - x * s + z * c]);
+  t.segs = P.map((a, i) => addSeg(a[0], a[1], P[(i + 1) % 4][0], P[(i + 1) % 4][1], 4)); t.poly = { pts: P, h: 4 }; polys.push(t.poly);
+}
+function trailerUncol(t) { for (const q of t.segs || []) q[4] = -9; if (t.poly) t.poly.h = 0; t.segs = null; t.poly = null; }
+function addTrailer(x, z, a, col, txt, fg, name) {
+  const mesh = trailerBody(col, txt, fg); scene.add(mesh);
+  const t = { mesh, pos: new V3(x, 0, z), a, hooked: null, name: name || 'Semirimorchio', home: [x, z, a], spin: 0 };
+  mesh.position.copy(t.pos); mesh.rotation.y = a; trailerCol(t); TRAILERS.push(t); return t;
+}
+const tFwd = (a, d, p) => [p.x + Math.sin(a) * d, p.z + Math.cos(a) * d];
+function trailerNear(v) { // il rimorchio libero col perno vicino alla ralla del trattore e allineato
+  const F = tFwd(v.a, TRL.FW, v.pos); let best = null, bd = 2.6;
+  for (const t of TRAILERS) { if (t.hooked) continue; const K = tFwd(t.a, TRL.KP, t.pos), d = Math.hypot(K[0] - F[0], K[1] - F[1]); const da = Math.abs(Math.atan2(Math.sin(v.a - t.a), Math.cos(v.a - t.a))); if (d < bd && da < .6) { bd = d; best = t; } }
+  return best ? { t: best, d: bd } : null;
+}
+function trailerHook(v, t) {
+  if (v.trailer || t.hooked) return; trailerUncol(t); t.hooked = v; v.trailer = t; t.mesh.userData.legs.position.y = .55; t.mesh.userData.legs.scale.y = .45;
+  v.max = VT.truck.max * .8; v.acc = VT.truck.acc * .7; sfx('door'); tone(160, .15, 'square', .12); tone(120, .2, 'square', .1, .12);
+  if (v === player.car) say('Rimorchio agganciato: ' + t.name + '! ' + (document.body.classList.contains('mobile') ? '«Sgancia»' : 'G') + ' per sganciarlo.', 3.5);
+}
+function trailerUnhook(v) {
+  const t = v.trailer; if (!t) return; if (Math.hypot(v.vel.x, v.vel.z) > 3) { say('Fermati prima di sganciare il rimorchio.', 2); return; }
+  t.hooked = null; v.trailer = null; v.unhooked = t; v.max = VT.truck.max; v.acc = VT.truck.acc; t.mesh.userData.legs.position.y = 0; t.mesh.userData.legs.scale.y = 1;
+  t.pos.y = 0; t.mesh.position.y = 0; trailerCol(t); tone(220, .12, 'square', .1); sfx('door'); if (v === player.car) say('Rimorchio sganciato. Il piede d’appoggio è giù.', 2.5);
+}
+let trlHintT = 0;
+function trailersUpdate(dt) {
+  const v = player.car; trlHintT -= dt;
+  if (v && v.type === 'truck') {
+    const n = v.trailer ? null : trailerNear(v), sp = v.vel.dot(tmpF.set(Math.sin(v.a), 0, Math.cos(v.a)));
+    if (v.unhooked && (!n || n.t !== v.unhooked || n.d > 2)) v.unhooked = null; // riaggancio automatico solo dopo essersi allontanati
+    if (pressed.KeyG) { if (v.trailer) trailerUnhook(v); else if (n) trailerHook(v, n.t); else say('Nessun rimorchio dietro: fai retromarcia sotto il perno di un semirimorchio.', 2.5); }
+    else if (n && n.d < 1.2 && sp < .5 && Math.abs(sp) < 4 && v.unhooked !== n.t) trailerHook(v, n.t);
+    else if (n && trlHintT <= 0 && !v.unhooked) { trlHintT = 6; say('Retromarcia sotto il rimorchio per agganciarlo' + (document.body.classList.contains('mobile') ? '' : ' (o premi G)') + '.', 2.5); }
+  } else if (pressed.KeyG) say('Solo i trattori stradali del Rigatto agganciano i rimorchi.', 2);
+  for (const t of TRAILERS) {
+    const h = t.hooked; if (!h) continue;
+    const P = tFwd(h.a, TRL.FW, h.pos), A = tFwd(t.a, TRL.AX, t.pos), q = new V3(A[0], 0, A[1]), old = t.pos.clone();
+    let dx = P[0] - A[0], dz = P[1] - A[1]; collide(q, 1.25, 0); if (q.x !== A[0] || q.z !== A[1]) { dx = P[0] - q.x; dz = P[1] - q.z; }
+    let a = Math.atan2(dx, dz); const rel = Math.atan2(Math.sin(a - h.a), Math.cos(a - h.a)); if (Math.abs(rel) > 1.4) a = h.a + Math.sign(rel) * 1.4; // niente sforbiciata oltre ~80°
+    t.a = a; t.pos.set(P[0] - Math.sin(a) * TRL.KP, h.pos.y, P[1] - Math.cos(a) * TRL.KP);
+    const mv = (t.pos.x - old.x) * Math.sin(a) + (t.pos.z - old.z) * Math.cos(a); for (const w of t.mesh.userData.wheels) w.rotation.x += mv / .5;
+    t.mesh.position.copy(t.pos); t.mesh.rotation.y = a;
+  }
 }
 // Fop: pallet con i ricambi per la missione
 { const b = VRV.biz.find(b => b.k === 'fop'); b.pallet = onEdge(b.e, b.e.L * .72, 3.2); const pal = boxM(1.2, .15, 1, lam({ color: 0xb08a55 })); pal.position.set(b.pallet[0], .08, b.pallet[1]); scene.add(pal);
@@ -3088,6 +3153,7 @@ if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('mobile'
     { k: 'KeyQ', label: () => 'Oggetto', show: () => player.drillOut && !player.car },
     { k: 'KeyF', label: () => (player.car.fork > .5 || (player.car.forkTarget || 0) > .5) ? 'Forche ↓' : 'Forche ↑', show: () => player.car && player.car.type === 'fork' },
     { k: 'KeyH', label: () => 'Clacson', show: () => !!player.car },
+    { k: 'KeyG', label: () => player.car.trailer ? 'Sgancia' : 'Aggancia', show: () => !!player.car && player.car.type === 'truck' && (!!player.car.trailer || !!trailerNear(player.car)) },
     { k: 'Digit1', label: () => 'Ciao!', show: () => MP.online > 0 && !player.car && !player.drillOut },
     { k: 'KeyM', label: () => 'Radio', show: () => !!player.car },
     { k: 'KeyQ', label: () => 'Esci', show: () => SPORT.on },
@@ -3812,7 +3878,7 @@ function cameraUpdate(dt) {
     sky.position.copy(camera.position); sun.position.set(t.x + SUNDIR.x * 160, SUNDIR.y * 160, t.z + SUNDIR.z * 160); sun.target.position.set(t.x, 0, t.z); return;
   }
   const inside = !inCar && bars.some(b => inBar(b, t.x, t.z));
-  const dist = inCar ? (player.car.micro ? 6 : player.car.type === 'monster' || player.car.type === 'mixer' || player.car.type === 'truck' ? 12 : player.car.type === 'van' ? 11 : player.car.type === 't6' ? 10 : player.car.type === 'fork' ? 7 : 9) + camDist - 6 : inside ? Math.min(camDist, 3.6) : SPORT.on && SPORT.c.kind === 'padel' ? Math.min(camDist, 4.2) : camDist;
+  const dist = inCar ? (player.car.micro ? 6 : player.car.trailer ? 19 : player.car.type === 'monster' || player.car.type === 'mixer' || player.car.type === 'truck' ? 12 : player.car.type === 'van' ? 11 : player.car.type === 't6' ? 10 : player.car.type === 'fork' ? 7 : 9) + camDist - 6 : inside ? Math.min(camDist, 3.6) : SPORT.on && SPORT.c.kind === 'padel' ? Math.min(camDist, 4.2) : camDist;
   const h = (inCar ? 2.2 : 1.6);
   const want = new V3(t.x - Math.sin(camYaw) * Math.cos(camPitch) * dist, t.y + h + Math.sin(camPitch) * dist, t.z - Math.cos(camYaw) * Math.cos(camPitch) * dist);
   // keep camera out of buildings
@@ -5025,7 +5091,7 @@ function gameStep(now) {
     if (pressed.KeyM) nextStation();
     if (player.car) { vehicleUpdate(player.car, dt, true); player.pos.copy(player.car.pos); $('prompt').style.display = 'none'; } else playerUpdate(dt);
     for (const v of vehicles) if (v !== player.car) { if (v.vel.lengthSq() > .01 || v.pos.y > (v.padY || 0) + .01 || v.sunk || v.cargo) vehicleUpdate(v, dt, false); }
-    riderUpdate();
+    trailersUpdate(dt); riderUpdate();
     drillUpdate(dt); snackFx(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
     for (const b of bars) { const ins = !player.car && inBar(b, player.pos.x, player.pos.z); b.roof.visible = !ins; if (ins && !b.seen) { b.seen = 1; say('Benvenuto al ' + b.name + '! Bancone, tavolo e jukebox: avvicinati e premi E.', 3.5); } }
     for (const v of dealers) if (v.turn0 && v !== player.car && v.vel.lengthSq() < .01 && Math.hypot(v.pos.x - v.turn0[0], v.pos.z - v.turn0[1]) < 1) { v.a += dt * .35; v.mesh.rotation.y = v.a; } trafficUpdate(dt); walkersUpdate(dt); propsUpdate(dt); particles(dt); missionsUpdate(dt);
@@ -5056,7 +5122,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();

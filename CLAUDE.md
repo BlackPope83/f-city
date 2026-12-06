@@ -162,6 +162,12 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   stradali del F.lli Rigatto (`RIG_TRUCKS`, tipo `VT.truck`, `truckBody` con `userData.wheels` a 6 ruote), auto degli ospiti
   del Tulipan (`TULIP_CARS`), furgone C.L.M.D. di via Lisbona. Restano decorative solo le auto sui ponti sollevatori e sul
   tetto del C.L.M.D. Un nuovo mezzo parcheggiato va creato con `addVehicle`.
+- Semirimorchi (`TRAILERS`, `addTrailer`, `trailerBody`, costanti `TRL`: perno `KP`, assale `AX`, ralla del trattore `FW`): 3 nel
+  piazzale del Rigatto (posizioni scelte da `trlFree`: impronta e 24 m davanti al perno liberi) e 2 alla baia Fiscer (porte verso
+  la baia). Solo `VT.truck` li aggancia: retromarcia con la ralla sotto il perno (aggancio automatico) o G / pulsante mobile
+  "Aggancia"; G / "Sgancia" da fermi. `trailersUpdate` fa seguire il rimorchio (assale trascinato, max ~80° di sforbiciata, scivola
+  lungo i muri); collisione solo sulla parte posteriore del rimorchio parcheggiato (`trailerCol`/`trailerUncol`), così il trattore
+  ci passa sotto. Agganciato: trattore più lento, telecamera a 19 m. Non sincronizzati in multiplayer.
 - Palme del Corso: una sola fila al centro dello spartitraffico (`palms` nel ciclo di `MEDIAN`).
 - Spartitraffico del Corso (`MEDIAN`): ogni aiuola passa da `medianOk` (centro, angoli e lati fuori da `onCarriageway`), altrimenti
   si restringe o si scarta: niente erba sull'asfalto vicino a incroci e svincoli.
@@ -224,7 +230,7 @@ python3 tests/mob_fiera.py     # mobile: prodotto delle scatole leggibile nell'A
 python3 tests/veh_test.py      # trenino, muletto e monster truck con il pilota visibile
 python3 tests/monster_test.py  # monster truck: sospensioni, salita sul tetto di un'auto e di un furgone, atterraggio morbido
 python3 tests/snack_test.py    # macchinetta Fiscer: caffè, peperoncino (fuoco), fagioli (scoregge); PC e mobile
-python3 tests/parked_test.py   # furgoni Eni, camion del Rigatto, auto del Tulipan: si sale e si guida
+python3 tests/parked_test.py   # furgoni Eni, camion del Rigatto, auto del Tulipan; aggancio/traino/sgancio dei semirimorchi (anche mobile)
 python3 tests/topple_test.py   # totem, cartelli e pali delle tettoie abbattibili (crollo della tettoia), palme del Corso in una fila
 python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del Corso
 python3 tests/viale_test.py    # Viale della Regione Veneto: attività vere e le 3 missioni della via
