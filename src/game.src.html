@@ -1272,6 +1272,7 @@ const SPAWN = PX(432, 958);
 
 /* ---------- vehicles ---------- */
 const vehicles = [];
+const ENI_VANS = [], RIG_TRUCKS = [], TULIP_CARS = []; // mezzi parcheggiati guidabili
 const glassM = new THREE.MeshStandardMaterial({ color: 0x1a2a40, roughness: .1, metalness: .6 });
 const wheelM = lam({ color: 0x18181a }), rimM = lam({ color: 0xcfcfcf });
 const headM = lam({ color: 0xfffbe0, emissive: 0xfff0b0, emissiveIntensity: .9 }), tailM = lam({ color: 0xff2030, emissive: 0xaa0010 });
@@ -1284,6 +1285,7 @@ const VT = {
   fork: { name: 'Muletto fiscer', max: 9, acc: 7, turn: 3.2, r: 1, len: 2.8, wid: 1.3 },
   ev: { name: 'Elettrica', max: 46, acc: 26, turn: 2.4, r: 1.1, len: 4.6, wid: 1.9 },
   monster: { name: 'Monster truck', max: 38, acc: 21, turn: 2.1, r: 1.6, len: 5, wid: 3 },
+  truck: { name: 'Trattore stradale', max: 26, acc: 9, turn: 1.6, r: 1.6, len: 7, wid: 2.6 },
   mixer: { name: 'Betoniera Beton Venetta', max: 24, acc: 8, turn: 1.7, r: 1.6, len: 8, wid: 2.5 },
   cart: { name: 'Golf cart Sicurezza', max: 14, acc: 8, turn: 3, r: .9, len: 2.6, wid: 1.3 },
   // micromobilità (Padovaland): il personaggio resta visibile in sella, nessun carburante
@@ -1829,6 +1831,7 @@ function carBody(type, color, style) {
   if (type === 'sedan' || type === 'sports' || type === 'ev') return smoothCar(style || (type === 'sports' ? 'sports' : type === 'ev' ? 'ev' : STYLE_POOL[Math.floor(hash(carSeq++ * 7.13) * STYLE_POOL.length)]), color);
   if (type === 'monster') return monsterBody(color === undefined ? RED : color);
   if (type === 'mixer') return mixerBody(color);
+  if (type === 'truck') return truckBody(color === undefined ? 0xffffff : color);
   if (type === 'van') return ducatoBody();
   if (type === 't6') return t6Body(color);
   if (type === 'cart') return cartBody();
@@ -2300,7 +2303,7 @@ const WASH_PORTAL = WB.at(35.2, -2.6), washC = WASH_PORTAL;
   // isola semicircolare in ghiaia con furgoni (angolo ovest, verso il Corso)
   const ic = on(38.4, 69.9, 9, 1); const pts = []; for (let k = 0; k <= 16; k++) { const t = k / 16 * Math.PI; pts.push([ic[0] + cu[0] * Math.cos(t) * 7 + cn[0] * Math.sin(t) * 7, ic[1] + cu[1] * Math.cos(t) * 7 + cn[1] * Math.sin(t) * 7]); }
   flatPoly(pts, .065, grav, 3); for (let k = 0; k <= 16; k += 2) { const h = new THREE.Mesh(new THREE.SphereGeometry(.45, 8, 6), hedge); h.position.set(pts[k][0], .3, pts[k][1]); h.scale.y = .7; scene.add(h); }
-  [[0xc8102e, -3.4], [0xc8102e, -.6], [0x2e8b3a, 2.2]].forEach(([col, a]) => { const v = ducatoBody(col); const p = on(ic[0], ic[1], a, 3.6); v.position.set(p[0], 0, p[1]); v.rotation.y = Math.atan2(cn[0], cn[1]); scene.add(v); addBoxCol(p[0], p[1], 2.1, 5.4, Math.atan2(cn[0], cn[1]), 2.6); });
+  [[0xc8102e, -3.4], [0xc8102e, -.6], [0x2e8b3a, 2.2]].forEach(([col, a]) => { const p = on(ic[0], ic[1], a, 3.6); const v = addVehicle('van', p[0], p[1], Math.atan2(cn[0], cn[1]), col, { name: 'Furgone del distributore' }); v.mesh.userData.body.color.setHex(col); if (v.mesh.userData.base) v.mesh.userData.base.setHex(col); ENI_VANS.push(v); });
   // strisce pedonali sul marciapiede all'ingresso del lavaggio e sbarre bianche/rosse
   for (let k = 0; k < 7; k++) stripe(on(67.3, 81.2, -18 + k * .9, -.6), on(67.3, 81.2, -18 + k * .9, 2.2), .45, 0xffffff, .08);
   const bar = ctex(64, 16, (g, w, h) => { for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#d50c2f'; g.fillRect(i * 16, 0, 16, h); } });
@@ -2508,11 +2511,12 @@ function truckBody(col) {
   for (const s of [-1, 1]) { const l = boxM(.4, .18, .05, lam({ color: 0xfff6d0, emissive: 0x8a7a40 })); l.position.set(s * .95, 1.35, 2.96); g.add(l); }
   const fw = new THREE.Mesh(new THREE.CylinderGeometry(.7, .7, .12, 18), lam({ color: 0x55585c })); fw.position.set(0, 1.25, -2.2); g.add(fw);
   const wg = new THREE.CylinderGeometry(.52, .52, .4, 16); wg.rotateZ(Math.PI / 2); const wm = lam({ color: 0x1a1a1c }), hm = lam({ color: 0xb9bdc2 });
-  for (const z of [1.7, -1.6, -2.9]) for (const s of [-1, 1]) { const w = new THREE.Mesh(wg, wm); w.position.set(s * 1.05, .52, z); g.add(w); const h = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .42, 10).rotateZ(Math.PI / 2), hm); h.position.copy(w.position); g.add(h); }
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+  const wheels = []; for (const z of [1.7, -1.6, -2.9]) for (const s of [-1, 1]) { const w = new THREE.Mesh(wg, wm); w.position.set(s * 1.05, .52, z); w.rotation.order = 'YXZ'; g.add(w); const h = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .42, 10).rotateZ(Math.PI / 2), hm); w.add(h); const sp = boxM(.43, .08, .3, dark); w.add(sp); wheels.push({ m: w, front: z > 0, r: .52 }); }
+  g.userData.body = paint; g.userData.base = new THREE.Color(col);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.userData.wheels = wheels; return g;
 }
 { const b = VRV.biz.find(b => b.k === 'rig'), e = b.e;
-  [[0xffffff, .2], [0xc8102e, .45], [0x1f4f8c, .7], [0xffcc00, .92]].forEach(([col, u], k) => { const [x, z] = onEdge(e, e.L * u, 9.5); if (blocked(x, z) || onCarriageway(x, z)) return; const t = truckBody(col); t.position.set(x, 0, z); t.rotation.y = e.ang; scene.add(t); addBoxCol(x, z, 2.6, 7, e.ang, 4); });
+  [[0xffffff, .2], [0xc8102e, .45], [0x1f4f8c, .7], [0xffcc00, .92]].forEach(([col, u], k) => { const [x, z] = onEdge(e, e.L * u, 9.5); if (blocked(x, z) || onCarriageway(x, z)) return; RIG_TRUCKS.push(addVehicle('truck', x, z, e.ang, col, { name: 'Trattore stradale F.lli Rigatto' })); });
   // la porta dell'officina: un camion sul ponte che aspetta i ricambi
   b.bay = onEdge(e, e.L * .3, 3);
 }
@@ -2720,7 +2724,7 @@ LIS_VAN_B.tex = ctex(512, 256, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRec
     for (const sd of [-1.6, 1.6]) stripe(onEdge(e, u + sd, .3), onEdge(e, u + sd, 8), .15, 0xffd21a, .07);
     LIS.bays.push({ p: onEdge(e, u, 3.6), a: e.ang, k }); }
   const [x, z] = onEdge(e, e.L * .5, 15); LIS.van = addVehicle('van', x, z, e.ang + Math.PI / 2, 0xffffff, { name: 'Furgone elettrico C.L.M.D.', fuel: 1 }); scene.remove(LIS.van.mesh); LIS.van.mesh = brandVan(LIS_VAN_B); LIS.van.mesh.position.copy(LIS.van.pos); LIS.van.mesh.rotation.y = LIS.van.a;
-  for (const [u, off] of [[e.L * .08, 9]]) { if (u < 2) continue; const [px, pz] = onEdge(e, u, off); if (blocked(px, pz) || onCarriageway(px, pz)) continue; const m = brandVan(LIS_VAN_B); m.position.set(px, 0, pz); m.rotation.y = e.ang; addBoxCol(px, pz, 2.1, 5.4, e.ang, 2.6); } }
+  for (const [u, off] of [[e.L * .08, 9]]) { if (u < 2) continue; const [px, pz] = onEdge(e, u, off); if (blocked(px, pz) || onCarriageway(px, pz)) continue; const v = addVehicle('van', px, pz, e.ang, 0xffffff, { name: 'Furgone elettrico C.L.M.D.' }); scene.remove(v.mesh); v.mesh = brandVan(LIS_VAN_B); v.mesh.position.copy(v.pos); v.mesh.rotation.y = v.a; } }
 // I bar veri di via Lisbona oltre allo Snack Bar Lisbonetta (civico 12): Ristobar Intermesso al 28/A (edificio 222, piano terra
 // verso la via) e Bistrot Venti21 al civico 7 (edificio 207, accanto all'osteopata). Tavolini con ombrellone ed espresso al banco.
 function cafeTable(col) { const g = new THREE.Group(), wood = lam({ color: 0x7a4a22 }), wh = lam({ color: 0xf3efe6 });
@@ -2812,7 +2816,7 @@ streetPlates(CSU, 'CORSO STATI UNITI', [60, CSU.len - 60]);
   { const [x, z] = onEdge(e, e.L * .62, 11); CSU.shuttle = addVehicle('t6', x, z, e.ang + Math.PI / 2, 0x5b3f8c, { name: 'Navetta Tulipan Inn', fuel: 1 }); scene.remove(CSU.shuttle.mesh); // il pulmino dell'hotel, nel parcheggio
     const m = t6Body(0x5b3f8c, ctex(512, 90, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#3f2a63'; g.fillRect(0, h - 10, w, 10); g.font = 'bold 40px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TULIPAN INN', w / 2, 30); g.font = 'bold 22px Arial'; g.fillStyle = '#2e8b57'; g.fillText('NAVETTA OSPITI · HOTEL ★★★', w / 2, 64); }));
     m.rotation.order = 'YXZ'; m.position.copy(CSU.shuttle.pos); m.rotation.y = CSU.shuttle.a; scene.add(m); CSU.shuttle.mesh = m; }
-  for (let k = 1; k < 3; k++) { const [x, z] = onEdge(e, e.L * (.62 + k * .12), 11); if (blocked(x, z) || onCarriageway(x, z)) continue; const c = carBody('sedan', [0x1d1f24, 0xe8e8e8, 0x7a1f2b][k]); c.position.set(x, 0, z); c.rotation.y = e.ang + Math.PI / 2; scene.add(c); addBoxCol(x, z, 1.9, 4.5, e.ang + Math.PI / 2, 1.5); }
+  for (let k = 1; k < 3; k++) { const [x, z] = onEdge(e, e.L * (.62 + k * .12), 11); if (blocked(x, z) || onCarriageway(x, z)) continue; TULIP_CARS.push(addVehicle('sedan', x, z, e.ang + Math.PI / 2, [0x1d1f24, 0xe8e8e8, 0x7a1f2b][k], { name: 'Auto di un ospite del Tulipan' })); }
   const [hx, hz] = onEdge(e, u, 1.3); CSU.hotelP = [hx, hz];
   interact.push({ x: hx, z: hz, r: 2, label: 'riposare sul divanetto della hall', act: () => { player.energy = 1; sfx('coffee'); say('Divanetto del Tulipan Inn: energia al massimo, e niente conto della camera.', 3); } }); } }
 // palazzina del n. 56: lucernario sul tetto
@@ -3808,7 +3812,7 @@ function cameraUpdate(dt) {
     sky.position.copy(camera.position); sun.position.set(t.x + SUNDIR.x * 160, SUNDIR.y * 160, t.z + SUNDIR.z * 160); sun.target.position.set(t.x, 0, t.z); return;
   }
   const inside = !inCar && bars.some(b => inBar(b, t.x, t.z));
-  const dist = inCar ? (player.car.micro ? 6 : player.car.type === 'monster' || player.car.type === 'mixer' ? 12 : player.car.type === 'van' ? 11 : player.car.type === 't6' ? 10 : player.car.type === 'fork' ? 7 : 9) + camDist - 6 : inside ? Math.min(camDist, 3.6) : SPORT.on && SPORT.c.kind === 'padel' ? Math.min(camDist, 4.2) : camDist;
+  const dist = inCar ? (player.car.micro ? 6 : player.car.type === 'monster' || player.car.type === 'mixer' || player.car.type === 'truck' ? 12 : player.car.type === 'van' ? 11 : player.car.type === 't6' ? 10 : player.car.type === 'fork' ? 7 : 9) + camDist - 6 : inside ? Math.min(camDist, 3.6) : SPORT.on && SPORT.c.kind === 'padel' ? Math.min(camDist, 4.2) : camDist;
   const h = (inCar ? 2.2 : 1.6);
   const want = new V3(t.x - Math.sin(camYaw) * Math.cos(camPitch) * dist, t.y + h + Math.sin(camPitch) * dist, t.z - Math.cos(camYaw) * Math.cos(camPitch) * dist);
   // keep camera out of buildings
@@ -4589,7 +4593,7 @@ function ghostBody(vt, vs, vc, of) {
   if (vt === 'cart') return seatedGhost(carBody('cart'), 'cart', of);
   if (vt === 'fork') return seatedGhost(forkBody(), 'fork', of);
   if (vt === 'monster') return seatedGhost(monsterBody(vc === undefined ? RED : vc), 'monster', of);
-  if (vt === 'van' || vt === 't6') return carBody(vt, vc);
+  if (vt === 'van' || vt === 't6' || vt === 'truck' || vt === 'mixer') return carBody(vt, vc);
   return makeWorker(outfitParse(of));
 }
 function ghostFor(peer) {
@@ -5052,7 +5056,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
