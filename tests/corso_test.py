@@ -26,7 +26,7 @@ async def main():
         # 1) Navetta del Tulipan: in auto dai 3 ospiti, poi alla reception
         res['navetta'] = await pg.evaluate("""(async()=>{%s const g=__g,d=g.missions.find(m=>m.id==='navetta'),V=g.CSU.shuttle,A=g.vehicles.find(v=>v.type==='sedan'&&v!==g.CSU.car&&!v.micro);
           A.pos.set(d.pos[0],0,d.pos[1]);A.vel.set(0,0,0);g.player.pos.copy(A.pos);g.enterExit();let conAuto='salito?';if(g.player.car===A){await fr(30);conAuto=g.getMission()?'partita (errore)':'non parte';g.enterExit();}A.pos.set(A.home[0],0,A.home[1]);
-          g.player.pos.set(V.pos.x+2.5,0,V.pos.z);g.enterExit();if(g.player.car!==V)return 'non salito';const distParch=Math.round(Math.hypot(V.pos.x-g.CSU.hotelP[0],V.pos.z-g.CSU.hotelP[1]));V.pos.set(d.pos[0],0,d.pos[1]);const t1=performance.now();while(!g.getMission()&&performance.now()-t1<4000)await fr(1);
+          {const T=g.TULIP_CARS[0]||{pos:{x:V.pos.x-1,z:V.pos.z}},dx=V.pos.x-T.pos.x,dz=V.pos.z-T.pos.z,l=Math.hypot(dx,dz)||1;g.player.pos.set(V.pos.x+dx/l*2.5,0,V.pos.z+dz/l*2.5);}g.enterExit();if(g.player.car!==V)return 'non salito';const distParch=Math.round(Math.hypot(V.pos.x-g.CSU.hotelP[0],V.pos.z-g.CSU.hotelP[1]));V.pos.set(d.pos[0],0,d.pos[1]);const t1=performance.now();while(!g.getMission()&&performance.now()-t1<4000)await fr(1);
           const Q=g.getMission();if(!Q||Q.def.id!=='navetta')return 'non partita';const m0=g.state.money,nav0=g.navTarget()[1];
           for(const c of Q.todo){V.pos.set(c.p[0]+2,0,c.p[1]);V.vel.set(0,0,0);await fr(4);}const aBordo=Q.on,nav1=g.navTarget()[1];
           V.pos.set(Q.destP[0]+2,0,Q.destP[1]);V.vel.set(0,0,0);await fr(4);g.enterExit();return {conAuto,tipo:V.type,distParch,nav0,aBordo,nav1,fatta:d.done,premio:g.state.money-m0};})()""" % FRAMES)
