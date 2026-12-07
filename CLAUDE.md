@@ -171,6 +171,12 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
 - Palme del Corso: una sola fila al centro dello spartitraffico (`palms` nel ciclo di `MEDIAN`).
 - Spartitraffico del Corso (`MEDIAN`): ogni aiuola passa da `medianOk` (centro, angoli e lati fuori da `onCarriageway`), altrimenti
   si restringe o si scarta: niente erba sull'asfalto vicino a incroci e svincoli.
+- Tetti degli edifici (`roofIdx`, `roofsAt`, `roofH`): i poligoni di collisione alti ≥ 2,5 m e "pieni" (spessore medio
+  2·area/perimetro ≥ 2,4 m, quindi non muri o recinzioni) sono tetti. `groundH(x, z, y)` con la quota attuale li conta se
+  `y ≥ h - 0,6`: mezzi (anche il monster truck, `monsterGround`) e personaggio che arrivano dall'alto restano sul tetto, ci corrono e
+  cadono giù dal bordo; scendendo dall'auto sul tetto si resta lassù. Sotto il bordo il muro respinge: in volo (o a terra oltre
+  15 m/s) il mezzo rimbalza e fa una capriola (`v.rollV`/`v.rollA`, `rollStep`, atterra dritto). `unstuckBld` riporta fuori dal
+  lato più vicino un mezzo finito dentro un edificio. Banca Adria: due tetti (basamento + torre con collisione propria).
 - Movimento a piedi e veicoli a sotto-passi (`collide` ogni ≤25 cm): niente attraversamento dei muri sottili a basso fps.
 - `Dipingi di rosso il Rosso` — palazzo rosso con texture sbiadita `T.redCorFaded`; sopra ogni parete una lastra di vernice
   (`PAINT.walls`: `T.redCor` vivo + `alphaMap` su canvas della copertura, griglia 1 m in `cells`). Missione `paint`: zaino
@@ -231,6 +237,7 @@ python3 tests/veh_test.py      # trenino, muletto e monster truck con il pilota 
 python3 tests/monster_test.py  # monster truck: sospensioni, salita sul tetto di un'auto e di un furgone, atterraggio morbido
 python3 tests/snack_test.py    # macchinetta Fiscer: caffè, peperoncino (fuoco), fagioli (scoregge); PC e mobile
 python3 tests/parked_test.py   # furgoni Eni, camion del Rigatto, auto del Tulipan; aggancio/traino/sgancio dei semirimorchi (anche mobile)
+python3 tests/roof_test.py     # salto sul tetto di un capannone, corsa e caduta dal bordo, urto in volo con capriola, mai dentro gli edifici
 python3 tests/topple_test.py   # totem, cartelli e pali delle tettoie abbattibili (crollo della tettoia), palme del Corso in una fila
 python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del Corso
 python3 tests/viale_test.py    # Viale della Regione Veneto: attività vere e le 3 missioni della via
