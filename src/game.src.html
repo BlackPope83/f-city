@@ -454,6 +454,27 @@ function collide(p, r, y = 0) {
   }
   if (n) n.normalize(); return n;
 }
+/* ---------- tetti: chi arriva dall'alto sopra un edificio ci resta sopra (e può cadere giù dal bordo) ---------- */
+const ROOF_IDX = { n: -1, map: new Map() };
+function roofIdx() { // poligoni di collisione alti e "pieni" (non muretti o recinzioni sottili), indicizzati sulla griglia
+  if (ROOF_IDX.n === polys.length) return ROOF_IDX.map; const M = new Map();
+  for (const p of polys) {
+    if (p.h < 2.5) continue; let A = 0, per = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < p.pts.length; i++) { const a = p.pts[i], b = p.pts[(i + 1) % p.pts.length]; A += a[0] * b[1] - b[0] * a[1]; per += Math.hypot(b[0] - a[0], b[1] - a[1]); x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0]); z0 = Math.min(z0, a[1]); z1 = Math.max(z1, a[1]); }
+    if (Math.abs(A) / per < 1.2) continue; // spessore medio ≈ 2·area/perimetro < 2,4 m: muro, non tetto
+    p.bb = [x0, z0, x1, z1];
+    for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) { const k = gk(cx, cz); if (!M.has(k)) M.set(k, []); M.get(k).push(p); }
+  }
+  ROOF_IDX.n = polys.length; ROOF_IDX.map = M; return M;
+}
+function roofsAt(x, z) { const L = roofIdx().get(gk(Math.floor(x / CELL), Math.floor(z / CELL))); if (!L) return []; const out = []; for (const p of L) { const b = p.bb; if (p.h >= 2.5 && x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3] && inPoly(x, z, p.pts)) out.push(p); } return out; }
+function roofH(x, z, y) { let h = 0; for (const p of roofsAt(x, z)) if (p.h - .6 <= y && p.h > h) h = p.h; return h; }
+function unstuckBld(o, r, y) { // se qualcosa è finito dentro un edificio (sotto il tetto) lo riporta fuori dal lato più vicino
+  let best = null; for (const p of roofsAt(o.x, o.z)) if (y < p.h - .6) { best = p; break; } if (!best) return false;
+  let bd = 1e9, bx = 0, bz = 0; const P = best.pts;
+  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez || 1, t = clamp(((o.x - a[0]) * ex + (o.z - a[1]) * ez) / l2, 0, 1), qx = a[0] + ex * t, qz = a[1] + ez * t, d = Math.hypot(o.x - qx, o.z - qz); if (d < bd) { bd = d; bx = qx; bz = qz; } }
+  const dx = bx - o.x, dz = bz - o.z, l = Math.hypot(dx, dz) || 1; o.x = bx + dx / l * (r + .3); o.z = bz + dz / l * (r + .3); return true;
+}
 function inPoly(x, z, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; } return c; }
 function blocked(x, z) { for (const p of polys) if (p.h > 1 && inPoly(x, z, p.pts)) return true; return false; }
 function freeSpot(x, z) { if (!blocked(x, z)) return [x, z]; for (let r = 3; r < 80; r += 3) for (let a = 0; a < 6.28; a += 0.5) { const X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (!blocked(X, Z)) return [X, Z]; } return [x, z]; }
@@ -535,7 +556,7 @@ function buildOlmoBlock(P) { // Emerson / Banca Adria / All'Olmo building (photo
   ext(TP, floors * FH, PH + .5, lam({ map: wallTex(T.tower, 6, 3.2) }), lam({ color: 0xbfbcb5 }));
   const crown = ext(TP, .6, PH + .5 + floors * FH, lam({ color: 0xf4f2ec }), lam({ color: 0xa9a6a0 })); crown.scale.set(1.01, 1, 1.01);
   const mach = boxM(8, 2.2, 5, lam({ color: 0xd9d6cf })); mach.position.set(c[0], PH + .5 + floors * FH + 1.7, c[1]); scene.add(mach);
-  addPolyCol(P, PH); BLD.push({ P, h: PH + floors * FH, i: 196 });
+  addPolyCol(P, PH + .5); addPolyCol(TP, PH + 1.1 + floors * FH); BLD.push({ P, h: PH + floors * FH, i: 196 }); // basamento e torre: due tetti
   const dir = (() => { const dx = -86.4 - c[0], dz = -6.7 - c[1], L = Math.hypot(dx, dz); return [dx / L, dz / L]; })();
   faceSign(P, dir, T.sign('BANCA ADRIA COLLI EUGANEI', '#ffffff', '#1f4f8c', 'bold 40px Arial'), 9, 1.1, 4.1, 0x111122);
   faceSign(TP, dir, T.sign('EMERSON', '#ffffff', '#1d3b6e', 'bold 64px Arial'), 4.5, 1.1, PH + 2, 0x111122);
@@ -872,8 +893,8 @@ function rampRail() { return rampRail.t || (rampRail.t = ctex(64, 16, (g, w, h) 
 function rampArrow() { return rampArrow.t || (rampArrow.t = ctex(128, 192, (g, w, h) => { g.fillStyle = '#ffd23f'; for (const y of [10, 80]) { g.beginPath(); g.moveTo(64, y); g.lineTo(120, y + 70); g.lineTo(92, y + 70); g.lineTo(64, y + 42); g.lineTo(36, y + 70); g.lineTo(8, y + 70); g.closePath(); g.fill(); } })); }
 // punto nel corpo della rampa o nel corridoio d'accesso (pad = margine laterale); land = anche la zona d'atterraggio (alberi e palme)
 function inRampLane(x, z, pad = 1.5, land = false) { for (const r of RAMP_SPOTS) { const s = Math.sin(r[2]), c = Math.cos(r[2]); const dx = x - r[0], dz = z - r[1]; const lz = dx * s + dz * c, lx = dx * c - dz * s; if (lz > -r[3] / 2 - RAMP_LANE && lz < r[3] / 2 + 2 && Math.abs(lx) < r[4] * 1.45 / 2 + pad) return true; if (land && lz >= r[3] / 2 && lz < r[3] / 2 + 24 && Math.abs(lx) < r[4] / 2 + 2 + (lz - r[3] / 2) * .15) return true; } return false; }
-function groundH(x, z) {
-  let h = 0;
+function groundH(x, z, y) { // con y (quota attuale di chi cammina/guida) conta anche i tetti degli edifici raggiungibili
+  let h = y === undefined ? 0 : roofH(x, z, y);
   for (const r of ramps) { const dx = x - r.x, dz = z - r.z; const lz = dx * Math.sin(r.a) + dz * Math.cos(r.a), lx = dx * Math.cos(r.a) - dz * Math.sin(r.a); if (Math.abs(lz) < r.len / 2) { const t = (lz + r.len / 2) / r.len; if (Math.abs(lx) < (r.w0 + (r.w - r.w0) * t) / 2) h = Math.max(h, r.h * t); } }
   for (const t of tramps) if (Math.hypot(x - t.x, z - t.z) < 1.45) h = Math.max(h, .6);
   for (const q of PADS) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) h = Math.max(h, q.h);
@@ -1728,7 +1749,7 @@ function climbH(x, z, self) {
 const MT_W = [[-1.35, 1.7], [1.35, 1.7], [-1.35, -1.7], [1.35, -1.7]];
 function monsterGround(v, x, z, out) { // altezze sotto le 4 ruote; restituisce l'altezza della cassa (media)
   const c = Math.cos(v.a), s = Math.sin(v.a); let sum = 0, car = false;
-  for (let i = 0; i < 4; i++) { const [lx, lz] = MT_W[i], wx = x + c * lx + s * lz, wz = z - s * lx + c * lz; const g0 = groundH(wx, wz), h = Math.max(g0, climbH(wx, wz, v)); if (h > g0 + .01) car = true; if (out) out[i] = h; sum += h; }
+  for (let i = 0; i < 4; i++) { const [lx, lz] = MT_W[i], wx = x + c * lx + s * lz, wz = z - s * lx + c * lz; const g0 = groundH(wx, wz, v.pos.y), h = Math.max(g0, climbH(wx, wz, v)); if (h > g0 + .01) car = true; if (out) out[i] = h; sum += h; }
   v.onCar = car; return sum / 4;
 }
 function monsterSusp(v, dt, fs, g, prevG, air) {
@@ -3593,7 +3614,7 @@ function enterExit() {
   if (PAINT.on && !player.car) { say('Con lo zaino della vernice non si guida: finisci di dipingere il Rosso!', 2.5); return; }
   if (player.car) {
     const v = player.car; if (Math.hypot(v.vel.x, v.vel.z) > (v.micro ? 9 : 6)) { say('Prima rallenta, poi scendi. Sicurezza prima di tutto!', 2.5); return; } player.yaw = v.a; if (v.micro) microUnwear();
-    const side = new V3(Math.cos(v.a), 0, -Math.sin(v.a)); const p = v.pos.clone().addScaledVector(side, v.wid / 2 + .9); collide(p, .5); player.pos.set(p.x, groundH(p.x, p.z), p.z); player.car = null; player.mesh.visible = true; v.vel.multiplyScalar(.3); sfx('door');
+    const side = new V3(Math.cos(v.a), 0, -Math.sin(v.a)); const p = v.pos.clone().addScaledVector(side, v.wid / 2 + .9); collide(p, .5, v.pos.y); player.pos.set(p.x, groundH(p.x, p.z, v.pos.y + .3), p.z); player.vy = 0; player.car = null; player.mesh.visible = true; v.vel.multiplyScalar(.3); sfx('door');
     if (engine) engine.g.gain.setTargetAtTime(0, AC.currentTime, .1); return;
   }
   if (GOM.carry) { say('Hai una gomma in mano: montala sul monster truck (o posala sullo scaffale) prima di guidare.', 3); return; }
@@ -3610,7 +3631,7 @@ function vehicleUpdate(v, dt, drive) {
   const fwd = tmpF.set(Math.sin(v.a), 0, Math.cos(v.a)), right = tmpR.set(Math.cos(v.a), 0, -Math.sin(v.a));
   let fs = v.vel.dot(fwd), ls = v.vel.dot(right);
   const { f, s } = drive ? inputAxes() : { f: 0, s: 0 }; const hb = drive && keys.Space;
-  const MT = v.type === 'monster', VG = MT ? (x, z) => monsterGround(v, x, z) : groundH; // il monster truck sente il terreno sotto ogni ruota (anche i tetti delle auto)
+  const MT = v.type === 'monster', VG = MT ? (x, z) => monsterGround(v, x, z) : (x, z) => groundH(x, z, v.pos.y); // il monster truck sente il terreno sotto ogni ruota (anche i tetti delle auto)
   const onGround = v.pos.y <= VG(v.pos.x, v.pos.z) + .05;
   if (v.sunk) { v.sunk += dt; v.pos.y = Math.max(-2.2, v.pos.y - dt * .8); v.vel.multiplyScalar(1 - 2 * dt); v.pos.addScaledVector(v.vel, dt); v.mesh.position.copy(v.pos); return; }
   if (onGround) {
@@ -3634,8 +3655,9 @@ function vehicleUpdate(v, dt, drive) {
     const sp0 = Math.hypot(v.vel.x, v.vel.z);
     for (const off of [v.len * .28, -v.len * .28]) {
       const c = { x: v.pos.x + fwd.x * off, z: v.pos.z + fwd.z * off }; const n = collide(c, v.r, v.pos.y);
-      if (n) { v.pos.x += c.x - (v.pos.x + fwd.x * off); v.pos.z += c.z - (v.pos.z + fwd.z * off); const d = v.vel.x * n.x + v.vel.z * n.z; if (d < 0) { v.vel.x -= 1.4 * d * n.x; v.vel.z -= 1.4 * d * n.z; v.vel.multiplyScalar(.75); if (-d > 8 && drive) { v.bumps = (v.bumps || 0) + 1; v.dirt = Math.min(1, (v.dirt || 0) + .08); state.shake = Math.min(1, -d / 25); sfx('crash'); chaos(1); } } }
+      if (n) { v.pos.x += c.x - (v.pos.x + fwd.x * off); v.pos.z += c.z - (v.pos.z + fwd.z * off); const d = v.vel.x * n.x + v.vel.z * n.z; if (d < 0) { v.vel.x -= 1.4 * d * n.x; v.vel.z -= 1.4 * d * n.z; v.vel.multiplyScalar(.75); if (!MT && !v.micro && !v.rollV && (-d > 5 && !onGround || -d > 15)) { v.rollV = (Math.random() < .5 ? -1 : 1) * rnd(8, 11); if (onGround) v.vy = Math.max(v.vy, 5.5), v.pos.y += .05; } if (-d > 8 && drive) { v.bumps = (v.bumps || 0) + 1; v.dirt = Math.min(1, (v.dirt || 0) + .08); state.shake = Math.min(1, -d / 25); sfx('crash'); chaos(1); } } }
     }
+    if (unstuckBld(v.pos, v.r, v.pos.y)) v.vel.multiplyScalar(.3); // mai dentro un edificio
     // other vehicles & traffic
     for (const o of [...vehicles, ...traffic]) { if (o === v || o.sunk) continue; if (MT && !o.micro && (o.cabrio || o.brand || CAR_TOP[o.type || o.kind || 'sedan'])) continue; const dx = v.pos.x - o.pos.x, dz = v.pos.z - o.pos.z, d = Math.hypot(dx, dz), R = v.r + (o.r || 1.1) + .6; if (d < R && d > .01 && Math.abs(v.pos.y - (o.pos.y || 0)) < 1.5) { const nx = dx / d, nz = dz / d; v.pos.x += nx * (R - d) * .6; v.pos.z += nz * (R - d) * .6; const rel = v.vel.x * nx + v.vel.z * nz; if (rel < 0) { v.vel.x -= 1.2 * rel * nx; v.vel.z -= 1.2 * rel * nz; if (o.crashed !== undefined && -rel > 5) { v.bumps = (v.bumps || 0) + 1; o.crashed = 6; o.vel = new V3(-nx * -rel * .8, 0, -nz * -rel * .8); o.spin = rnd(-3, 3); chaos(2); sfx('crash'); state.shake = .6; } else if (o.vel && o.crashed === undefined) { o.vel.x += rel * nx * .8; o.vel.z += rel * nz * .8; } } } }
     if (drive && sp0 > 2) { const n = hitProps(v.pos.clone().addScaledVector(fwd, v.len * .35), v.vel, v.r + .3); if (n) v.vel.multiplyScalar(.96); }
@@ -3653,13 +3675,19 @@ function vehicleUpdate(v, dt, drive) {
   if (v.type === 'fork' && v.forkTarget !== undefined) { const d = v.forkTarget - v.fork; if (Math.abs(d) < .01) v.forkTarget = undefined; else v.fork += Math.sign(d) * Math.min(Math.abs(d), dt * (d > 0 ? .9 : 1.1)); }
   if (v.type === 'tug') { cartsFollow(v); v.mesh.userData.beacon.material.emissiveIntensity = (performance.now() / 300 | 0) % 2 ? 1 : .2; }
   if (v.type === 'fork') { v.mesh.userData.forks.position.y = .1 + v.fork; v.mesh.userData.beacon.material.emissiveIntensity = (performance.now() / 300 | 0) % 2 ? 1 : .2; forkCargo(v); }
-  v.mesh.position.copy(v.pos); v.mesh.rotation.y = v.a; v.mesh.rotation.x = -v.pitch; v.mesh.rotation.z = drive ? -v.steer * clamp(fs / v.max, 0, 1) * (v.micro ? .32 : .05) : 0;
+  v.mesh.position.copy(v.pos); v.mesh.rotation.y = v.a; v.mesh.rotation.x = -v.pitch; v.mesh.rotation.z = (drive ? -v.steer * clamp(fs / v.max, 0, 1) * (v.micro ? .32 : .05) : 0) + rollStep(v, dt);
   if (MT && v.mesh.userData.axles) monsterSusp(v, dt, fs, g, prevG, v.air > 0);
   for (const w of v.mesh.userData.wheels) { w.m.rotation.x = (w.m.rotation.x + fs * dt / (w.r || .36)) % (Math.PI * 2); if (w.front) w.m.rotation.y = v.steer * .45 * (v.type === 'fork' ? -1 : 1); }
   if (drive && engine && v.micro) { engine.o.frequency.setTargetAtTime(200 + Math.abs(fs) * 22, AC.currentTime, .05); engine.f.frequency.setTargetAtTime(900, AC.currentTime, .05); engine.g.gain.setTargetAtTime(v.type === 'scooter' ? .022 : 0, AC.currentTime, .1); }
   else if (drive && engine) { engine.o.frequency.setTargetAtTime(v.type === 'ev' ? 160 + Math.abs(fs) * 14 : 38 + Math.abs(fs) * (v.type === 'fork' ? 6 : 3.2) + (f ? 15 : 0), AC.currentTime, .05); engine.f.frequency.setTargetAtTime(300 + Math.abs(fs) * 30, AC.currentTime, .05); engine.g.gain.setTargetAtTime(v.type === 'ev' ? .035 : .09, AC.currentTime, .1); }
 }
-function resetVehicle(v) { v.fs = 0; v.sunk = 0; v.pos.set(v.home[0], groundH(v.home[0], v.home[1]), v.home[1]); v.a = v.home[2]; v.vel.set(0, 0, 0); v.vy = 0; v.pitch = 0; v.mesh.position.copy(v.pos); v.mesh.rotation.set(0, v.a, 0); }
+function rollStep(v, dt) { // capriola dopo un urto contro un muro: gira in aria, atterra dritto
+  if (!v.rollV && !v.rollA) return 0; const air = v.pos.y > groundH(v.pos.x, v.pos.z, v.pos.y) + .15;
+  if (air && v.rollV) v.rollA = (v.rollA || 0) + v.rollV * dt;
+  else { v.rollV = 0; const r = (((v.rollA || 0) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI; v.rollA = Math.abs(r) < .02 ? 0 : r * (1 - Math.min(1, dt * 7)); }
+  return v.rollA || 0;
+}
+function resetVehicle(v) { v.rollV = v.rollA = 0; v.fs = 0; v.sunk = 0; v.pos.set(v.home[0], groundH(v.home[0], v.home[1]), v.home[1]); v.a = v.home[2]; v.vel.set(0, 0, 0); v.vy = 0; v.pitch = 0; v.mesh.position.copy(v.pos); v.mesh.rotation.set(0, v.a, 0); }
 function forkCargo(v) {
   const tip = new V3(v.pos.x + Math.sin(v.a) * 2.1, 0, v.pos.z + Math.cos(v.a) * 2.1);
   if (v.cargo) { const p = v.cargo; p.mesh.position.set(tip.x, v.pos.y + v.fork + .12, tip.z); p.mesh.rotation.set(0, v.a, 0); if (v.fork < .15) { p.attached = null; v.cargo = null; p.resting = true; p.mesh.position.y = 0; sfx('thud'); checkForkDrop(p); } return; }
@@ -3690,7 +3718,7 @@ function playerUpdate(dt) {
   sportClamp(p);
   for (const o of [...vehicles, ...traffic]) { if (o.sunk) continue; const dx = p.pos.x - o.pos.x, dz = p.pos.z - o.pos.z, d = Math.hypot(dx, dz), R = (o.r || 1.1) + .6; if (d < R && d > .01 && p.pos.y < 1.6) { p.pos.x = o.pos.x + dx / d * R; p.pos.z = o.pos.z + dz / d * R; } }
   for (const pr of props) { if (pr.attached || pr.falling !== undefined) continue; const m = pr.mesh.position; const dx = p.pos.x - m.x, dz = p.pos.z - m.z, d = Math.hypot(dx, dz), R = pr.r + .35; if (d < R && d > .01 && p.pos.y < pr.h) { if (pr.heavy || pr.kind === 'pallet') { p.pos.x = m.x + dx / d * R; p.pos.z = m.z + dz / d * R; } else if (run && ml > .1) knock(pr, mx * 5, mz * 5, 3); else { p.pos.x = m.x + dx / d * R; p.pos.z = m.z + dz / d * R; } } }
-  const g = groundH(p.pos.x, p.pos.z) - (p.swim ? .9 : 0);
+  const g = groundH(p.pos.x, p.pos.z, p.pos.y) - (p.swim ? .9 : 0);
   if (pressed.Space && p.ground && !p.swim) { p.vy = 7.2; p.ground = false; }
   p.vy -= 22 * dt; p.pos.y += p.vy * dt; if (p.pos.y <= g) { p.pos.y = g; p.vy = 0; p.ground = true; p.air = null; } else if (p.pos.y > g + .1) p.ground = false;
   if (p.ground) { const tr = tramps.find(t => Math.hypot(t.x - p.pos.x, t.z - p.pos.z) < 1.45); if (tr) { p.vy = 15.5; p.ground = false; const fx2 = ml > .01 ? mx : Math.sin(p.yaw), fz2 = ml > .01 ? mz : Math.cos(p.yaw); p.air = { x: fx2 * 7, z: fz2 * 7 }; tr.mesh.userData.sq = .35; sfx('boing'); } }
@@ -5122,7 +5150,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();

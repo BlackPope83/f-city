@@ -10,7 +10,8 @@ CHROME = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') e
 HIDE = "for (const id of ['help','sub','big','tip','veh']) document.getElementById(id).classList.remove('on');"
 RAM = """(async(tx,tz,cx,cz)=>{const g=__g,fr=n=>new Promise(r=>{let k=0;const f=()=>++k>=n?r():requestAnimationFrame(f);requestAnimationFrame(f)});
   let v=g.player.car;if(!v){v=g.vehicles.find(o=>o.type==='sedan'&&o!==g.CSU.car&&!o.micro);g.player.pos.copy(v.pos);g.enterExit();v=g.player.car}
-  const a=cx===undefined?Math.random()*6.28:Math.atan2(cx-tx,cz-tz),x=tx-Math.sin(a)*7,z=tz-Math.cos(a)*7;v.pos.set(x,0,z);v.a=a;v.vel.set(Math.sin(a)*14,0,Math.cos(a)*14);v.mesh.position.copy(v.pos);await fr(25);v.vel.set(0,0,0);return true})"""
+  let a=cx===undefined?Math.random()*6.28:Math.atan2(cx-tx,cz-tz);for(let k=0;k<24;k++){const b=a+[0,Math.PI,.4,-.4,Math.PI+.4,Math.PI-.4][k%6]+Math.floor(k/6)*.9;if(!g.roofsAt(tx-Math.sin(b)*7,tz-Math.cos(b)*7).length){a=b;break}}const x=tx-Math.sin(a)*7,z=tz-Math.cos(a)*7; // partenza fuori dagli edifici
+  v.pos.set(x,0,z);v.a=a;v.vel.set(Math.sin(a)*14,0,Math.cos(a)*14);v.mesh.position.copy(v.pos);await fr(25);v.vel.set(0,0,0);return true})"""
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(**CHROME, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
