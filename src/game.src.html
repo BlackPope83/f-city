@@ -893,8 +893,10 @@ function rampRail() { return rampRail.t || (rampRail.t = ctex(64, 16, (g, w, h) 
 function rampArrow() { return rampArrow.t || (rampArrow.t = ctex(128, 192, (g, w, h) => { g.fillStyle = '#ffd23f'; for (const y of [10, 80]) { g.beginPath(); g.moveTo(64, y); g.lineTo(120, y + 70); g.lineTo(92, y + 70); g.lineTo(64, y + 42); g.lineTo(36, y + 70); g.lineTo(8, y + 70); g.closePath(); g.fill(); } })); }
 // punto nel corpo della rampa o nel corridoio d'accesso (pad = margine laterale); land = anche la zona d'atterraggio (alberi e palme)
 function inRampLane(x, z, pad = 1.5, land = false) { for (const r of RAMP_SPOTS) { const s = Math.sin(r[2]), c = Math.cos(r[2]); const dx = x - r[0], dz = z - r[1]; const lz = dx * s + dz * c, lx = dx * c - dz * s; if (lz > -r[3] / 2 - RAMP_LANE && lz < r[3] / 2 + 2 && Math.abs(lx) < r[4] * 1.45 / 2 + pad) return true; if (land && lz >= r[3] / 2 && lz < r[3] / 2 + 24 && Math.abs(lx) < r[4] / 2 + 2 + (lz - r[3] / 2) * .15) return true; } return false; }
+let MX = null; // pista da motocross (fango, salti, curve paraboliche): vedi sotto
 function groundH(x, z, y) { // con y (quota attuale di chi cammina/guida) conta anche i tetti degli edifici raggiungibili
   let h = y === undefined ? 0 : roofH(x, z, y);
+  if (MX && x > MX.bb[0] && x < MX.bb[2] && z > MX.bb[1] && z < MX.bb[3]) h = Math.max(h, MX.h(x, z));
   for (const r of ramps) { const dx = x - r.x, dz = z - r.z; const lz = dx * Math.sin(r.a) + dz * Math.cos(r.a), lx = dx * Math.cos(r.a) - dz * Math.sin(r.a); if (Math.abs(lz) < r.len / 2) { const t = (lz + r.len / 2) / r.len; if (Math.abs(lx) < (r.w0 + (r.w - r.w0) * t) / 2) h = Math.max(h, r.h * t); } }
   for (const t of tramps) if (Math.hypot(x - t.x, z - t.z) < 1.45) h = Math.max(h, .6);
   for (const q of PADS) if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) h = Math.max(h, q.h);
@@ -903,16 +905,118 @@ function groundH(x, z, y) { // con y (quota attuale di chi cammina/guida) conta 
 const inWater = (x, z) => WATER.some(w => inPoly(x, z, w)) || POOLS.some(w => inPoly(x, z, w));
 
 const greenfield = MAP.g.find(g => g.t === 'greenfield'); const SITE = greenfield ? centroid(clean(greenfield.p)) : [300, -60];
+/* ---------- pista da motocross nel campo tra l'Eni e il Centro Porsche: fango, salti e curve paraboliche fatti col terreno ---------- */
+if (greenfield) MX = (() => {
+  const F = clean(greenfield.p), C0 = centroid(F), U = [.351, -.936], V = [.936, .351]; // campo ≈ rettangolo 154 × 85 m (u lungo, v corto)
+  const pr = (q, A) => (q[0] - C0[0]) * A[0] + (q[1] - C0[1]) * A[1], um = (Math.min(...F.map(q => pr(q, U))) + Math.max(...F.map(q => pr(q, U)))) / 2, vm = (Math.min(...F.map(q => pr(q, V))) + Math.max(...F.map(q => pr(q, V)))) / 2;
+  const C = [C0[0] + U[0] * um + V[0] * vm, C0[1] + U[1] * um + V[1] * vm]; // centro del rettangolo (la media dei vertici è spostata)
+  const W = (u, v) => [C[0] + U[0] * u + V[0] * v, C[1] + U[1] * u + V[1] * v];
+  const HW = 4.5, SH = 3.2, R = HW + SH; // mezza carreggiata, spalla in pendenza fino al prato
+  const CP = [[-50, -26], [-10, -28], [30, -27], [52, -22], [62, -6], [58, 12], [44, 24], [24, 27], [8, 18], [-6, 6], [-22, 4], [-36, 14], [-48, 26], [-60, 20], [-64, 2], [-60, -16]].map(([u, v]) => W(u, v));
+  // linea centrale: Catmull-Rom chiusa, ricampionata ogni metro
+  const dense = []; const n = CP.length;
+  for (let i = 0; i < n; i++) { const p0 = CP[(i - 1 + n) % n], p1 = CP[i], p2 = CP[(i + 1) % n], p3 = CP[(i + 2) % n]; for (let k = 0; k < 20; k++) { const t = k / 20, t2 = t * t, t3 = t2 * t; dense.push([0, 1].map(j => .5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3))); } }
+  let tot = 0; const cum = [0]; for (let i = 1; i <= dense.length; i++) { const a = dense[i - 1], b = dense[i % dense.length]; tot += Math.hypot(b[0] - a[0], b[1] - a[1]); cum.push(tot); }
+  const L = Math.floor(tot), S = []; let j = 0;
+  for (let s = 0; s < L; s++) { const ss = s * tot / L; while (cum[j + 1] < ss) j++; const a = dense[j], b = dense[(j + 1) % dense.length], t = (ss - cum[j]) / (cum[j + 1] - cum[j] || 1); S.push({ x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t }); }
+  S.forEach((p, i) => { const a = S[(i - 1 + L) % L], b = S[(i + 1) % L], l = Math.hypot(b.x - a.x, b.z - a.z); p.tx = (b.x - a.x) / l; p.tz = (b.z - a.z) / l; p.s = i; });
+  S.forEach((p, i) => { const q = S[(i + 1) % L]; p.k = p.tx * q.tz - p.tz * q.tx; }); // curvatura (>0 = gira verso la normale sinistra)
+  S.forEach((p, i) => { let k = 0; for (let d = -7; d <= 7; d++) k += S[(i + d + L) % L].k; p.ks = k / 15; });
+  // profilo lungo la pista (s in metri dalla partenza): salti, whoops, tabletop, pozzanghere
+  const hump = (s, s0, up, flat, down, h) => { const d = s - s0; if (d < 0 || d > up + flat + down) return 0; if (d < up) return h * (1 - Math.cos(Math.PI * d / up)) / 2; if (d < up + flat) return h; const e = (d - up - flat) / down; return h * (1 + Math.cos(Math.PI * e)) / 2; };
+  const FEAT = [], PUD = [];
+  const f = x => Math.round(x * L);
+  FEAT.push(s => s > f(.05) && s < f(.05) + 26 ? .45 * (1 - Math.cos((s - f(.05)) / 4.33 * 2 * Math.PI)) / 2 : 0); // whoops: 6 gobbe
+  FEAT.push(s => hump(s, f(.15), 7, 9, 6, 1.9)); // tabletop
+  FEAT.push(s => hump(s, f(.54), 6, 0, 4.5, 2.3) + hump(s, f(.54) + 17, 3.5, 0, 6, 2)); // doppio salto
+  FEAT.push(s => hump(s, f(.78), 5, 0, 3, 1.5)); // salto nel tratto finale
+  PUD.push([f(.25), 10], [f(.43), 8], [f(.69), 9], [f(.93), 7]);
+  const prof = s => { s = ((s % L) + L) % L; let h = 0; for (const F of FEAT) h = Math.max(h, F(s)); return h; };
+  const ss = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+  const hAt = (s, lat) => { // altezza del terreno in pista (lat = scostamento dalla linea centrale, + = sinistra)
+    const p = S[((Math.round(s) % L) + L) % L], k = p.ks, B = Math.min(1.5, Math.abs(k) * 34) * (k > 0 ? -1 : 1); // in curva il lato esterno si alza (berm)
+    const lc = clamp(lat, -HW, HW), bank = Math.max(0, B * lc / HW) ** 1.3 * 1.15 * (Math.abs(B) > .15 ? 1 : 0);
+    const edge = 1 - ss((Math.abs(lat) - HW) / SH);
+    return (prof(s) + bank) * edge;
+  };
+  const CELL_M = 8, grid = new Map(), key = (x, z) => Math.floor(x / CELL_M) * 7919 + Math.floor(z / CELL_M);
+  S.forEach((p, i) => { const k = key(p.x, p.z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); });
+  const near = (x, z, m = 0) => { const cx = Math.floor(x / CELL_M), cz = Math.floor(z / CELL_M); let best = null, bd = R + m; for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (const i of grid.get(a * 7919 + b) || []) { const p = S[i], d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; best = p; } } return best ? { p: best, d: bd } : null; };
+  const h = (x, z) => { const cx = Math.floor(x / CELL_M), cz = Math.floor(z / CELL_M); let H = 0; for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (const i of grid.get(a * 7919 + b) || []) { const p = S[i], dx = x - p.x, dz = z - p.z, al = dx * p.tx + dz * p.tz; if (Math.abs(al) > .55) continue; const lat = -dx * p.tz + dz * p.tx; if (Math.abs(lat) > R) continue; H = Math.max(H, hAt(i + al, lat)); } return H; };
+  const where = (x, z) => { const q = near(x, z); if (!q) return null; const p = q.p, dx = x - p.x, dz = z - p.z, lat = -dx * p.tz + dz * p.tx, s = p.s + dx * p.tx + dz * p.tz; return { s, lat, on: Math.abs(lat) < HW + 1, puddle: Math.abs(lat) < HW && PUD.some(([s0, l]) => s > s0 && s < s0 + l) }; };
+  const xs = S.map(p => p.x), zs = S.map(p => p.z);
+  return { F, C, U, V, W, S, L, HW, SH, R, PUD, hAt, h, near: (x, z, m) => !!near(x, z, m), where, bb: [Math.min(...xs) - R - 1, Math.min(...zs) - R - 1, Math.max(...xs) + R + 1, Math.max(...zs) + R + 1], lap: { cp: -1, t0: 0, best: +(localStorage.getItem('fc_mx_best') || 0) } };
+})();
+if (MX) { // superficie di fango: nastro che segue il terreno, con le spalle che scendono nel prato
+  const tex = ctex(256, 512, (g, w, h) => { g.fillStyle = '#654529'; g.fillRect(0, 0, w, h); // fango a chiazze, solchi delle gomme e zolle
+    for (let k = 0; k < 1400; k++) { const x = Math.random() * w, y = Math.random() * h, r = 2 + Math.random() * 10; g.fillStyle = ['#553920', '#74533a', '#47301b', '#7d5c3c', '#5e4026'][k % 5]; g.globalAlpha = .45; g.beginPath(); g.ellipse(x, y, r, r * (.5 + Math.random() * .6), Math.random() * 3, 0, 7); g.fill(); }
+    g.globalAlpha = .3; g.strokeStyle = '#3a2614'; for (const x0 of [.32, .37, .63, .68]) { g.lineWidth = 3 + Math.random() * 3; g.beginPath(); for (let y = 0; y <= h; y += 32) { const x = x0 * w + Math.sin(y / 120 + x0 * 9) * 3 + Math.random() * 2; y ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+    g.globalAlpha = .6; for (let k = 0; k < 120; k++) { g.fillStyle = k % 2 ? '#3d2816' : '#8a6845'; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 2 + Math.random() * 3); }
+    g.globalAlpha = 1; });
+  const pos = [], uv = [], idx = [], NL = 16, L = MX.L;
+  for (let i = 0; i <= L; i++) { const p = MX.S[i % L]; for (let k = 0; k <= NL; k++) { const lat = -MX.R + 2 * MX.R * k / NL; pos.push(p.x - p.tz * lat, MX.hAt(i, lat) + .045, p.z + p.tx * lat); uv.push(k / NL, i / 9); } }
+  for (let i = 0; i < L; i++) for (let k = 0; k < NL; k++) { const a = i * (NL + 1) + k, b = a + NL + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const mud = new THREE.Mesh(geo, lam({ map: tex, side: THREE.DoubleSide })); mud.receiveShadow = true; mud.userData.wall = 'terra'; scene.add(mud); MX.mesh = mud;
+  // pozzanghere: acqua marrone lucida appena sopra il fango
+  const pm = std({ color: 0x4a3420, roughness: .12, metalness: .25 });
+  for (const [s0, l] of MX.PUD) { const p = MX.S[Math.round(s0 + l / 2) % L], m = new THREE.Mesh(new THREE.CircleGeometry(1, 24), pm); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(p.tz, p.tx); m.scale.set(l / 2 + .6, MX.HW - .6, 1); m.position.set(p.x, MX.hAt(s0 + l / 2, 0) + .08, p.z); scene.add(m); }
+  // partenza a scacchi
+  const chk = ctex(256, 64, (g, w, h) => { for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) { g.fillStyle = (x + y) % 2 ? '#111' : '#f4f4f4'; g.fillRect(x * 16, y * 16, 16, 16); } });
+  const p0 = MX.S[0]; const st = new THREE.Mesh(new THREE.PlaneGeometry(2 * MX.HW, 1.4), lam({ map: chk })); st.rotation.order = 'YXZ'; st.rotation.set(-Math.PI / 2, Math.atan2(p0.tx, p0.tz), 0); st.position.set(p0.x, .08, p0.z); scene.add(st);
+}
+if (MX) later(() => { // arredi della pista: arco di partenza, balle di fieno nelle curve, bandierine, cartello, moto da cross
+  const S = MX.S, L = MX.L, at = (s, lat) => { const p = S[((Math.round(s) % L) + L) % L]; return [p.x - p.tz * lat, p.z + p.tx * lat]; }, yaw = s => { const p = S[((Math.round(s) % L) + L) % L]; return Math.atan2(p.tx, p.tz); };
+  { const g = new THREE.Group(), W2 = MX.HW + 1.3, red = lam({ color: RED }), ban = lam({ map: T.sign('MOTOCROSS FISCER', '#c8102e', '#ffffff', 'bold 60px Arial') }), wh = lam({ color: 0xf4f4f4 });
+    for (const s of [-1, 1]) { const p = boxM(.45, 5.6, .45, red); p.position.set(s * W2, 2.8, 0); g.add(p); }
+    const b = new THREE.Mesh(new THREE.BoxGeometry(2 * W2 + .45, 1.3, .14), [wh, wh, wh, wh, ban, ban]); b.position.y = 5.1; g.add(b);
+    const p0 = S[0]; g.position.set(p0.x, 0, p0.z); g.rotation.y = yaw(0); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g);
+    for (const s of [-1, 1]) { const [x, z] = at(0, s * W2); addBoxCol(x, z, .5, .5, yaw(0), 6); } }
+  const straw = lam({ map: ctex(64, 64, (g, w, h) => { g.fillStyle = '#d9b75a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b8923c'; for (let k = 0; k < 40; k++) { g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); g.lineTo(w, y + Math.random() * 6 - 3); g.stroke(); } }) });
+  MX.bales = [];
+  for (let s = 0; s < L; s += 3.2) { const k = S[Math.round(s) % L].ks; if (Math.abs(k) < .028) continue; const side = k > 0 ? -1 : 1, [x, z] = at(s, side * (MX.R + .9)); if (MX.near(x, z, -1.2) || !inPoly(x, z, MX.F)) continue;
+    const m = new THREE.Group(), b = boxM(1.1, .55, .75, straw); b.position.y = .28; m.add(b); m.rotation.y = yaw(s); MX.bales.push(addProp(m, x, z, { kind: 'bale', r: .6, h: .6, lie: .28 })); }
+  const pole = lam({ color: 0xdddddd }), fc = [0xff3b30, 0xffd23f, 0xf4f4f4, 0x22d3d9];
+  for (let s = 10, k = 0; s < L; s += 22, k++) { const side = k % 2 ? 1 : -1, [x, z] = at(s, side * (MX.R + 2.4)); if (MX.near(x, z, -.5) || !inPoly(x, z, MX.F)) continue; const g = new THREE.Group(); const p = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, 3.2, 6), pole); p.position.y = 1.6; g.add(p); const f = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new V3(0, 3.15, 0), new V3(0, 2.55, 0), new V3(0, 2.85, .9)]), lam({ color: fc[k % 4], side: THREE.DoubleSide })); f.geometry.computeVertexNormals(); g.add(f); g.position.set(x, 0, z); g.rotation.y = Math.random() * 6; scene.add(g); }
+  { const [x, z] = at(L - 14, -(MX.R + 4)), g = new THREE.Group(), t = lam({ map: T.sign('PISTA DA CROSS', '#6b4a2e', '#ffd23f', 'bold 58px Arial') }), w = lam({ color: 0x6b4a2e });
+    const pn = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1, .12), [w, w, w, w, t, t]); pn.position.y = 2.3; g.add(pn); for (const sx of [-1.4, 1.4]) { const l = boxM(.14, 1.9, .14, lam({ color: 0x4b321e })); l.position.set(sx, .95, 0); g.add(l); }
+    const sub = new THREE.Mesh(new THREE.PlaneGeometry(3.2, .4), lam({ map: T.sign('fango garantito · anche monster truck', '#ffd23f', '#3e2815', 'bold 40px Arial') })); sub.position.set(0, 1.6, .07); g.add(sub);
+    addTopple(g, x, z, yaw(L - 14) + Math.PI / 2, { r: .5, h: 2.8 }); }
+  { const p = S[6], side = [1, -1].find(sd => { const [x, z] = at(6, sd * (MX.R + 3.5)); return inPoly(x, z, MX.F) && !MX.near(x, z, 1); }) || 1;
+    MX.motos = [0xff6a00, 0x2e7d4f, RED].map((c, i) => { const [x, z] = at(6, side * (MX.R + 3.5)); return addVehicle('moto', x + p.tx * i * 2.4, z + p.tz * i * 2.4, yaw(6), c, { name: 'Moto da cross' }); }); }
+});
+// fango sotto le ruote: schizzi, pozzanghere che frenano e sporcano, cronometro sul giro
+let mxPuffT = 0, mxSplashT = 0;
+function mxUpdate(dt) {
+  if (!MX) return; const v = player.car, P = v ? v.pos : player.pos; mxSplashT -= dt;
+  if (P.x < MX.bb[0] || P.x > MX.bb[2] || P.z < MX.bb[1] || P.z > MX.bb[3]) return;
+  const w = MX.where(P.x, P.z); if (!w || !w.on) return;
+  const gy = groundH(P.x, P.z, P.y), onG = P.y <= gy + .12;
+  if (v && onG) {
+    const sp = Math.hypot(v.vel.x, v.vel.z); v.dirt = Math.min(1, (v.dirt || 0) + dt * (w.puddle ? .25 : .03));
+    if (sp > 3) { mxPuffT -= dt; while (mxPuffT <= 0) { mxPuffT += w.puddle ? .025 : .07; const bx = -Math.sin(v.a), bz = -Math.cos(v.a), l = (v.len || 2) / 2; puff(P.x + bx * l + rnd(-.5, .5), gy + .3, P.z + bz * l + rnd(-.5, .5), bx * sp * .35 + rnd(-1.5, 1.5), rnd(2.5, w.puddle ? 7 : 4.5), bz * sp * .35 + rnd(-1.5, 1.5), false, w.puddle ? .9 : .6, .25, w.puddle ? 1.1 : .7, true); } }
+    if (w.puddle) { v.vel.multiplyScalar(1 - dt * (v.type === 'monster' ? .3 : .75)); if (sp > 4 && mxSplashT <= 0) { mxSplashT = 1.2; sfx('splash'); } }
+  } else if (!v && w.puddle && mxSplashT <= 0 && onG) { mxSplashT = 1.5; sfx('splash'); }
+  // cronometro: 4 settori in ordine, il giro vale solo col mezzo
+  const lap = MX.lap; if (!v || mission) { lap.cp = -1; return; }
+  const q = Math.floor((((w.s % MX.L) + MX.L) % MX.L) / (MX.L / 4));
+  if (lap.cp === -1) { if (q === 0 && w.s < 6) { lap.cp = 0; lap.t0 = performance.now(); say('Via! Giro cronometrato sulla pista da cross.', 2); } return; }
+  if (q === (lap.cp + 1) % 4) {
+    if (q === 0) { const t = (performance.now() - lap.t0) / 1000, rec = !lap.best || t < lap.best; if (rec) { lap.best = t; try { localStorage.setItem('fc_mx_best', t.toFixed(2)); } catch (e) { } cash(150); }
+      big(rec ? 'Record della pista!' : 'Giro completato', t.toFixed(1).replace('.', ',') + ' s' + (rec ? ' · + $150' : ' · record ' + lap.best.toFixed(1).replace('.', ',') + ' s')); sfx('cash'); lap.t0 = performance.now(); }
+    lap.cp = q;
+  } else if (q !== lap.cp && q !== (lap.cp + 1) % 4) lap.cp = -1; // tagliata o contromano: cronometro azzerato
+}
 const bigPark = MAP.p.map(clean).sort((a, b) => area(b) - area(a))[0]; const PARK = bigPark ? centroid(bigPark) : [300, 0];
 // tutte le rampe [x, z, angolo, lunghezza, larghezza, altezza]: definite qui, prima di alberi, palme, lampioni e oggetti, così il corridoio d'accesso resta libero
 const RAMP_SPOTS = [], RB_JUMPS = [];
-{ const r1 = freeSpot(SITE[0] - 30, SITE[1]); RAMP_SPOTS.push([r1[0], r1[1], Math.PI / 2 - TH, 12, 6, 3]); const r2 = freeSpot(PARK[0] - 25, PARK[1] + 18); RAMP_SPOTS.push([r2[0], r2[1], -TH, 10, 5, 2.4]); const r3 = PX(232, 925); RAMP_SPOTS.push([r3[0], r3[1], -TH, 9, 5, 2.6], [-35, 64.5, Math.PI - TH, 8, 5, 2.8]);
+{ const r1 = freeSpot(SITE[0] - 30, SITE[1]); if (!MX) RAMP_SPOTS.push([r1[0], r1[1], Math.PI / 2 - TH, 12, 6, 3]); // con la pista da cross il campo ha già i suoi salti const r2 = freeSpot(PARK[0] - 25, PARK[1] + 18); RAMP_SPOTS.push([r2[0], r2[1], -TH, 10, 5, 2.4]); const r3 = PX(232, 925); RAMP_SPOTS.push([r3[0], r3[1], -TH, 9, 5, 2.6], [-35, 64.5, Math.PI - TH, 8, 5, 2.8]);
   // Padovaland: 6 per saltare lo steccato (dentro e fuori) e 4 per saltare le piscine
   for (const [x, z, a] of [[508.3, -194.9, 0], [514.3, -180.8, 3.139], [763.6, 10.4, -2.951], [755, -2.2, .19], [449.3, 38.4, 2.791], [431.8, -7.4, -1.921],
     [574.3, -95, 3.142], [649.9, -26.5, 1.571], [671.6, -72.8, 1.571], [616.6, -85.5, 0]]) RAMP_SPOTS.push([x, z, a, 7, 4.5, 2.8]);
   // rotonde: rampa sul bordo puntata al centro per saltare l'anello col traffico; se l'isola è grande, seconda rampa sull'isola per uscire dall'altra parte
   const wallNear = (x, z, r) => { const k0 = Math.floor(x / CELL), l0 = Math.floor(z / CELL); for (let a = k0 - 1; a <= k0 + 1; a++) for (let b = l0 - 1; b <= l0 + 1; b++) for (const q of grid.get(gk(a, b)) || []) { if (q[4] < .5) continue; const ex = q[2] - q[0], ez = q[3] - q[1], l2 = ex * ex + ez * ez || 1, t = clamp(((x - q[0]) * ex + (z - q[1]) * ez) / l2, 0, 1); if (Math.hypot(x - q[0] - ex * t, z - q[1] - ez * t) < r) return true; } return false; };
-  const noGo = (x, z) => inPoly(x, z, BOUND) || (x > 415 && x < 785 && z > -215 && z < 55) || Math.hypot(x - 540, z + 570) < 50;
+  const noGo = (x, z) => inPoly(x, z, BOUND) || (MX && (inPoly(x, z, MX.F) || MX.near(x, z, 6))) || (x > 415 && x < 785 && z > -215 && z < 55) || Math.hypot(x - 540, z + 570) < 50;
   const rampFree = (x, z, a, len, w, run, land, pad = .6) => { const sn = Math.sin(a), cs = Math.cos(a), w0 = w * 1.45, P = (u, v) => [x + v * cs + u * sn, z - v * sn + u * cs];
     for (let u = -len / 2; u <= len / 2 + .01; u += 1) for (let v = -w0 / 2 - pad; v <= w0 / 2 + pad + .01; v += (w0 + 2 * pad) / 6) { const [X, Z] = P(u, v); if (onCarriageway(X, Z) || blocked(X, Z) || inWater(X, Z) || noGo(X, Z)) return false; }
     for (let u = -len / 2 - run; u < len / 2 + land; u += 1.5) { if (u > -len / 2 - 1 && u < len / 2 + 1) continue; for (const v of [-w0 / 2, 0, w0 / 2]) { const [X, Z] = P(u, v); if (blocked(X, Z) || inWater(X, Z) || wallNear(X, Z, .6)) return false; } }
@@ -947,7 +1051,7 @@ const GA = -0.2639, GO = [525.04, -568.64];
 function GW(x, z) { const dx = x - 310, dz = z - 35, c = Math.cos(GA), s = Math.sin(GA); return [GO[0] + dx * c + dz * s, GO[1] - dx * s + dz * c]; }
 function gomLocal(x, z) { const dx = x - GO[0], dz = z - GO[1], c = Math.cos(GA), s = Math.sin(GA); return [310 + dx * c - dz * s, 35 + dx * s + dz * c]; }
 const inGom = (x, z) => { const [u, v] = gomLocal(x, z); return u > 298 && u < 338 && v > 18 && v < 52; };
-const nearRamp = (x, z) => inGom(x, z) || inRampLane(x, z, 1.5, true) || ramps.some(r => Math.hypot(x - r.x, z - r.z) < r.len / 2 + 4) || tramps.some(t => Math.hypot(x - t.x, z - t.z) < 4);
+const nearRamp = (x, z) => inGom(x, z) || (MX && MX.near(x, z, 2.5)) || inRampLane(x, z, 1.5, true) || ramps.some(r => Math.hypot(x - r.x, z - r.z) < r.len / 2 + 4) || tramps.some(t => Math.hypot(x - t.x, z - t.z) < 4);
 addTramp(...PX(199, 905)); addTramp(...freeSpot(-57, 12));
 
 /* ---------- vegetation (instanced, vertex-coloured) ---------- */
@@ -1315,6 +1419,7 @@ const VT = {
   bike: { name: 'Bicicletta', max: 13, acc: 7, turn: 3, r: .5, len: 1.8, wid: .6, micro: true },
   skate: { name: 'Skateboard', max: 11, acc: 6.5, turn: 3.6, r: .42, len: 1, wid: .45, micro: true },
   skates: { name: 'Pattini a rotelle', max: 10, acc: 7, turn: 4, r: .42, len: .8, wid: .5, micro: true, verb: 'indossare' },
+  moto: { name: 'Moto da cross', max: 27, acc: 15, turn: 2.9, r: .6, len: 2.1, wid: .8, micro: true },
   uni: { name: 'Monociclo elettrico', max: 12, acc: 7.5, turn: 3.8, r: .4, len: .6, wid: .45, micro: true }
 };
 /* ---------- smoother car models: side profile extruded with rounded (bevelled) edges, wheel arches, raked glass ---------- */
@@ -1798,6 +1903,18 @@ function microBody(type, color) {
     for (const [z, front] of [[-.52, 0], [.55, 1]]) { const o = new THREE.Group(); o.rotation.order = 'YXZ'; o.position.set(0, .34, z); g.add(o); o.add(new THREE.Mesh(mg('bkTyre', () => new THREE.TorusGeometry(.32, .03, 8, 28).rotateY(Math.PI / 2)), blk)); for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(mg('bkSpk', () => new THREE.BoxGeometry(.01, .62, .012)), alu); sp.rotation.x = k * 1.047; o.add(sp); } wheels.push({ m: o, front, r: .34 }); }
     const crank = new THREE.Group(); crank.position.set(0, .3, -.04); g.add(crank); for (const s of [-1, 1]) { const arm = add(mg('bkCr', () => new THREE.BoxGeometry(.02, .02, .17)), alu, s * .07, 0, s * .075, crank); void arm; add(mg('bkPed', () => new THREE.BoxGeometry(.1, .02, .06)), blk, s * .11, 0, s * .15, crank); }
     g.userData.crank = crank;
+  } else if (type === 'moto') { // moto da cross: ruote tassellate, forcella lunga, sella piatta, tabelle col numero
+    const grey = lam({ color: 0x55585c }), wht = lam({ color: 0xf4f4f4 });
+    for (const o of [smallWheel(.34, .14, 0, .34, -.72, 0), smallWheel(.34, .11, 0, .34, .76, 1)]) for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; add(mg('mxKnob', () => new THREE.BoxGeometry(.15, .05, .06)), blk, 0, Math.sin(a) * .35, Math.cos(a) * .35, o).rotation.x = -a; } // tasselli che girano con la ruota
+    for (const x of [-.07, .07]) { tube([x, .34, .76], [x, 1.0, .55], .03, alu); tube([x, .42, -.05], [x, .34, -.72], .025, blk); }
+    tube([0, 1.04, .53], [0, .55, -.05], .035, col); tube([0, .55, -.05], [0, .82, -.45], .03, col);
+    tube([-.36, 1.08, .52], [.36, 1.08, .52], .016, blk); for (const x of [-.33, .33]) add(mg('scGr', () => new THREE.CylinderGeometry(.024, .024, .1, 8).rotateZ(Math.PI / 2)), blk, x, 1.08, .52);
+    add(mg('mxTank', () => new THREE.BoxGeometry(.3, .22, .44)), col, 0, .86, .2); add(mg('mxSeat', () => new THREE.BoxGeometry(.24, .09, .72)), blk, 0, .9, -.28);
+    add(mg('mxEng', () => new THREE.BoxGeometry(.22, .3, .32)), grey, 0, .5, .02); tube([.13, .55, .1], [.16, .78, -.62], .04, alu);
+    const ff = add(mg('mxFF', () => new THREE.BoxGeometry(.14, .03, .5)), col, 0, .74, .8); ff.rotation.x = .2; const rf = add(mg('mxRF', () => new THREE.BoxGeometry(.15, .03, .6)), col, 0, .86, -.78); rf.rotation.x = -.28;
+    const num = lam({ map: mg('mxNumT', () => ctex(128, 128, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = 'bold 92px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('21', w / 2, h / 2 + 6); })) });
+    const fp = add(mg('mxFP', () => new THREE.BoxGeometry(.26, .24, .02)), [wht, wht, wht, wht, num, wht], 0, .98, .64); fp.rotation.x = -.35;
+    for (const s of [-1, 1]) { const sp2 = add(mg('mxSP', () => new THREE.BoxGeometry(.02, .2, .3)), [num, num, wht, wht, wht, wht], s * .13, .76, -.42); void sp2; }
   } else if (type === 'uni') { // monociclo elettrico: ruota grande dentro il guscio, pedane ai lati, maniglia sopra
     smallWheel(.23, .1, 0, .23, 0, 0);
     for (const s of [-1, 1]) { add(mg('unShell', () => new THREE.CylinderGeometry(.27, .27, .05, 20, 1, false, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2)), col, s * .085, .25, 0); add(mg('unPed', () => new THREE.BoxGeometry(.09, .025, .2)), blk, s * .16, .13, 0); add(mg('unPedH', () => new THREE.BoxGeometry(.04, .06, .06)), alu, s * .11, .14, 0); }
@@ -1837,6 +1954,10 @@ function microPose(me, v) { // in piedi, accovacciato o in sella, con animazione
     U.legL.rotation.x = -1.05 + Math.sin(c) * .42; U.legR.rotation.x = -1.05 - Math.sin(c) * .42; U.knees[0].rotation.x = 1.15 + Math.cos(c) * .42; U.knees[1].rotation.x = 1.15 - Math.cos(c) * .42;
     U.armL.rotation.set(-1.0, 0, .12); U.armR.rotation.set(-1.0, 0, -.12); U.elbows[0].rotation.x = U.elbows[1].rotation.x = -.25;
     const cr = v.mesh && v.mesh.userData.crank; if (cr) cr.rotation.x = c;
+  } else if (v.type === 'moto') { // in piedi sulle pedane, busto in avanti, braccia sul manubrio
+    const air = v.air > .1 ? 1 : 0; me.position.set(0, .34 + air * .08, -.16); me.rotation.x = .38 + k * .08;
+    U.legL.rotation.set(-.75 - air * .3, 0, -.08); U.legR.rotation.set(-.75 - air * .3, 0, .08); U.knees[0].rotation.x = U.knees[1].rotation.x = 1.05 + air * .3;
+    U.armL.rotation.set(-1.25, 0, .22); U.armR.rotation.set(-1.25, 0, -.22); U.elbows[0].rotation.x = U.elbows[1].rotation.x = -.55;
   } else if (v.type === 'uni') {
     const s = Math.sin(t * 1.3); me.position.set(0, .15, 0); me.rotation.x = .08 * k + Math.sin(t * .7) * .02; me.rotation.z = s * .03;
     U.legL.rotation.set(-.08, 0, -.07); U.legR.rotation.set(-.08, 0, .07); U.knees[0].rotation.x = U.knees[1].rotation.x = .22;
@@ -3625,7 +3746,7 @@ function enterExit() {
     if ((tc.cur || 0) < .8 || tc.crashed > 0) { if (tc.brand) stealRival(tc); else borrowCar(tc); return; }
     say(tc.brand ? 'Prima fermalo: foragli una gomma col trapano o sbarragli la strada!' : 'Mettiti davanti all’auto: si fermerà e potrai fartela prestare.', 3); if (!best) return;
   }
-  if (best) { toggleDrill(false); player.car = best; player.mesh.visible = false; $('veh').textContent = best.name; $('veh').classList.add('on'); vehT = 3; sfx('door'); if (best.micro && !MICRO_HELP[best.type]) { MICRO_HELP[best.type] = 1; const mob = document.body.classList.contains('mobile'); help('<b>' + best.name + '</b>: guida come un mezzo (' + (mob ? 'joystick' : '<kbd>WASD</kbd>') + '), ' + (mob ? 'il pulsante <kbd>Scendi</kbd>' : '<kbd>E</kbd>') + ' per scendere. Prendi la rincorsa sulle <b>rampe</b> per saltare lo steccato e le piscine!', 7); } if (best.type === 'fork') help('Muletto: ' + (document.body.classList.contains('mobile') ? 'il pulsante <kbd>Forche</kbd>' : 'il tasto <kbd>F</kbd>') + ' alza le forche, premuto di nuovo le abbassa. Avvicinati a un pallet con le forche a terra e alzale per caricarlo; riabbassale per scaricarlo.', 8); }
+  if (best) { toggleDrill(false); player.car = best; player.mesh.visible = false; $('veh').textContent = best.name; $('veh').classList.add('on'); vehT = 3; sfx('door'); if (best.micro && !MICRO_HELP[best.type]) { MICRO_HELP[best.type] = 1; const mob = document.body.classList.contains('mobile'); help('<b>' + best.name + '</b>: guida come un mezzo (' + (mob ? 'joystick' : '<kbd>WASD</kbd>') + '), ' + (mob ? 'il pulsante <kbd>Scendi</kbd>' : '<kbd>E</kbd>') + ' per scendere. ' + (best.type === 'moto' ? 'Gas sui salti della <b>pista da cross</b>: un giro completo (passando sotto l’arco) è cronometrato.' : 'Prendi la rincorsa sulle <b>rampe</b> per saltare lo steccato e le piscine!'), 7); } if (best.type === 'fork') help('Muletto: ' + (document.body.classList.contains('mobile') ? 'il pulsante <kbd>Forche</kbd>' : 'il tasto <kbd>F</kbd>') + ' alza le forche, premuto di nuovo le abbassa. Avvicinati a un pallet con le forche a terra e alzale per caricarlo; riabbassale per scaricarlo.', 8); }
 }
 function vehicleUpdate(v, dt, drive) {
   const fwd = tmpF.set(Math.sin(v.a), 0, Math.cos(v.a)), right = tmpR.set(Math.cos(v.a), 0, -Math.sin(v.a));
@@ -3678,7 +3799,7 @@ function vehicleUpdate(v, dt, drive) {
   v.mesh.position.copy(v.pos); v.mesh.rotation.y = v.a; v.mesh.rotation.x = -v.pitch; v.mesh.rotation.z = (drive ? -v.steer * clamp(fs / v.max, 0, 1) * (v.micro ? .32 : .05) : 0) + rollStep(v, dt);
   if (MT && v.mesh.userData.axles) monsterSusp(v, dt, fs, g, prevG, v.air > 0);
   for (const w of v.mesh.userData.wheels) { w.m.rotation.x = (w.m.rotation.x + fs * dt / (w.r || .36)) % (Math.PI * 2); if (w.front) w.m.rotation.y = v.steer * .45 * (v.type === 'fork' ? -1 : 1); }
-  if (drive && engine && v.micro) { engine.o.frequency.setTargetAtTime(200 + Math.abs(fs) * 22, AC.currentTime, .05); engine.f.frequency.setTargetAtTime(900, AC.currentTime, .05); engine.g.gain.setTargetAtTime(v.type === 'scooter' ? .022 : 0, AC.currentTime, .1); }
+  if (drive && engine && v.micro) { const moto = v.type === 'moto'; engine.o.frequency.setTargetAtTime(moto ? 70 + Math.abs(fs) * 9 : 200 + Math.abs(fs) * 22, AC.currentTime, .05); engine.f.frequency.setTargetAtTime(moto ? 1400 : 900, AC.currentTime, .05); engine.g.gain.setTargetAtTime(v.type === 'scooter' ? .022 : moto ? .05 : 0, AC.currentTime, .1); }
   else if (drive && engine) { engine.o.frequency.setTargetAtTime(v.type === 'ev' ? 160 + Math.abs(fs) * 14 : 38 + Math.abs(fs) * (v.type === 'fork' ? 6 : 3.2) + (f ? 15 : 0), AC.currentTime, .05); engine.f.frequency.setTargetAtTime(300 + Math.abs(fs) * 30, AC.currentTime, .05); engine.g.gain.setTargetAtTime(v.type === 'ev' ? .035 : .09, AC.currentTime, .1); }
 }
 function rollStep(v, dt) { // capriola dopo un urto contro un muro: gira in aria, atterra dritto
@@ -3763,7 +3884,7 @@ addEventListener('keydown', e => { if (!VEND.open) return; const k = { Digit1: '
 const PUFF_TEX = ctex(64, 64, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
 const PUFFS = []; let puffI = 0;
 for (let k = 0; k < 90; k++) { const m = new THREE.SpriteMaterial({ map: PUFF_TEX, transparent: true, depthWrite: false, fog: false }); const sp = new THREE.Sprite(m); sp.visible = false; scene.add(sp); PUFFS.push({ sp, life: 0, max: 1, v: new V3(), fire: false, s0: .3, s1: 1 }); }
-function puff(x, y, z, vx, vy, vz, fire, life, s0, s1) { const q = PUFFS[puffI++ % PUFFS.length]; q.sp.position.set(x, y, z); q.v.set(vx, vy, vz); q.life = q.max = life; q.fire = fire; q.s0 = s0; q.s1 = s1; q.sp.visible = true; q.sp.material.blending = fire ? THREE.AdditiveBlending : THREE.NormalBlending; q.sp.material.needsUpdate = true; return q; }
+function puff(x, y, z, vx, vy, vz, fire, life, s0, s1, mud) { const q = PUFFS[puffI++ % PUFFS.length]; q.mud = !!mud; q.sp.position.set(x, y, z); q.v.set(vx, vy, vz); q.life = q.max = life; q.fire = fire; q.s0 = s0; q.s1 = s1; q.sp.visible = true; q.sp.material.blending = fire ? THREE.AdditiveBlending : THREE.NormalBlending; q.sp.material.needsUpdate = true; return q; }
 const FART_LINES = ['«Scusate, sono i fagioli della macchinetta!»', '«Pfff… turbo!»', '«È il motore a fagioli, novità Fiscer.»', '«Non sono stato io. Ok, sono stato io.»'];
 const SNIFF_LINES = ['Che profumino…', 'Chi ha mangiato i fagioli?', 'Apriamo una finestra!', 'Bella spinta, collega!'];
 const HOT_LINES = ['Che caldo!', 'Un drago in azienda!', 'Peperoncino, eh?', 'Mi scaldo le mani!'];
@@ -3791,9 +3912,10 @@ function snackFx(dt) {
     if (p.beans <= 0) say('Effetto fagioli finito. L’aria torna respirabile.', 2.5); }
   if (p.gas > 0) p.gas -= dt;
   for (const q of PUFFS) { if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { q.sp.visible = false; continue; } const t = 1 - q.life / q.max;
-    q.sp.position.addScaledVector(q.v, dt); q.v.multiplyScalar(1 - (q.fire ? 1.5 : 1.2) * dt); if (q.fire) q.v.y += 2.5 * dt; else q.v.y += .4 * dt;
+    q.sp.position.addScaledVector(q.v, dt); q.v.multiplyScalar(1 - (q.fire ? 1.5 : q.mud ? .4 : 1.2) * dt); if (q.fire) q.v.y += 2.5 * dt; else if (q.mud) q.v.y -= 14 * dt; else q.v.y += .4 * dt;
     q.sp.scale.setScalar(q.s0 + (q.s1 - q.s0) * t);
     if (q.fire) { q.sp.material.color.setRGB(1, Math.max(.15, 1 - t * 1.3), Math.max(0, .5 - t * 2)); q.sp.material.opacity = (1 - t) * .55; }
+    else if (q.mud) { q.sp.material.color.setRGB(.24, .15, .07); q.sp.material.opacity = Math.min(1, (1 - t) * 1.6); if (q.sp.position.y < .1) q.life = Math.min(q.life, .05); } // schizzi di fango
     else { q.sp.material.color.setRGB(.55, .6, .22); q.sp.material.opacity = (1 - t) * .75; } }
 }
 
@@ -3855,6 +3977,7 @@ const RB = BOUNDS; const mapC = document.createElement('canvas'); mapC.width = R
   for (const x of MAP.g) poly(clean(x.p), '#9fcf74'); for (const w of WATER) poly(w, '#3fb6d6'); for (const w of POOLS) poly(w, '#6fe6ef');
   g.lineCap = 'round'; g.lineJoin = 'round';
   for (const r of MAP.r) { const w = RW[r.t]; if (!w || !(DRIVE.has(r.t) || r.t === 'service')) continue; g.strokeStyle = DRIVE.has(r.t) ? '#f4f1ea' : '#e6e0d4'; g.lineWidth = w + (DRIVE.has(r.t) ? 3 : 0); g.beginPath(); r.p.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
+  if (MX) { g.strokeStyle = '#7a5434'; g.lineWidth = MX.HW * 2; g.beginPath(); MX.S.forEach((p, i) => i ? g.lineTo(p.x, p.z) : g.moveTo(p.x, p.z)); g.closePath(); g.stroke(); }
   for (const b of BLD) if (!b.roof) poly(b.P, b.fis ? '#e2506a' : '#8f93a8');
   g.strokeStyle = '#ffd21a'; g.lineWidth = 2.4; g.beginPath(); TRAIN_PTS.forEach((p, i) => i ? g.lineTo(p.x, p.z) : g.moveTo(p.x, p.z)); g.stroke();
   g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.setLineDash([3, 2]); for (const R of STECC.runs) { g.beginPath(); R.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); } g.setLineDash([]);
@@ -5120,7 +5243,7 @@ function gameStep(now) {
     if (player.car) { vehicleUpdate(player.car, dt, true); player.pos.copy(player.car.pos); $('prompt').style.display = 'none'; } else playerUpdate(dt);
     for (const v of vehicles) if (v !== player.car) { if (v.vel.lengthSq() > .01 || v.pos.y > (v.padY || 0) + .01 || v.sunk || v.cargo) vehicleUpdate(v, dt, false); }
     trailersUpdate(dt); riderUpdate();
-    drillUpdate(dt); snackFx(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
+    drillUpdate(dt); snackFx(dt); mxUpdate(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
     for (const b of bars) { const ins = !player.car && inBar(b, player.pos.x, player.pos.z); b.roof.visible = !ins; if (ins && !b.seen) { b.seen = 1; say('Benvenuto al ' + b.name + '! Bancone, tavolo e jukebox: avvicinati e premi E.', 3.5); } }
     for (const v of dealers) if (v.turn0 && v !== player.car && v.vel.lengthSq() < .01 && Math.hypot(v.pos.x - v.turn0[0], v.pos.z - v.turn0[1]) < 1) { v.a += dt * .35; v.mesh.rotation.y = v.a; } trafficUpdate(dt); walkersUpdate(dt); propsUpdate(dt); particles(dt); missionsUpdate(dt);
     // plugs
@@ -5150,7 +5273,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { mxUpdate, get MX() { return MX; }, roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
