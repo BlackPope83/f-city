@@ -42,6 +42,17 @@ async def main():
                 const t=M.S[Math.round(last+7)%%M.L],want=Math.atan2(t.x-v.pos.x,t.z-v.pos.z);let da=want-v.a;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;v.a+=da*.35;
                 maxH=Math.max(maxH,v.pos.y-g.groundH(v.pos.x,v.pos.z,v.pos.y));maxVy=Math.max(maxVy,v.vy||0)}
               g.keys.KeyW=false;return {percorsa:Math.round(prog),altezzaMaxSulTerreno:+maxH.toFixed(2),vyMax:+maxVy.toFixed(1)}})()""" % (FR, GET[kind]))
+        # Marmittassello: si raccoglie passandoci sopra con la moto, poi sgommata (accelerazione) e salti doppi, resta montato
+        res['marmittassello'] = await pg.evaluate("""(async()=>{const g=__g,p=g.player,M=g.MX;%s if(p.car){p.car.vel.set(0,0,0);g.enterExit();await fr(2)}
+          const v=M.motos[1],q=M.S[2];v.pos.set(q.x,M.hAt(2,0),q.z);v.a=Math.atan2(q.tx,q.tz);v.vel.set(0,0,0);v.mesh.position.copy(v.pos);p.pos.copy(v.pos);g.enterExit();if(p.car!==v)return 'non salito';
+          const acc=async()=>{v.vel.set(0,0,0);v.fs=0;const s0=(M.tab-60+M.L)%%M.L,q=M.S[s0];v.pos.set(q.x,M.hAt(s0,0),q.z);v.a=Math.atan2(q.tx,q.tz);await fr(2);g.keys.KeyW=true;const t0=performance.now();let n=0;while(Math.abs(v.fs)<15&&n<400){await fr(1);n++}g.keys.KeyW=false;return n};
+          const jump=async()=>{const s0=M.tab-14,q=M.S[s0];v.pos.set(q.x,M.hAt(s0,0),q.z);v.a=Math.atan2(q.tx,q.tz);v.vel.set(q.tx*20,0,q.tz*20);v.fs=20;v.vy=0;await fr(1);let st=0;g.keys.KeyW=true;for(let i=0;i<160;i++){await fr(1);st=Math.max(st,v.pos.y-g.groundH(v.pos.x,v.pos.z,v.pos.y));}g.keys.KeyW=false;return +st.toFixed(2)};
+          const f0=await acc(),j0=await jump();
+          const P=g.MARM.p;v.vel.set(0,0,0);v.pos.set(P[0],M.h(P[0],P[2]),P[2]);await fr(6);const preso=!!v.marm,sparito=!g.MARM.mesh.visible,marmitta=!!v.mesh.userData.marm;
+          const f1=await acc(),j1=await jump();g.keys.KeyW=true;await fr(20);g.keys.KeyW=false;const fiamme=g.PUFFS.filter(q=>q.life>0).length;
+          return {preso,sparito,marmitta,salvato:localStorage.getItem('fc_marm'),fotogrammiPer15msPrima:f0,dopo:f1,staccoPrima:j0,staccoDopo:j1,nuvole:fiamme}})()""" % FR)
+        await pg.evaluate("(()=>{const g=__g;g.setYaw(g.player.car.a+1.9);g.setPitch(.2);g.setDist(4);" + HIDE + "})()"); await pg.wait_for_timeout(300)
+        await pg.screenshot(path=os.path.join(ROOT, 'shots', 'mx_marmittassello.png'))
         # screenshot: moto in volo sul tabletop
         await pg.evaluate("window.__sh=0"); r = await pg.evaluate((RIDE % GET['moto']) + "('moto',true)")
         if r and r.get('shotNow'):

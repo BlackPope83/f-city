@@ -193,6 +193,11 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   cartello abbattibile, pista marrone sul radar. Moto da cross (`VT.moto`, micromobilità con pilota in piedi sulle pedane,
   `microBody`/`microPose`) in `MX.motos`. `mxUpdate`: cronometro a 4 settori in ordine (partenza sotto l'arco, solo con un mezzo e
   fuori missione), record in localStorage `fc_mx_best` (+$150). Alberi, palme e rampe stanno fuori (`nearRamp`, `noGo`).
+- Marmittassello (`MARM`, `marmMesh`, `marmFit`, `marmUpdate`, dopo `mxUpdate`): power-up sulla pista da cross (tassello grigio
+  rotante con anello giallo ed etichetta, sul tratto `u = -47`, `MX.sAt`). Solo le moto da cross lo prendono passandoci sopra
+  (+$100): marmitta a forma di tassello montata sulla moto (`v.marm`, `userData.marm`), accelerazione ×2 (sgommata con fango/fumo
+  e ritorni di fiamma), stacco ×√2 nella salita (salti alti il doppio). Resta per sempre su quella moto (localStorage `fc_marm`
+  con gli indici di `MX.motos`); il power-up ricompare dopo 25 s per le altre moto.
 - Distanza visibile (`CULL`, `cullScan`, `cullUpdate`, prima di `frame`): gli oggetti con raggio ≤ 45 m oltre `cullCut(r)` =
   150 + 13·r metri (×0,75 su mobile) passano al layer 1 e non si disegnano (né ombre); edifici grandi, `InstancedMesh` e oggetti
   con `frustumCulled = false` restano sempre. Unità = figli della scena (scende nei gruppi più grandi di 45 m), centro seguito
@@ -259,7 +264,7 @@ python3 tests/monster_test.py  # monster truck: sospensioni, salita sul tetto di
 python3 tests/snack_test.py    # macchinetta Fiscer: caffè, peperoncino (fuoco), fagioli (scoregge); PC e mobile
 python3 tests/parked_test.py   # furgoni Eni, camion del Rigatto, auto del Tulipan; aggancio/traino/sgancio dei semirimorchi (anche mobile)
 python3 tests/roof_test.py     # salto sul tetto di un capannone, corsa e caduta dal bordo, urto in volo con capriola, mai dentro gli edifici
-python3 tests/mx_test.py       # pista da cross: dentro il campo, salti con moto/monster/auto, pozzanghere, giro cronometrato, mobile
+python3 tests/mx_test.py       # pista da cross: dentro il campo, salti con moto/monster/auto, giro veloce senza lanci, Marmittassello, pozzanghere, giro cronometrato, mobile
 python3 tests/cull_test.py     # distanza visibile: meno draw call da fuori città, mezzo e oggetti vicini sempre visibili
 python3 tests/topple_test.py   # totem, cartelli e pali delle tettoie abbattibili (crollo della tettoia), palme del Corso in una fila
 python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del Corso
