@@ -953,7 +953,7 @@ if (greenfield) MX = (() => {
   const h = (x, z) => { const cx = Math.floor(x / CELL_M), cz = Math.floor(z / CELL_M); let H = 0; for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (const i of grid.get(a * 7919 + b) || []) { const p = S[i], dx = x - p.x, dz = z - p.z, al = dx * p.tx + dz * p.tz; const lat = -dx * p.tz + dz * p.tx; if (Math.abs(lat) > R || Math.abs(al) > .55 * (1 + 1.6 * Math.abs(lat) * Math.max(Math.abs(p.k), Math.abs(p.ks))) + .05) continue; H = Math.max(H, hAt(i + al, lat)); } return H; };
   const where = (x, z) => { const q = near(x, z); if (!q) return null; const p = q.p, dx = x - p.x, dz = z - p.z, lat = -dx * p.tz + dz * p.tx, s = p.s + dx * p.tx + dz * p.tz; return { s, lat, on: Math.abs(lat) < HW + 1, puddle: Math.abs(lat) < HW && PUD.some(([s0, l]) => s > s0 && s < s0 + l) }; };
   const xs = S.map(p => p.x), zs = S.map(p => p.z);
-  return { F, C, U, V, W, S, L, HW, SH, R, PUD, tab: sT, dbl: sD, hAt, h, near: (x, z, m) => !!near(x, z, m), where, bb: [Math.min(...xs) - R - 1, Math.min(...zs) - R - 1, Math.max(...xs) + R + 1, Math.max(...zs) + R + 1], lap: { cp: -1, t0: 0, best: +(localStorage.getItem('fc_mx_best') || 0) } };
+  return { F, C, U, V, W, S, L, HW, SH, R, PUD, tab: sT, dbl: sD, sAt, hAt, h, near: (x, z, m) => !!near(x, z, m), where, bb: [Math.min(...xs) - R - 1, Math.min(...zs) - R - 1, Math.max(...xs) + R + 1, Math.max(...zs) + R + 1], lap: { cp: -1, t0: 0, best: +(localStorage.getItem('fc_mx_best') || 0) } };
 })();
 if (MX) { // superficie di fango: nastro che segue il terreno, con le spalle che scendono nel prato
   const tex = ctex(256, 512, (g, w, h) => { g.fillStyle = '#654529'; g.fillRect(0, 0, w, h); // fango a chiazze, solchi delle gomme e zolle
@@ -1014,6 +1014,46 @@ function mxUpdate(dt) {
       big(rec ? 'Record della pista!' : 'Giro completato', t.toFixed(1).replace('.', ',') + ' s' + (rec ? ' · + $150' : ' · record ' + lap.best.toFixed(1).replace('.', ',') + ' s')); sfx('cash'); lap.t0 = performance.now(); }
     lap.cp = q;
   } else if (q !== lap.cp && q !== (lap.cp + 1) % 4) lap.cp = -1; // tagliata o contromano: cronometro azzerato
+}
+/* ---------- Marmittassello: power-up della pista da cross (marmitta a forma di tassello: sgommata e salti doppi, per sempre su quella moto) ---------- */
+function marmMesh() { // tassello grigio con alette ed espansioni, collarino rosso con l'uscita dei gas (asse lungo +z = verso lo scarico)
+  const g = new THREE.Group(), grey = std({ color: 0xa9adb2, roughness: .45, metalness: .35 }), red = lam({ color: RED }), dk = lam({ color: 0x141414 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .42, 14).rotateX(Math.PI / 2), grey); g.add(body);
+  for (let k = 0; k < 5; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(.078, .012, 6, 16), grey); r.position.z = -.16 + k * .075; g.add(r); } // anelli del tassello
+  for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(.02, .05, .2), red); w.position.set(sd * .085, 0, -.02); w.rotation.y = sd * .12; g.add(w); } // alette antirotazione
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(.075, .14, 14).rotateX(-Math.PI / 2), grey); tip.position.z = -.28; g.add(tip);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(.11, .1, .05, 16).rotateX(Math.PI / 2), red); col.position.z = .235; g.add(col); // collarino
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(.05, 14), dk); hole.position.z = .262; g.add(hole);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+}
+function marmFit(v) { // monta la marmitta sulla moto (uscita dei gas verso il retro, un po' rialzata) e la segna come potenziata
+  if (v.marm) return; v.marm = true; const m = marmMesh(); m.position.set(.25, .8, -.6); m.rotation.set(.38, Math.PI, 0); m.scale.setScalar(.95); v.mesh.add(m); v.mesh.userData.marm = m;
+  const i = MX.motos.indexOf(v); if (i >= 0) try { const a = JSON.parse(localStorage.getItem('fc_marm') || '[]'); if (!a.includes(i)) a.push(i); localStorage.setItem('fc_marm', JSON.stringify(a)); } catch (e) { }
+}
+const MARM = { p: null, mesh: null, t: 0, wait: 0, spin: 0 };
+if (MX) later(() => {
+  const s = MX.sAt(-47.1, -6), q = MX.S[s]; MARM.p = [q.x, MX.hAt(s, 0) + 1.25, q.z]; MARM.s = s;
+  const g = new THREE.Group(), m = marmMesh(); m.scale.setScalar(2.6); g.add(m);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.95, .05, 8, 32), lam({ color: 0xffd23f, emissive: 0x806000 })); ring.rotation.x = Math.PI / 2; ring.position.y = -1.05; g.add(ring);
+  const lab = textSprite('MARMITTASSELLO', '#ffd23f', '#3e2815'); if (lab) { lab.position.y = 1.15; g.add(lab); }
+  g.position.set(...MARM.p); scene.add(g); MARM.mesh = g;
+  try { for (const i of JSON.parse(localStorage.getItem('fc_marm') || '[]')) if (MX.motos[i]) marmFit(MX.motos[i]); } catch (e) { }
+});
+let marmPuffT = 0;
+function marmUpdate(dt) {
+  if (!MARM.mesh) return; const g = MARM.mesh; MARM.spin += dt;
+  if (MARM.wait > 0) { MARM.wait -= dt; g.visible = MARM.wait <= 0; } else { g.rotation.y += dt * 2.2; g.position.y = MARM.p[1] + Math.sin(MARM.spin * 3) * .18; }
+  const v = player.car, P = v ? v.pos : player.pos;
+  if (g.visible && Math.hypot(P.x - MARM.p[0], P.z - MARM.p[2]) < 2.6 && P.y < MARM.p[1] + 1.5) {
+    if (v && v.type === 'moto') { if (v.marm) { if ((MARM.t -= dt) <= 0) { MARM.t = 3; say('Questa moto ha già il Marmittassello!', 2); } }
+      else { marmFit(v); MARM.wait = 25; g.visible = false; big('MARMITTASSELLO!', 'Sgommata doppia e salti doppi: su questa moto, per sempre'); sfx('cash'); cash(100);
+        for (let k = 0; k < 18; k++) puff(MARM.p[0], MARM.p[1], MARM.p[2], rnd(-4, 4), rnd(1, 5), rnd(-4, 4), k % 2 === 0, .7, .3, 1.2); } }
+    else if ((MARM.t -= dt) <= 0) { MARM.t = 3; say('Il Marmittassello si monta solo sulle moto da cross: prendine una all\'arco di partenza.', 3); }
+  }
+  // sgommata e ritorni di fiamma della moto potenziata
+  if (v && v.marm) { const sp = Math.abs(v.fs || 0), onG = v.air <= 0, acc = inputAxes().f > 0;
+    if (onG && acc && sp < v.max * .75) { marmPuffT -= dt; while (marmPuffT <= 0) { marmPuffT += .03; const bx = -Math.sin(v.a), bz = -Math.cos(v.a), mud = MX && MX.near(v.pos.x, v.pos.z, 0); puff(v.pos.x + bx * .9 + rnd(-.3, .3), v.pos.y + .25, v.pos.z + bz * .9 + rnd(-.3, .3), bx * 6 + rnd(-1.5, 1.5), rnd(1.5, 4), bz * 6 + rnd(-1.5, 1.5), false, .8, .35, 1.3, mud); } }
+    const m = v.mesh.userData.marm; if (m && acc && Math.random() < dt * 6) { const w = m.localToWorld(new V3(0, 0, .3)); puff(w.x, w.y, w.z, -Math.sin(v.a) * 3, .6, -Math.cos(v.a) * 3, true, .25, .15, .45); } }
 }
 const bigPark = MAP.p.map(clean).sort((a, b) => area(b) - area(a))[0]; const PARK = bigPark ? centroid(bigPark) : [300, 0];
 // tutte le rampe [x, z, angolo, lunghezza, larghezza, altezza]: definite qui, prima di alberi, palme, lampioni e oggetti, così il corridoio d'accesso resta libero
@@ -3794,7 +3834,7 @@ function vehicleUpdate(v, dt, drive) {
   if (onGround) {
     const boost = drive ? (player.boost > 0 ? 1.15 : 1) * (player.gas > 0 ? 1.2 : 1) : 1;
     if (drive && v.fuel !== undefined && !v.micro && !['fork', 'cart', 'tug'].includes(v.type) && Math.abs(fs) > .1) { v.fuel = Math.max(0, v.fuel - Math.abs(fs) * dt / (v.type === 'ev' ? 9000 : 9000)); v.dirt = Math.min(1, (v.dirt || 0) + Math.abs(fs) * dt / 6000); }
-    if (f > 0 && !(v.fuel <= 0)) fs += v.acc * dt * (fs < 0 ? 2.5 : 1) * f; else if (f < 0) fs -= (fs > .5 ? v.acc * 2 : v.acc * .6) * dt * -f; else fs *= 1 - .5 * dt;
+    if (f > 0 && !(v.fuel <= 0)) fs += v.acc * (v.marm ? 2 : 1) * dt * (fs < 0 ? 2.5 : 1) * f; else if (f < 0) fs -= (fs > .5 ? v.acc * 2 : v.acc * .6) * dt * -f; else fs *= 1 - .5 * dt;
     fs = clamp(fs, -v.max * .35, v.max * boost);
     if (hb) fs *= 1 - 1.3 * dt;
     const turn = s * -1; v.steer = lerp(v.steer, turn, Math.min(1, dt * 7));
@@ -3821,8 +3861,8 @@ function vehicleUpdate(v, dt, drive) {
   }
   const g = VG(v.pos.x, v.pos.z);
   if (v.pos.y > g + .05) { v.vy -= 22 * dt; v.pos.y += v.vy * dt; v.air += dt; v.pitch = lerp(v.pitch, -.25, dt * .6); if (v.pos.y <= g) { v.pos.y = g; if (v.air > .7 && drive) { const b = Math.round(v.air * 150); big('Salto acrobatico!', '+ $' + b); cash(b); sfx('cash'); } if (MT) v.sbv += v.vy * .45; if (v.vy < (MT ? -13 : -6)) { v.bumps = (v.bumps || 0) + 1; sfx('thud'); state.shake = .4; v.dirt = Math.min(1, (v.dirt || 0) + .1); } v.vy = 0; v.air = 0; } }
-  // un gradino improvviso non diventa un lancio in cielo (velocità di salita limitata)
-  else { const climb = Math.min((g - prevG) / dt, Math.hypot(v.vel.x, v.vel.z) * .9 + 1.5, 18); v.pos.y = g; v.vy = MT && v.onCar ? Math.min(climb, 2.5) : climb; v.air = 0; if (MT) { const h = v.hw || (v.hw = [0, 0, 0, 0]); monsterGround(v, v.pos.x, v.pos.z, h); v.pitch = lerp(v.pitch, Math.atan2(h[0] + h[1] - h[2] - h[3], 6.8), Math.min(1, dt * 10)); } else { const ahead = groundH(v.pos.x + fwd.x, v.pos.z + fwd.z), behind = groundH(v.pos.x - fwd.x, v.pos.z - fwd.z); v.pitch = lerp(v.pitch, Math.atan2(ahead - behind, 2), Math.min(1, dt * 10)); } }
+  // un gradino improvviso non diventa un lancio in cielo (velocità di salita limitata); col Marmittassello stacco ×√2 = salto alto il doppio
+  else { const climb = Math.min((g - prevG) / dt, Math.hypot(v.vel.x, v.vel.z) * .9 + 1.5, 18); v.pos.y = g; v.vy = MT && v.onCar ? Math.min(climb, 2.5) : climb > 0 && v.marm ? climb * 1.42 : climb; v.air = 0; if (MT) { const h = v.hw || (v.hw = [0, 0, 0, 0]); monsterGround(v, v.pos.x, v.pos.z, h); v.pitch = lerp(v.pitch, Math.atan2(h[0] + h[1] - h[2] - h[3], 6.8), Math.min(1, dt * 10)); } else { const ahead = groundH(v.pos.x + fwd.x, v.pos.z + fwd.z), behind = groundH(v.pos.x - fwd.x, v.pos.z - fwd.z); v.pitch = lerp(v.pitch, Math.atan2(ahead - behind, 2), Math.min(1, dt * 10)); } }
   v.fs = fs; v.ride = (v.ride || 0) + fs * dt;
   if (v.micro && inWater(v.pos.x, v.pos.z) && v.pos.y < .5) { // micromobilità in piscina: tu nuoti, il mezzo torna al suo posto (niente multa)
     if (drive) { player.car = null; player.yaw = v.a; player.pos.set(v.pos.x, 0, v.pos.z); player.vy = 0; $('veh').classList.remove('on'); say('Splash! ' + v.name + ' torna al suo posto: tu intanto fatti una nuotata.', 3.5); if (engine) engine.g.gain.value = 0; }
@@ -5311,7 +5351,7 @@ function gameStep(now) {
     if (player.car) { vehicleUpdate(player.car, dt, true); player.pos.copy(player.car.pos); $('prompt').style.display = 'none'; } else playerUpdate(dt);
     for (const v of vehicles) if (v !== player.car) { if (v.vel.lengthSq() > .01 || v.pos.y > (v.padY || 0) + .01 || v.sunk || v.cargo) vehicleUpdate(v, dt, false); }
     trailersUpdate(dt); riderUpdate();
-    drillUpdate(dt); snackFx(dt); mxUpdate(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
+    drillUpdate(dt); snackFx(dt); mxUpdate(dt); marmUpdate(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
     for (const b of bars) { const ins = !player.car && inBar(b, player.pos.x, player.pos.z); b.roof.visible = !ins; if (ins && !b.seen) { b.seen = 1; say('Benvenuto al ' + b.name + '! Bancone, tavolo e jukebox: avvicinati e premi E.', 3.5); } }
     for (const v of dealers) if (v.turn0 && v !== player.car && v.vel.lengthSq() < .01 && Math.hypot(v.pos.x - v.turn0[0], v.pos.z - v.turn0[1]) < 1) { v.a += dt * .35; v.mesh.rotation.y = v.a; } trafficUpdate(dt); walkersUpdate(dt); propsUpdate(dt); particles(dt); missionsUpdate(dt);
     // plugs
@@ -5341,7 +5381,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { CULL, cullScan, cullUpdate, mxUpdate, get MX() { return MX; }, roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { MARM, marmFit, marmUpdate, CULL, cullScan, cullUpdate, mxUpdate, get MX() { return MX; }, roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
