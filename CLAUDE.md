@@ -177,6 +177,22 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   cadono giù dal bordo; scendendo dall'auto sul tetto si resta lassù. Sotto il bordo il muro respinge: in volo (o a terra oltre
   15 m/s) il mezzo rimbalza e fa una capriola (`v.rollV`/`v.rollA`, `rollStep`, atterra dritto). `unstuckBld` riporta fuori dal
   lato più vicino un mezzo finito dentro un edificio. Banca Adria: due tetti (basamento + torre con collisione propria).
+- `pista da motocross` — nel campo OSM `greenfield` tra l'Eni e il Centro Porsche (`MX`, costruito subito dopo `SITE`; centro del
+  rettangolo del campo, assi `U`/`V`). Tracciato a serpentina che riempie il campo (~607 m): rettilineo lungo sul lato `v = 31`
+  e 8 tratti su e giù (`X`, fra `VB` e `VT`) collegati da 7 tornanti (`HP`), punti `UV` → Catmull-Rom ricampionata ogni metro in
+  `MX.S` con tangente e curvatura `ks`. Terreno vero: `MX.hAt(s, lat)` = profilo lungo la pista (whoops, tabletop `MX.tab`, doppio
+  salto `MX.dbl`, salto finale in `FEAT`, posizionati con `sAt(u, v)`) + berm sul lato esterno delle curve, spalle in pendenza `SH`;
+  `MX.h(x, z)` entra in `groundH` (vale per mezzi,
+  monster truck, personaggio). Nastro di fango che segue il terreno, pozzanghere `MX.PUD` (frenano, sporcano `v.dirt`, schizzi
+  `puff(..., mud)`), arco "MOTOCROSS FISCER" alla partenza a scacchi, balle di fieno (`MX.bales`, props) nelle curve, bandierine,
+  cartello abbattibile, pista marrone sul radar. Moto da cross (`VT.moto`, micromobilità con pilota in piedi sulle pedane,
+  `microBody`/`microPose`) in `MX.motos`. `mxUpdate`: cronometro a 4 settori in ordine (partenza sotto l'arco, solo con un mezzo e
+  fuori missione), record in localStorage `fc_mx_best` (+$150). Alberi, palme e rampe stanno fuori (`nearRamp`, `noGo`).
+- Distanza visibile (`CULL`, `cullScan`, `cullUpdate`, prima di `frame`): gli oggetti con raggio ≤ 45 m oltre `cullCut(r)` =
+  150 + 13·r metri (×0,75 su mobile) passano al layer 1 e non si disegnano (né ombre); edifici grandi, `InstancedMesh` e oggetti
+  con `frustumCulled = false` restano sempre. Unità = figli della scena (scende nei gruppi più grandi di 45 m), centro seguito
+  con `matrixWorld` (anche i mezzi in movimento), nuova scansione quando cambia il numero di figli della scena. I raggi
+  `aimRay`/`paintRay` vedono tutti i layer. Da fuori città: ~4300 → ~250 draw call.
 - Movimento a piedi e veicoli a sotto-passi (`collide` ogni ≤25 cm): niente attraversamento dei muri sottili a basso fps.
 - `Dipingi di rosso il Rosso` — palazzo rosso con texture sbiadita `T.redCorFaded`; sopra ogni parete una lastra di vernice
   (`PAINT.walls`: `T.redCor` vivo + `alphaMap` su canvas della copertura, griglia 1 m in `cells`). Missione `paint`: zaino
@@ -238,6 +254,8 @@ python3 tests/monster_test.py  # monster truck: sospensioni, salita sul tetto di
 python3 tests/snack_test.py    # macchinetta Fiscer: caffè, peperoncino (fuoco), fagioli (scoregge); PC e mobile
 python3 tests/parked_test.py   # furgoni Eni, camion del Rigatto, auto del Tulipan; aggancio/traino/sgancio dei semirimorchi (anche mobile)
 python3 tests/roof_test.py     # salto sul tetto di un capannone, corsa e caduta dal bordo, urto in volo con capriola, mai dentro gli edifici
+python3 tests/mx_test.py       # pista da cross: dentro il campo, salti con moto/monster/auto, pozzanghere, giro cronometrato, mobile
+python3 tests/cull_test.py     # distanza visibile: meno draw call da fuori città, mezzo e oggetti vicini sempre visibili
 python3 tests/topple_test.py   # totem, cartelli e pali delle tettoie abbattibili (crollo della tettoia), palme del Corso in una fila
 python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del Corso
 python3 tests/viale_test.py    # Viale della Regione Veneto: attività vere e le 3 missioni della via
