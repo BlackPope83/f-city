@@ -28,7 +28,7 @@ RUN = """(async()=>{%s
   
   put(C[0],B.h,C[1],Math.atan2(-nx,-nz),3);g.keys.KeyW=true;let maxOut=0,fuori=false,yMin=99;const t0=performance.now();
   while(performance.now()-t0<20000){await fr(1);if(!inB(v.pos.x,v.pos.z)){fuori=true;if(v.pos.y<B.h-1&&v.pos.y-g.groundH(v.pos.x,v.pos.z,v.pos.y)<.05)break;}}
-  g.keys.KeyW=false;return {cadutoDalBordo:fuori,sopraIlTerreno:+(v.pos.y-g.groundH(v.pos.x,v.pos.z,v.pos.y)).toFixed(2),dbg:[performance.now()-t0,v.pos.x,v.pos.y,v.pos.z,v.vy,Math.hypot(v.vel.x,v.vel.z),g.groundH(v.pos.x,v.pos.z,v.pos.y),g.groundH(v.pos.x,v.pos.z),g.ramps.filter(r=>Math.hypot(r.x-v.pos.x,r.z-v.pos.z)<15).length,g.roofsAt?g.roofsAt(v.pos.x,v.pos.z).length:-1]}})()""" % PRE
+  g.keys.KeyW=false;return {cadutoDalBordo:fuori,sopraIlTerreno:+(v.pos.y-g.groundH(v.pos.x,v.pos.z,v.pos.y)).toFixed(2)}})()""" % PRE
 WALL = """(async()=>{%s
   // in volo, sotto il tetto, contro il muro del lato 0-1: rimbalza, capriola, atterra dritto fuori
   put(mx-nx*14,B.h-3.5,mz-nz*14,Math.atan2(nx,nz),20);v.vy=2;let maxRoll=0,dentro=false;const t0=performance.now();
