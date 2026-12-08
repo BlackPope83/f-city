@@ -127,6 +127,9 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   `item` a caso dai negozi, a piedi, pila in `VRV.carry`, con ≥3 scatole un salto ne fa cadere una, poi la cassa), **Addobbi in fuga**
   (`addobbi`, 6 palline giganti che rotolano e rimbalzano, poi E all'albero = `vpoLight`), **Fiori freschi** (`fiori`, freschezza
   −0,8%/s e −12% per urto `v.bumps`, consegne a Tulipan Inn, Bar all'Olmo, reception fiscer).
+- Pulsanti mobile (`BTN` in `#btns`, `left: true` → `#btnsL` sopra il joystick): a piedi il pulsante grande rosso è l'azione (E:
+  Calcia/Usa/Sali…); in auto il pulsante grande rosso è **Freno** (Space) e **Scendi** sta a sinistra sopra il joystick
+  (`body.incar` alza anche `#gps`).
 - Mobile: i popup nascosti escono di `-50% - 100vw`; la riga della missione `#count` (max 2 righe in verticale, con ⓘ) al tocco
   riapre l'ultima istruzione (`lastHelp`), da tastiera I.
 - `Spazio 21: campi da padel` — `COURTS` (2 padel + 1 beach volley accanto alla cupola), minigioco `SPORT` contro un NPC:

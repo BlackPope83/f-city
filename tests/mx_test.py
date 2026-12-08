@@ -84,7 +84,7 @@ async def main():
             await pg.evaluate(HIDE); await pg.wait_for_timeout(300)
             res['mobile_' + name] = await pg.evaluate("""(()=>{const g=__g,c=g.camera,v=new g.THREE.Vector3();const box=new g.THREE.Box3().setFromObject(g.player.car.mesh);const pts=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y+1.2])for(const z of [box.min.z,box.max.z]){v.set(x,y,z).project(c);pts.push([(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight])}
               const P=[Math.min(...pts.map(p=>p[0])),Math.min(...pts.map(p=>p[1])),Math.max(...pts.map(p=>p[0])),Math.max(...pts.map(p=>p[1]))];
-              const cov=[...document.querySelectorAll('#btns button')].filter(b=>b.style.display!=='none').filter(b=>{const R=b.getBoundingClientRect();return R.right>P[0]&&R.left<P[2]&&R.bottom>P[1]&&R.top<P[3]}).map(b=>b.textContent);return {personaggio:P.map(Math.round),copertoDa:cov}})()""")
+              const cov=[...document.querySelectorAll('#btns button,#btnsL button')].filter(b=>b.style.display!=='none').filter(b=>{const R=b.getBoundingClientRect();return R.right>P[0]&&R.left<P[2]&&R.bottom>P[1]&&R.top<P[3]}).map(b=>b.textContent);return {personaggio:P.map(Math.round),copertoDa:cov}})()""")
             await pg.screenshot(path=os.path.join(ROOT, 'shots', 'mx_mob_' + name + '.png')); await ctx.close()
         print(json.dumps(res, ensure_ascii=False)); print(errs[:5])
         await b.close()
