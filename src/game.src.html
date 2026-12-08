@@ -127,6 +127,8 @@ body.mobile .touch{display:block}
 #btns{right:16px;bottom:24px;display:none;gap:10px;grid-template-columns:repeat(2,64px);direction:rtl}
 #btns button.main{width:76px;height:76px;background:#d50c2fcc;border-color:#fff;font-size:14px}
 body.mobile #btns{display:grid}
+#btnsL{left:62px;bottom:184px}#btnsL button{width:56px;height:56px;border-radius:50%;border:2px solid #fff8;background:#0007;color:#fff;font:11px Bungee,sans-serif}
+body.mobile.incar #gps{bottom:250px}
 #btns button{width:64px;height:64px;border-radius:50%;border:2px solid #fff8;background:#0007;color:#fff;font:13px Bungee,sans-serif}
 body.mobile #tool,body.mobile #pkg{display:none}
 body.mobile #clock{font-size:18px}body.mobile #money{font-size:20px}body.mobile #stars{font-size:18px}body.mobile #energy,body.mobile #fuel div{width:100px}
@@ -139,7 +141,7 @@ body.mobile #veh{bottom:190px}
 @media (max-width:600px){#money{font-size:22px}#clock{font-size:20px}#tool{width:52px;height:52px}#stars{font-size:22px}#energy{width:110px}#help{font-size:15px;max-width:calc(100vw - 150px)}}
 #lab{position:fixed;inset:0;z-index:15;display:none;pointer-events:none}
 body.inlab #lab{display:block}
-body.inlab .hud,body.inlab .touch,body.inlab #btns{display:none!important}
+body.inlab .hud,body.inlab .touch,body.inlab #btns,body.inlab #btnsL{display:none!important}
 body.inlab canvas#gl{cursor:crosshair}
 .ltop{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px 18px;flex-wrap:wrap;justify-content:center;background:#1b1446e6;border:2px solid #ff4fa3;border-radius:10px;padding:8px 18px;font:700 18px Rajdhani,sans-serif;box-shadow:4px 4px 0 #0007;width:max-content;max-width:94vw}
 #lTime{font-family:Bungee,sans-serif;min-width:3ch}#lScore{color:#7be07b}#lWall{color:#ffd23f}
@@ -268,7 +270,7 @@ body.mobile #lbPanel{max-height:88vh}body.mobile #lbPanel .lb{padding:10px 12px}
 <div id="shop"><button type="button" id="shopClose" aria-label="Chiudi negozio">×</button><div id="shopBody" class="lb"></div></div>
 <div id="lab"><div class="ltop"><span id="lLvl"></span><span id="lName"></span><span id="lWall"></span><span id="lTime"></span><span id="lScore"></span></div><div id="lMsg"></div><div id="lTools"></div><div id="lCard"></div></div>
 <div class="touch" id="joy"><i></i></div>
-<div class="touch" id="btns"></div>
+<div class="touch" id="btns"></div><div class="touch" id="btnsL"></div>
 
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -3364,8 +3366,10 @@ if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('mobile'
   const camEnd = e => { if (camT) for (const t of e.changedTouches) if (t.identifier === camT.id) camT = null; };
   canvas.addEventListener('touchend', camEnd); canvas.addEventListener('touchcancel', camEnd);
   const BTN = [
-    { k: 'KeyE', main: true, label: () => actionLabel(), show: () => !player.ride },
-    { k: 'Space', label: () => player.car ? 'Freno' : 'Salta', show: () => !player.ride && (!!player.car || (!player.drillOut && !PAINT.on)) },
+    { k: 'Space', main: true, label: () => 'Freno', show: () => !!player.car && !player.ride }, // in auto il pulsante grande rosso è il freno
+    { k: 'KeyE', main: true, label: () => actionLabel(), show: () => !player.ride && !player.car },
+    { k: 'KeyE', left: true, label: () => 'Scendi', show: () => !!player.car && !player.ride }, // sali/scendi dalla parte opposta, sopra il joystick
+    { k: 'Space', label: () => 'Salta', show: () => !player.ride && !player.car && !player.drillOut && !PAINT.on },
     { k: 'KeyF', label: () => player.drillOut ? 'Riponi' : 'Trapano', show: () => !player.car && !player.ride && !SPORT.on && !PAINT.on },
     { k: 'KeyV', label: () => PAINT.on ? 'Spruzza' : 'Fora', show: () => (player.drillOut || PAINT.on) && !player.car },
     { k: 'KeyQ', label: () => 'Oggetto', show: () => player.drillOut && !player.car },
@@ -3377,9 +3381,9 @@ if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('mobile'
     { k: 'KeyQ', label: () => 'Esci', show: () => SPORT.on },
     { k: 'KeyQ', label: () => PAINT.quitAt > performance.now() ? 'Conferma' : 'Abbandona', show: () => PAINT.on && !player.car }
   ];
-  for (const d of BTN) { const b = document.createElement('button'); b.dataset.k = d.k; if (d.main) b.className = 'main'; $('btns').append(b); d.el = b; }
-  window.mobileButtons = () => { for (const d of BTN) { const on = state.started && d.show(); d.el.style.display = on ? '' : 'none'; if (on) { const t = d.label(); if (d.el.textContent !== t) d.el.textContent = t; } } };
-  for (const b of document.querySelectorAll('#btns button')) { const k = b.dataset.k; b.addEventListener('touchstart', e => { e.preventDefault(); if (!state.started) start(); pressed[k] = true; keys[k] = true; }, { passive: false }); b.addEventListener('touchend', () => { keys[k] = false; }); b.addEventListener('touchcancel', () => { keys[k] = false; }); }
+  for (const d of BTN) { const b = document.createElement('button'); b.dataset.k = d.k; if (d.main) b.className = 'main'; $(d.left ? 'btnsL' : 'btns').append(b); d.el = b; }
+  window.mobileButtons = () => { document.body.classList.toggle('incar', !!player.car); for (const d of BTN) { const on = state.started && d.show(); d.el.style.display = on ? '' : 'none'; if (on) { const t = d.label(); if (d.el.textContent !== t) d.el.textContent = t; } } };
+  for (const b of document.querySelectorAll('#btns button, #btnsL button')) { const k = b.dataset.k; b.addEventListener('touchstart', e => { e.preventDefault(); if (!state.started) start(); pressed[k] = true; keys[k] = true; }, { passive: false }); b.addEventListener('touchend', () => { keys[k] = false; }); b.addEventListener('touchcancel', () => { keys[k] = false; }); }
 }
 function actionLabel() {
   const p = player; if (p.car) return 'Scendi';
