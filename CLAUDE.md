@@ -134,6 +134,11 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   E (`sportLook`: direzione del personaggio o della telecamera, fino a 24 m). In partita E = colpisci (mobile "Colpo"), Q = esci.
 - Pulmino 9 posti stile T6 (`VT.t6`, `t6Body(color, livery)`: muso corto inclinato, fascia vetrata continua, porta scorrevole,
   barre sul tetto; `livery` = texture sulla fiancata sotto i finestrini). Nel traffico (~5 su 34, colori `T6COL`) e catturabile.
+- Pose con IK a due ossa (`limbIK`, `riderIK`, `placeRider`, prima di `seatPose`): mani sulle manopole e piedi su pedane/pedali
+  calcolati nel sistema del mezzo. Bici: pedali che seguono la pedivella (`userData.crank`, stesso verso delle ruote). Moto da
+  cross: da ferma seduta, in corsa in piedi sulle pedane (`U.mxSt`). Mezzi col volante (`steerWheel`): `wheelHands` mette le
+  mani sul bordo del volante e le fa ruotare con lo sterzo.
+- Salita dei mezzi limitata (`climb` ≤ 0,9 × velocità + 1,5, max 18 m/s): un gradino del terreno non lancia più in cielo.
 - `micromobilità` — tipi `scooter`/`bike`/`skate`/`skates`/`uni` (monociclo elettrico) in `VT` (`micro: true`): `microBody`, pose `microPose`,
   pattini spostati sulle ginocchia con `microWear`/`microUnwear`; in piscina il mezzo torna a casa e tu nuoti.
 - Traffico: **tutte le auto si catturano** (ti metti davanti, si fermano, E): `borrowCar` le trasforma in veicoli guidabili, chi

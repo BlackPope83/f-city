@@ -941,15 +941,16 @@ if (greenfield) MX = (() => {
   const prof = s => { s = ((s % L) + L) % L; let h = 0; for (const F of FEAT) h = Math.max(h, F(s)); return h; };
   const ss = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
   const hAt = (s, lat) => { // altezza del terreno in pista (lat = scostamento dalla linea centrale, + = sinistra)
-    const p = S[((Math.round(s) % L) + L) % L], k = p.ks, B = Math.min(1.5, Math.abs(k) * 34) * (k > 0 ? -1 : 1); // in curva il lato esterno si alza (berm)
-    const lc = clamp(lat, -HW, HW), bank = Math.max(0, B * lc / HW) ** 1.3 * 1.15 * (Math.abs(B) > .15 ? 1 : 0);
+    const s0 = Math.floor(s), fr = s - s0, k = S[((s0 % L) + L) % L].ks * (1 - fr) + S[(((s0 + 1) % L) + L) % L].ks * fr, B = Math.min(1.5, Math.abs(k) * 34) * (k > 0 ? -1 : 1); // in curva il lato esterno si alza (berm), interpolato lungo s: niente gradini
+    const lc = clamp(lat, -HW, HW), bank = Math.max(0, B * lc / HW) ** 1.3 * 1.15 * ss((Math.abs(B) - .1) / .15);
     const edge = 1 - ss((Math.abs(lat) - HW) / SH);
     return (prof(s) + bank) * edge;
   };
   const CELL_M = 8, grid = new Map(), key = (x, z) => Math.floor(x / CELL_M) * 7919 + Math.floor(z / CELL_M);
   S.forEach((p, i) => { const k = key(p.x, p.z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); });
   const near = (x, z, m = 0) => { const cx = Math.floor(x / CELL_M), cz = Math.floor(z / CELL_M); let best = null, bd = R + m; for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (const i of grid.get(a * 7919 + b) || []) { const p = S[i], d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; best = p; } } return best ? { p: best, d: bd } : null; };
-  const h = (x, z) => { const cx = Math.floor(x / CELL_M), cz = Math.floor(z / CELL_M); let H = 0; for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (const i of grid.get(a * 7919 + b) || []) { const p = S[i], dx = x - p.x, dz = z - p.z, al = dx * p.tx + dz * p.tz; if (Math.abs(al) > .55) continue; const lat = -dx * p.tz + dz * p.tx; if (Math.abs(lat) > R) continue; H = Math.max(H, hAt(i + al, lat)); } return H; };
+  // all'esterno delle curve i campioni si allargano: finestra più ampia, niente buchi (gradini che lanciavano i mezzi)
+  const h = (x, z) => { const cx = Math.floor(x / CELL_M), cz = Math.floor(z / CELL_M); let H = 0; for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (const i of grid.get(a * 7919 + b) || []) { const p = S[i], dx = x - p.x, dz = z - p.z, al = dx * p.tx + dz * p.tz; const lat = -dx * p.tz + dz * p.tx; if (Math.abs(lat) > R || Math.abs(al) > .55 * (1 + 1.6 * Math.abs(lat) * Math.max(Math.abs(p.k), Math.abs(p.ks))) + .05) continue; H = Math.max(H, hAt(i + al, lat)); } return H; };
   const where = (x, z) => { const q = near(x, z); if (!q) return null; const p = q.p, dx = x - p.x, dz = z - p.z, lat = -dx * p.tz + dz * p.tx, s = p.s + dx * p.tx + dz * p.tz; return { s, lat, on: Math.abs(lat) < HW + 1, puddle: Math.abs(lat) < HW && PUD.some(([s0, l]) => s > s0 && s < s0 + l) }; };
   const xs = S.map(p => p.x), zs = S.map(p => p.z);
   return { F, C, U, V, W, S, L, HW, SH, R, PUD, tab: sT, dbl: sD, hAt, h, near: (x, z, m) => !!near(x, z, m), where, bb: [Math.min(...xs) - R - 1, Math.min(...zs) - R - 1, Math.max(...xs) + R + 1, Math.max(...zs) + R + 1], lap: { cp: -1, t0: 0, best: +(localStorage.getItem('fc_mx_best') || 0) } };
@@ -1666,6 +1667,32 @@ function steeringWheel(parent, x, y, z, tilt, r = .16) { // tilted mount + rotat
   const col = new THREE.Mesh(new THREE.CylinderGeometry(.022, .026, .5, 8), blk); col.rotation.x = Math.PI / 2; col.position.z = .26; mount.add(col);
   parent.userData.steerWheel = w; return w;
 }
+/* ---------- IK a due ossa: mani su manubrio/volante, piedi su pedane e pedali ---------- */
+const IK = { u: new V3(), D: new V3(), P: new V3(), X: new V3(), Y: new V3(), Z: new V3(), M: new THREE.Matrix4(), LEG: [.43, .445], ARM: [.29, .305] };
+function limbIK(root, mid, rx, ry, rz, len, T, pole, leg) { // T e pole nel sistema del corpo; root figlio diretto del corpo
+  const [a, b] = len, D = IK.D.set(T.x - rx, T.y - ry, T.z - rz); const d = clamp(D.length(), Math.abs(a - b) + .02, a + b - .004); D.normalize();
+  const P = IK.P.copy(pole).addScaledVector(D, -pole.dot(D)); if (P.lengthSq() < 1e-6) P.set(0, 0, leg ? 1 : -1); P.normalize();
+  const al = Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)), be = Math.PI - Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1));
+  const u = IK.u.copy(D).multiplyScalar(Math.cos(al)).addScaledVector(P, Math.sin(al)).normalize();
+  const Y = IK.Y.copy(u).negate(), Z = IK.Z.copy(P).addScaledVector(u, -P.dot(u)).normalize().multiplyScalar(leg ? 1 : -1), X = IK.X.crossVectors(Y, Z);
+  root.quaternion.setFromRotationMatrix(IK.M.makeBasis(X, Y, Z)); mid.rotation.set(leg ? be : -be, 0, 0);
+}
+const _ikT = new V3(), _ikP = new V3();
+function riderIK(me, lean, grips, feet, kneeOut = .15) { // hip/grips/feet nel sistema del mezzo; il corpo (me) va messo prima con posizione e inclinazione
+  const c = Math.cos(-lean), sn = Math.sin(-lean), toB = (q, o) => { const y = q[1] - o.y, z = q[2] - o.z; return _ikT.set(q[0] - o.x, y * c - z * sn, y * sn + z * c); };
+  const U = me.userData, o = me.position;
+  [U.legL, U.legR].forEach((L, i) => { const sx = i ? 1 : -1; limbIK(L, U.knees[i], sx * .095, .94, 0, IK.LEG, toB(feet[i], o), _ikP.set(sx * kneeOut, 0, 1), true); });
+  [U.armL, U.armR].forEach((A, i) => { const sx = i ? 1 : -1; limbIK(A, U.elbows[i], sx * .228, TY + .46, 0, IK.ARM, toB(grips[i], o), _ikP.set(sx * .9, -.7, -.5), false); });
+}
+function placeRider(me, hip, lean) { me.rotation.set(lean, 0, 0); me.position.set(hip[0], hip[1] - .94 * Math.cos(lean), hip[2] - .94 * Math.sin(lean)); }
+const _wp = new V3();
+function wheelHands(me, v) { // mani sul bordo del volante, che seguono la rotazione dello sterzo
+  const w = v.mesh.userData.steerWheel, U = me.userData; if (!w || !U.knees) return; const r = w.children[0].geometry.parameters.radius, rot = clamp(w.rotation.z, -1.1, 1.1);
+  [U.armL, U.armR].forEach((A, i) => { const sx = i ? 1 : -1, ph = (sx > 0 ? .35 : Math.PI - .35) + rot; _wp.set(Math.cos(ph) * r, Math.sin(ph) * r, .03);
+    let o = w.parent; while (o && o !== v.mesh) { o.updateMatrix(); _wp.applyMatrix4(o.matrix); o = o.parent; }
+    me.updateMatrix(); _wp.applyMatrix4(IK.M.copy(me.matrix).invert());
+    limbIK(A, U.elbows[i], sx * .228, TY + .46, 0, IK.ARM, _wp, _ikP.set(sx * .9, -.8, -.4), false); });
+}
 function seatPose(U, steer = 0, seat = SEATS.cart) { // seated: thighs forward, shins down, hands on the wheel
   if (!U.knees) return;
   U.legL.rotation.set(-1.45, 0, .08); U.legR.rotation.set(-1.45, 0, -.08);
@@ -1682,6 +1709,7 @@ function riderUpdate() {
     if (me.parent !== v.mesh) { v.mesh.add(me); me.rotation.set(0, 0, 0); }
     me.position.set(seat.x, seat.y + .05 - .94, seat.z); me.visible = true; seatPose(me.userData, v.steer || 0, seat);
     const sw = v.mesh.userData.steerWheel; if (sw) sw.rotation.z = -(v.steer || 0) * 2.4;
+    wheelHands(me, v); // le mani seguono il volante (prima le braccia andavano al contrario)
   } else if (me.parent !== scene) {
     microUnwear(); scene.add(me); me.rotation.set(0, player.yaw, 0); me.position.copy(player.pos);
     const U = me.userData; U.legL.rotation.z = U.legR.rotation.z = U.armL.rotation.z = U.armR.rotation.z = 0;
@@ -1916,6 +1944,7 @@ function microBody(type, color) {
     for (const x of [-.07, .07]) { tube([x, .34, .76], [x, 1.0, .55], .03, alu); tube([x, .42, -.05], [x, .34, -.72], .025, blk); }
     tube([0, 1.04, .53], [0, .55, -.05], .035, col); tube([0, .55, -.05], [0, .82, -.45], .03, col);
     tube([-.36, 1.08, .52], [.36, 1.08, .52], .016, blk); for (const x of [-.33, .33]) add(mg('scGr', () => new THREE.CylinderGeometry(.024, .024, .1, 8).rotateZ(Math.PI / 2)), blk, x, 1.08, .52);
+    for (const x of [-.19, .19]) add(mg('mxPeg', () => new THREE.BoxGeometry(.11, .035, .07)), alu, x, .43, -.1); // pedane
     add(mg('mxTank', () => new THREE.BoxGeometry(.3, .22, .44)), col, 0, .86, .2); add(mg('mxSeat', () => new THREE.BoxGeometry(.24, .09, .72)), blk, 0, .9, -.28);
     add(mg('mxEng', () => new THREE.BoxGeometry(.22, .3, .32)), grey, 0, .5, .02); tube([.13, .55, .1], [.16, .78, -.62], .04, alu);
     const ff = add(mg('mxFF', () => new THREE.BoxGeometry(.14, .03, .5)), col, 0, .74, .8); ff.rotation.x = .2; const rf = add(mg('mxRF', () => new THREE.BoxGeometry(.15, .03, .6)), col, 0, .86, -.78); rf.rotation.x = -.28;
@@ -1956,15 +1985,15 @@ function microPose(me, v) { // in piedi, accovacciato o in sella, con animazione
     me.rotation.y = Math.PI / 2; me.position.set(0, .07 + Math.sin(t * 2.2) * .008 * k, 0);
     U.legL.rotation.set(-.3, 0, -.26); U.legR.rotation.set(-.3, 0, .26); U.knees[0].rotation.x = U.knees[1].rotation.x = .62;
     U.armL.rotation.set(-.2, 0, -1.05 - Math.sin(t) * .12 * k); U.armR.rotation.set(-.2, 0, 1.05 + Math.sin(t) * .12 * k); U.elbows[0].rotation.x = U.elbows[1].rotation.x = -.25;
-  } else if (v.type === 'bike') {
-    const c = t / .32; me.position.set(0, -.03, -.2); me.rotation.x = .3;
-    U.legL.rotation.x = -1.05 + Math.sin(c) * .42; U.legR.rotation.x = -1.05 - Math.sin(c) * .42; U.knees[0].rotation.x = 1.15 + Math.cos(c) * .42; U.knees[1].rotation.x = 1.15 - Math.cos(c) * .42;
-    U.armL.rotation.set(-1.0, 0, .12); U.armR.rotation.set(-1.0, 0, -.12); U.elbows[0].rotation.x = U.elbows[1].rotation.x = -.25;
-    const cr = v.mesh && v.mesh.userData.crank; if (cr) cr.rotation.x = c;
-  } else if (v.type === 'moto') { // in piedi sulle pedane, busto in avanti, braccia sul manubrio
-    const air = v.air > .1 ? 1 : 0; me.position.set(0, .34 + air * .08, -.16); me.rotation.x = .38 + k * .08;
-    U.legL.rotation.set(-.75 - air * .3, 0, -.08); U.legR.rotation.set(-.75 - air * .3, 0, .08); U.knees[0].rotation.x = U.knees[1].rotation.x = 1.05 + air * .3;
-    U.armL.rotation.set(-1.25, 0, .22); U.armR.rotation.set(-1.25, 0, -.22); U.elbows[0].rotation.x = U.elbows[1].rotation.x = -.55;
+  } else if (v.type === 'bike') { // seduto in sella, mani sulle manopole, piedi sui pedali che girano col movimento (IK)
+    const c = t / .32, cr = v.mesh && v.mesh.userData.crank; if (cr) cr.rotation.x = c;
+    const lean = .42 + k * .06; placeRider(me, [0, 1.0, -.21], lean);
+    const ped = sd => [sd * .11, .3 - sd * .15 * Math.sin(c) + .06, -.04 + sd * .15 * Math.cos(c) - .03];
+    riderIK(me, lean, [[-.25, 1.02, .34], [.25, 1.02, .34]], [ped(-1), ped(1)], .12);
+  } else if (v.type === 'moto') { // da fermo seduto, in corsa in piedi sulle pedane (posizione d'attacco), mani sulle manopole (IK)
+    const air = v.air > .1 ? 1 : 0, st = U.mxSt = lerp(U.mxSt || 0, sp > 3 || air ? 1 : 0, .12);
+    const hip = [0, lerp(.99, 1.13 + air * .06, st), lerp(-.22, -.12, st)], lean = lerp(.6, .68 - air * .1, st); placeRider(me, hip, lean);
+    riderIK(me, lean, [[-.33, 1.08, .52], [.33, 1.08, .52]], [[-.19, .49, -.1], [.19, .49, -.1]], .35);
   } else if (v.type === 'uni') {
     const s = Math.sin(t * 1.3); me.position.set(0, .15, 0); me.rotation.x = .08 * k + Math.sin(t * .7) * .02; me.rotation.z = s * .03;
     U.legL.rotation.set(-.08, 0, -.07); U.legR.rotation.set(-.08, 0, .07); U.knees[0].rotation.x = U.knees[1].rotation.x = .22;
@@ -3792,7 +3821,8 @@ function vehicleUpdate(v, dt, drive) {
   }
   const g = VG(v.pos.x, v.pos.z);
   if (v.pos.y > g + .05) { v.vy -= 22 * dt; v.pos.y += v.vy * dt; v.air += dt; v.pitch = lerp(v.pitch, -.25, dt * .6); if (v.pos.y <= g) { v.pos.y = g; if (v.air > .7 && drive) { const b = Math.round(v.air * 150); big('Salto acrobatico!', '+ $' + b); cash(b); sfx('cash'); } if (MT) v.sbv += v.vy * .45; if (v.vy < (MT ? -13 : -6)) { v.bumps = (v.bumps || 0) + 1; sfx('thud'); state.shake = .4; v.dirt = Math.min(1, (v.dirt || 0) + .1); } v.vy = 0; v.air = 0; } }
-  else { const climb = (g - prevG) / dt; v.pos.y = g; v.vy = MT && v.onCar ? Math.min(climb, 2.5) : climb; v.air = 0; if (MT) { const h = v.hw || (v.hw = [0, 0, 0, 0]); monsterGround(v, v.pos.x, v.pos.z, h); v.pitch = lerp(v.pitch, Math.atan2(h[0] + h[1] - h[2] - h[3], 6.8), Math.min(1, dt * 10)); } else { const ahead = groundH(v.pos.x + fwd.x, v.pos.z + fwd.z), behind = groundH(v.pos.x - fwd.x, v.pos.z - fwd.z); v.pitch = lerp(v.pitch, Math.atan2(ahead - behind, 2), Math.min(1, dt * 10)); } }
+  // un gradino improvviso non diventa un lancio in cielo (velocità di salita limitata)
+  else { const climb = Math.min((g - prevG) / dt, Math.hypot(v.vel.x, v.vel.z) * .9 + 1.5, 18); v.pos.y = g; v.vy = MT && v.onCar ? Math.min(climb, 2.5) : climb; v.air = 0; if (MT) { const h = v.hw || (v.hw = [0, 0, 0, 0]); monsterGround(v, v.pos.x, v.pos.z, h); v.pitch = lerp(v.pitch, Math.atan2(h[0] + h[1] - h[2] - h[3], 6.8), Math.min(1, dt * 10)); } else { const ahead = groundH(v.pos.x + fwd.x, v.pos.z + fwd.z), behind = groundH(v.pos.x - fwd.x, v.pos.z - fwd.z); v.pitch = lerp(v.pitch, Math.atan2(ahead - behind, 2), Math.min(1, dt * 10)); } }
   v.fs = fs; v.ride = (v.ride || 0) + fs * dt;
   if (v.micro && inWater(v.pos.x, v.pos.z) && v.pos.y < .5) { // micromobilità in piscina: tu nuoti, il mezzo torna al suo posto (niente multa)
     if (drive) { player.car = null; player.yaw = v.a; player.pos.set(v.pos.x, 0, v.pos.z); player.vy = 0; $('veh').classList.remove('on'); say('Splash! ' + v.name + ' torna al suo posto: tu intanto fatti una nuotata.', 3.5); if (engine) engine.g.gain.value = 0; }
