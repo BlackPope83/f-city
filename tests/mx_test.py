@@ -12,11 +12,11 @@ FR = "const fr=n=>new Promise(r=>{let k=0;const f=()=>++k>=n?r():requestAnimatio
 GET = {'moto': "g.MX.motos[0]", 'sedan': "g.vehicles.find(o=>o.type==='sedan'&&o!==g.CSU.car&&!o.micro)",
        'monster': "(()=>{const v=g.GOM.truck;if(!g.vehicles.includes(v)){for(const w of v.mesh.userData.wheels)w.m.visible=true;for(const s of g.GOM.stands)s.visible=false;g.vehicles.push(v);}return v})()"}
 RIDE = """(async(kind,shot)=>{const g=__g,p=g.player;%s
-  if(p.car){p.car.vel.set(0,0,0);g.enterExit();await fr(2);}const v=%%s,M=g.MX,s0=10,q=M.S[s0];
+  if(p.car){p.car.vel.set(0,0,0);g.enterExit();await fr(2);}const v=%%s,M=g.MX,s0=M.tab-14,q=M.S[s0];
   v.pos.set(q.x,0,q.z);v.a=Math.atan2(q.tx,q.tz);v.vel.set(q.tx*13,0,q.tz*13);v.vy=0;v.mesh.position.copy(v.pos);p.pos.copy(v.pos);g.enterExit();if(p.car!==v)return 'non salito';
   g.keys.KeyW=true;let maxY=0,air=0,maxAir=0,tab=0;const t0=performance.now();
   while(performance.now()-t0<9000){await fr(1);const w=M.where(v.pos.x,v.pos.z);if(!w)break;const gy=g.groundH(v.pos.x,v.pos.z);maxY=Math.max(maxY,v.pos.y);if(v.pos.y>gy+.4){air++;maxAir=Math.max(maxAir,v.pos.y-gy)}
-    if(w.s>M.L*.15+5&&w.s<M.L*.15+20)tab=Math.max(tab,v.pos.y);if(shot&&!window.__sh&&v.pos.y>gy+1){window.__sh=1;g.keys.KeyW=false;return {shotNow:true}}if(w.s>M.L*.24)break;}
+    if(w.s>M.tab+5&&w.s<M.tab+20)tab=Math.max(tab,v.pos.y);if(shot&&!window.__sh&&v.pos.y>gy+1){window.__sh=1;g.keys.KeyW=false;return {shotNow:true}}if(w.s>M.tab+32)break;}
   g.keys.KeyW=false;return {kind,altezzaMax:+maxY.toFixed(2),fotogrammiInVolo:air,staccoMax:+maxAir.toFixed(2),sulTabletop:+tab.toFixed(2),sPercorsa:Math.round(M.where(v.pos.x,v.pos.z)?M.where(v.pos.x,v.pos.z).s:-1)}})""" % FR
 async def main():
     async with async_playwright() as pw:

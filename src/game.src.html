@@ -912,7 +912,13 @@ if (greenfield) MX = (() => {
   const C = [C0[0] + U[0] * um + V[0] * vm, C0[1] + U[1] * um + V[1] * vm]; // centro del rettangolo (la media dei vertici è spostata)
   const W = (u, v) => [C[0] + U[0] * u + V[0] * v, C[1] + U[1] * u + V[1] * v];
   const HW = 4.5, SH = 3.2, R = HW + SH; // mezza carreggiata, spalla in pendenza fino al prato
-  const CP = [[-50, -26], [-10, -28], [30, -27], [52, -22], [62, -6], [58, 12], [44, 24], [24, 27], [8, 18], [-6, 6], [-22, 4], [-36, 14], [-48, 26], [-60, 20], [-64, 2], [-60, -16]].map(([u, v]) => W(u, v));
+  // tracciato a serpentina che riempie il campo: rettilineo lungo in alto (v = 31), poi 8 tratti su e giù collegati da 7 tornanti
+  const X = [-66, -47.1, -28.3, -9.4, 9.4, 28.3, 47.1, 66], HP = 9.4, VB = -23.6, VT = 4.6, TOP = 31, UV = [];
+  const arc = (cu, cv, r, a0, a1, n) => { for (let k = 1; k < n; k++) { const a = (a0 + (a1 - a0) * k / n) * Math.PI / 180; UV.push([cu + r * Math.cos(a), cv + r * Math.sin(a)]); } };
+  UV.push([50, TOP], [20, TOP], [-10, TOP], [-40, TOP], [-56, TOP]); arc(-56, TOP - 10, 10, 90, 180, 2); UV.push([-66, TOP - 10], [-66, 0]);
+  for (let i = 0; i < 7; i++) { const down = i % 2 === 0, c = (X[i] + X[i + 1]) / 2; UV.push([X[i], down ? VB : VT]); if (down) arc(c, VB, HP, 180, 360, 4); else arc(c, VT, HP, 180, 0, 4); if (i < 6) UV.push([X[i + 1], down ? VB : VT], [X[i + 1], (VB + VT) / 2]); }
+  UV.push([66, VB], [66, 0], [66, TOP - 10]); arc(56, TOP - 10, 10, 0, 90, 2); UV.push([56, TOP]);
+  const CP = UV.map(([u, v]) => W(u, v));
   // linea centrale: Catmull-Rom chiusa, ricampionata ogni metro
   const dense = []; const n = CP.length;
   for (let i = 0; i < n; i++) { const p0 = CP[(i - 1 + n) % n], p1 = CP[i], p2 = CP[(i + 1) % n], p3 = CP[(i + 2) % n]; for (let k = 0; k < 20; k++) { const t = k / 20, t2 = t * t, t3 = t2 * t; dense.push([0, 1].map(j => .5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3))); } }
@@ -925,12 +931,13 @@ if (greenfield) MX = (() => {
   // profilo lungo la pista (s in metri dalla partenza): salti, whoops, tabletop, pozzanghere
   const hump = (s, s0, up, flat, down, h) => { const d = s - s0; if (d < 0 || d > up + flat + down) return 0; if (d < up) return h * (1 - Math.cos(Math.PI * d / up)) / 2; if (d < up + flat) return h; const e = (d - up - flat) / down; return h * (1 + Math.cos(Math.PI * e)) / 2; };
   const FEAT = [], PUD = [];
-  const f = x => Math.round(x * L);
-  FEAT.push(s => s > f(.05) && s < f(.05) + 26 ? .45 * (1 - Math.cos((s - f(.05)) / 4.33 * 2 * Math.PI)) / 2 : 0); // whoops: 6 gobbe
-  FEAT.push(s => hump(s, f(.15), 7, 9, 6, 1.9)); // tabletop
-  FEAT.push(s => hump(s, f(.54), 6, 0, 4.5, 2.3) + hump(s, f(.54) + 17, 3.5, 0, 6, 2)); // doppio salto
-  FEAT.push(s => hump(s, f(.78), 5, 0, 3, 1.5)); // salto nel tratto finale
-  PUD.push([f(.25), 10], [f(.43), 8], [f(.69), 9], [f(.93), 7]);
+  const sAt = (u, v) => { const [x, z] = W(u, v); let bi = 0, bd = 1e9; S.forEach((p, i) => { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; bi = i; } }); return bi; };
+  const sW = sAt(-66, 15), sT = sAt(30, TOP), sD = sAt(-10, TOP), sJ = sAt(66, -6);
+  FEAT.push(s => s > sW && s < sW + 26 ? .45 * (1 - Math.cos((s - sW) / 4.33 * 2 * Math.PI)) / 2 : 0); // whoops: 6 gobbe nel primo tratto in discesa
+  FEAT.push(s => hump(s, sT, 7, 9, 6, 1.9)); // tabletop sul rettilineo dopo la partenza
+  FEAT.push(s => hump(s, sD, 6, 0, 4.5, 2.3) + hump(s, sD + 17, 3.5, 0, 6, 2)); // doppio salto
+  FEAT.push(s => hump(s, sJ, 5, 0, 3, 1.5)); // salto nell'ultimo tratto in salita
+  PUD.push([sAt(-28.3, -12), 9], [sAt(-9.4, -14), 8], [sAt(28.3, -12), 9], [sAt(47.1, -6), 8]);
   const prof = s => { s = ((s % L) + L) % L; let h = 0; for (const F of FEAT) h = Math.max(h, F(s)); return h; };
   const ss = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
   const hAt = (s, lat) => { // altezza del terreno in pista (lat = scostamento dalla linea centrale, + = sinistra)
@@ -945,7 +952,7 @@ if (greenfield) MX = (() => {
   const h = (x, z) => { const cx = Math.floor(x / CELL_M), cz = Math.floor(z / CELL_M); let H = 0; for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (const i of grid.get(a * 7919 + b) || []) { const p = S[i], dx = x - p.x, dz = z - p.z, al = dx * p.tx + dz * p.tz; if (Math.abs(al) > .55) continue; const lat = -dx * p.tz + dz * p.tx; if (Math.abs(lat) > R) continue; H = Math.max(H, hAt(i + al, lat)); } return H; };
   const where = (x, z) => { const q = near(x, z); if (!q) return null; const p = q.p, dx = x - p.x, dz = z - p.z, lat = -dx * p.tz + dz * p.tx, s = p.s + dx * p.tx + dz * p.tz; return { s, lat, on: Math.abs(lat) < HW + 1, puddle: Math.abs(lat) < HW && PUD.some(([s0, l]) => s > s0 && s < s0 + l) }; };
   const xs = S.map(p => p.x), zs = S.map(p => p.z);
-  return { F, C, U, V, W, S, L, HW, SH, R, PUD, hAt, h, near: (x, z, m) => !!near(x, z, m), where, bb: [Math.min(...xs) - R - 1, Math.min(...zs) - R - 1, Math.max(...xs) + R + 1, Math.max(...zs) + R + 1], lap: { cp: -1, t0: 0, best: +(localStorage.getItem('fc_mx_best') || 0) } };
+  return { F, C, U, V, W, S, L, HW, SH, R, PUD, tab: sT, dbl: sD, hAt, h, near: (x, z, m) => !!near(x, z, m), where, bb: [Math.min(...xs) - R - 1, Math.min(...zs) - R - 1, Math.max(...xs) + R + 1, Math.max(...zs) + R + 1], lap: { cp: -1, t0: 0, best: +(localStorage.getItem('fc_mx_best') || 0) } };
 })();
 if (MX) { // superficie di fango: nastro che segue il terreno, con le spalle che scendono nel prato
   const tex = ctex(256, 512, (g, w, h) => { g.fillStyle = '#654529'; g.fillRect(0, 0, w, h); // fango a chiazze, solchi delle gomme e zolle
@@ -5214,6 +5221,36 @@ function mensaUpdate(dt) {
 
 /* ---------- main loop ---------- */
 let last = performance.now(), ftime = 0;
+/* ---------- distanza visibile: gli oggetti piccoli lontani non si disegnano (layer 1) ---------- */
+const CULL = { units: [], n: -1, t: 0, k: LOWGPU ? .75 : 1, off: 0, _s: new THREE.Sphere(), _b: new THREE.Box3() };
+aimRay.layers.enableAll(); paintRay.layers.enableAll();
+function cullCut(r) { return r > 45 ? Infinity : (150 + r * 13) * CULL.k; }
+function cullScan() {
+  for (const u of CULL.units) if (u.hid) for (const m of u.meshes) m.layers.set(0);
+  CULL.units = []; CULL.scans = (CULL.scans || 0) + 1; scene.updateMatrixWorld();
+  const add = (o, depth) => {
+    if (o.isLight || o.isCamera || o.frustumCulled === false || o.isInstancedMesh) return;
+    const b = CULL._b.setFromObject(o); if (b.isEmpty()) return;
+    const sp = b.getBoundingSphere(CULL._s);
+    if (sp.radius > 45 && depth < 4 && o.children.length) { o.children.forEach(c => add(c, depth + 1)); return; }
+    if (sp.radius > 45) return;
+    const inv = new THREE.Matrix4().copy(o.matrixWorld).invert(), meshes = [];
+    o.traverse(c => { if ((c.isMesh || c.isSprite || c.isPoints || c.isLine) && c.frustumCulled !== false && !c.isInstancedMesh) meshes.push(c); });
+    if (meshes.length) CULL.units.push({ o, c: sp.center.clone().applyMatrix4(inv), r: sp.radius + .5, cut: cullCut(sp.radius), meshes, hid: null }); // null: il primo aggiornamento imposta il layer (dopo una nuova scansione)
+  };
+  scene.children.forEach(c => add(c, 0)); CULL.n = scene.children.length;
+}
+const _cw = new V3();
+function cullUpdate(dt) {
+  CULL.t -= dt; if (CULL.t > 0) return; CULL.t = .2;
+  if (CULL.n !== scene.children.length) cullScan();
+  const cp = camera.position;
+  for (const u of CULL.units) {
+    _cw.copy(u.c).applyMatrix4(u.o.matrixWorld);
+    const d = Math.hypot(_cw.x - cp.x, _cw.z - cp.z) - u.r, hide = !CULL.off && d > u.cut;
+    if (hide !== u.hid) { u.hid = hide; for (const m of u.meshes) m.layers.set(hide ? 1 : 0); }
+  }
+}
 let errN = 0, renderErr = 0, lowQ = false, slowT = 0;
 function reportErr(where, e) { errN++; const E = $('err'); E.textContent = 'Errore (' + where + '): ' + (e && e.message ? e.message : e) + ' — mandami uno screenshot di questa riga'; E.style.display = 'block'; clearTimeout(E._t); E._t = setTimeout(() => E.style.display = 'none', 8000); if (errN < 5) console.error(e); }
 function lowerQuality(why) { if (lowQ) return; lowQ = true; renderer.shadowMap.enabled = false; sun.castShadow = false; renderer.setPixelRatio(Math.min(devicePixelRatio, .85)); renderer.setSize(innerWidth, innerHeight); scene.traverse(o => { if (o.isMesh || o.isInstancedMesh) { o.castShadow = false; const m = Array.isArray(o.material) ? o.material : [o.material]; m.forEach(x => x && (x.needsUpdate = true)); } }); say('Grafica alleggerita automaticamente (' + why + ').', 4); }
@@ -5223,6 +5260,7 @@ function frame(now) {
   if (state.started && !LAB.active) { slowT = raw > 220 ? slowT + raw / 1000 : Math.max(0, slowT - .05); if (slowT > 2.5) lowerQuality('il dispositivo faticava'); }
   try { gameStep(now); } catch (e) { reportErr('gioco', e); }
   if (!isFinite(camera.position.x) || !isFinite(camera.position.y) || !isFinite(camera.position.z)) { const t = player.car ? player.car.pos : player.pos; if (!isFinite(t.x)) { player.pos.set(SPAWN[0], 0, SPAWN[1]); player.car = null; player.mesh.visible = true; } camPos.set(player.pos.x, player.pos.y + 4, player.pos.z - 6); camera.position.copy(camPos); camera.lookAt(player.pos); }
+  if (state.started && !LAB.active) try { cullUpdate(Math.min(.1, raw / 1000)); } catch (e) { reportErr('distanza', e); }
   try { if (LAB.active) renderer.render(LAB.scene, LAB.cam); else renderer.render(scene, camera); renderErr = 0; }
   catch (e) { renderErr++; reportErr('grafica', e); if (renderErr > 3) lowerQuality('errore grafico'); }
 }
@@ -5273,7 +5311,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { mxUpdate, get MX() { return MX; }, roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { CULL, cullScan, cullUpdate, mxUpdate, get MX() { return MX; }, roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
