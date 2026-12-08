@@ -33,6 +33,15 @@ async def main():
           return {lunghezza:M.L,puntiFuoriDalCampo:fuori,saltoPiuAlto:+hMax.toFixed(2),bermMax:+berm.toFixed(2),pozzanghere:M.PUD.length,balle:M.bales.length,moto:M.motos.length,palmeSullaPista:g.palmsOk.filter(p=>M.near(p[0],p[1],0)).length,rampeSullaPista:g.ramps.filter(r=>M.near(r.x,r.z,3)).length}})()""")}
         for kind in ['moto', 'monster', 'sedan']:
             res[kind] = await pg.evaluate((RIDE % GET[kind]) + "('%s',false)" % kind)
+        # giro intero a tutta velocità seguendo la pista: nessun lancio in cielo (prima un gradino del terreno diventava un salto enorme)
+        for kind in ['moto', 'monster']:
+            res['giroVeloce_' + kind] = await pg.evaluate("""(async()=>{const g=__g,p=g.player,M=g.MX;%s if(p.car){p.car.vel.set(0,0,0);g.enterExit();await fr(2)}const v=%s,q=M.S[2];
+              v.pos.set(q.x,M.hAt(2,0),q.z);v.a=Math.atan2(q.tx,q.tz);v.vel.set(0,0,0);v.vy=0;v.mesh.position.copy(v.pos);p.pos.copy(v.pos);g.enterExit();if(p.car!==v)return 'non salito';
+              let maxH=0,maxVy=0,prog=0,last=2;const t0=performance.now();g.keys.KeyW=true;
+              while(performance.now()-t0<40000&&prog<M.L*.98){await fr(1);const w=M.where(v.pos.x,v.pos.z);if(w){let ds=w.s-last;if(ds<-M.L/2)ds+=M.L;if(ds>0&&ds<30){prog+=ds;last=w.s}}
+                const t=M.S[Math.round(last+7)%%M.L],want=Math.atan2(t.x-v.pos.x,t.z-v.pos.z);let da=want-v.a;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;v.a+=da*.35;
+                maxH=Math.max(maxH,v.pos.y-g.groundH(v.pos.x,v.pos.z,v.pos.y));maxVy=Math.max(maxVy,v.vy||0)}
+              g.keys.KeyW=false;return {percorsa:Math.round(prog),altezzaMaxSulTerreno:+maxH.toFixed(2),vyMax:+maxVy.toFixed(1)}})()""" % (FR, GET[kind]))
         # screenshot: moto in volo sul tabletop
         await pg.evaluate("window.__sh=0"); r = await pg.evaluate((RIDE % GET['moto']) + "('moto',true)")
         if r and r.get('shotNow'):
