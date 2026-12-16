@@ -1,6 +1,6 @@
 # Fischer City — istruzioni per Claude Code
 
-Videogioco 3D dimostrativo in stile GTA Vice City ambientato nella sede fischer Italia (Padova, Corso Stati Uniti 25).
+Videogioco 3D dimostrativo in stile GTA Vice City ambientato nella sede fischer Italia (Padova).
 Personaggio con abbigliamento fischer, interazioni simpatiche e **mai violente** (anche con gli NPC).
 Lingua dell'interfaccia e dei testi: **italiano**.
 Marchi nelle scritte visibili (sicurezza legale): **Fiscer** (non Fischer), concorrenti **Ilti**, **Firulsider**, **ITW** (arancione)
@@ -109,7 +109,7 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   5 piani: pensilina, bandiere, divanetto della hall che ricarica l'energia, `CSU.hotelP`), palazzina **Corso Stati Uniti 56** (OSM 135,
   4 piani, Sistenne E.S.Co., lucernario), **Serenissimo Service** (Serenissima Service, officina, n. 19, OSM 131: gomme, ponte
   sollevatore, auto quasi a secco `CSU.car`), armadietto **InPosta** (InPost, accanto al distributore, `CSU.lockerP`), cartello del
-  mercato agroalimentare (n. 50, fuori mappa). Già presenti: Banca Adria/All'Olmo (n. 23), fiscer (n. 25), Eni (n. 29), Centro Porsche
+  mercato agroalimentare (n. 50, fuori mappa). Già presenti: Banca Adria/All'Olmo (n. 23), fiscer, Eni (n. 29), Centro Porsche
   (n. 35, tetto fotovoltaico). Tesla in realtà è in via Portogallo 11. Altezze e tetti dalla foto aerea (`TALLER`, `ROOF_FIX`).
   Missioni (`CSU_IDS`, `csuStart`/`csuUpdate`/`csuEnd`/`csuNav`): **Navetta del Tulipan** (`navetta`, pulmino dell'hotel `CSU.shuttle`
   parcheggiato davanti al Tulipan Inn, obbligatorio: 3 ospiti col trolley `csuGuest` da prendere, poi alla reception), **Pacchi InPosta** (`pacchi`, a piedi, pila di 4 pacchi `csuParcels` in `VRV.carry`),
@@ -215,6 +215,14 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   palla rossa `BB.ball` (`st`: hand/air/ground/mouth): quando ha voglia di giocare (`BB.play` scaduto, ogni 30-50 s) e sei entro
   15 m te la porta lui ai piedi (`BB.offer`); si raccoglie passandoci sopra, T / mobile "Lancia" la lancia (`bbThrow`), lui la riporta
   ai piedi; una palla lasciata a terra se la va a riprendere; se finisce oltre il recinto si lamenta e dopo 12 s ne compare un'altra. Non sincronizzato in multiplayer.
+- `Modalità caos` (easter egg nascosto, il gioco non lo suggerisce mai): si accende e si spegne **solo** lanciando la palla del
+  BauBot (T) contro la macchinetta rossa Fiscer (`caosVendHit`: palla in volo/a terra, veloce, entro 1,05 m da `VEND_M`). La
+  macchinetta trema e sputa un peperoncino gigante (spegnendo: una bottiglia d'acqua), il BauBot va a mangiarlo e sputa fuoco
+  (`CAOS.unl`, `caosUnlockStep`). Stato in `CAOS` (contatore `#caos`, `body.caos` satura i colori, stazione `Radio Kaboom`).
+  Violenza **solo da cartone animato**, nessuno si fa male: calci e auto lanciano i colleghi in aria (`caosLaunch`, `caosNpcStep`:
+  volo, stelline, si rialzano e protestano `CAOS_OUCH`), macchie di ketchup e senape (`caosSplat`, `puff` con `mud` 2/3), le auto
+  si prendono con le cattive (`caosEject`), schianti forti = `caosBoom` (KABOOM!), il BauBot col tassello esplosivo si gonfia,
+  scoppia e si rimonta (`bbBoom`). Fuori dalla modalità caos valgono le regole di non violenza.
 - Distanza visibile (`CULL`, `cullScan`, `cullUpdate`, prima di `frame`): gli oggetti con raggio ≤ 45 m oltre `cullCut(r)` =
   150 + 13·r metri (×0,75 su mobile) passano al layer 1 e non si disegnano (né ombre); edifici grandi, `InstancedMesh` e oggetti
   con `frustumCulled = false` restano sempre. Unità = figli della scena (scende nei gruppi più grandi di 45 m), centro seguito
@@ -288,6 +296,7 @@ python3 tests/stuck_test.py    # dentro un edificio per sbaglio: si esce cammina
 python3 tests/mx_test.py       # pista da cross: dentro il campo, salti con moto/monster/auto, giro veloce senza lanci, Marmittassello, pozzanghere, giro cronometrato, mobile
 python3 tests/cull_test.py     # distanza visibile: meno draw call da fuori città, mezzo e oggetti vicini sempre visibili
 python3 tests/baubot_test.py   # BauBot: resta nel recinto, coccole, tasselli e pipì col cingolo alzato, riporta la palla, schiva i mezzi, mobile
+python3 tests/caos_test.py     # modalità caos: sblocco con la palla sulla macchinetta, colleghi in volo, BauBot che scoppia, spegnimento, mobile
 python3 tests/topple_test.py   # totem, cartelli e pali delle tettoie abbattibili (crollo della tettoia), palme del Corso in una fila
 python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del Corso
 python3 tests/viale_test.py    # Viale della Regione Veneto: attività vere e le 3 missioni della via
