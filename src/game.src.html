@@ -223,6 +223,7 @@ body.mobile #lbPanel{max-height:88vh}body.mobile #lbPanel .lb{padding:10px 12px}
       <div><kbd>F</kbd>sul muletto: alza / abbassa forche</div>
       <div><kbd>Clic / V</kbd>fora · avvita</div>
       <div><kbd>H</kbd>clacson · <kbd>M</kbd>radio</div>
+      <div><kbd>R</kbd>tassello al BauBot · <kbd>T</kbd>lancia la palla</div>
       <div><kbd>1 2 3</kbd>saluta gli altri giocatori</div>
     </div>
     <div class="keys tkeys">
@@ -3376,6 +3377,8 @@ if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('mobile'
     { k: 'KeyF', label: () => (player.car.fork > .5 || (player.car.forkTarget || 0) > .5) ? 'Forche ↓' : 'Forche ↑', show: () => player.car && player.car.type === 'fork' },
     { k: 'KeyH', label: () => 'Clacson', show: () => !!player.car },
     { k: 'KeyG', label: () => player.car.trailer ? 'Sgancia' : 'Aggancia', show: () => !!player.car && player.car.type === 'truck' && (!!player.car.trailer || !!trailerNear(player.car)) },
+    { k: 'KeyR', label: () => 'Tassello', show: () => !player.car && !player.ride && !SPORT.on && bbNear(3.2) },
+    { k: 'KeyT', label: () => 'Lancia', show: () => !player.car && !player.ride && !SPORT.on && !PAINT.on && BB.ball.st === 'hand' },
     { k: 'Digit1', label: () => 'Ciao!', show: () => MP.online > 0 && !player.car && !player.drillOut },
     { k: 'KeyM', label: () => 'Radio', show: () => !!player.car },
     { k: 'KeyQ', label: () => 'Esci', show: () => SPORT.on },
@@ -3389,13 +3392,222 @@ function actionLabel() {
   const p = player; if (p.car) return 'Scendi';
   if (SPORT.on) return 'Colpo';
   const it = interact.find(it => Math.hypot(it.x - p.pos.x, it.z - p.pos.z) < it.r);
-  if (it) { if (it.act === fieraLoad) return 'Carica'; if (it.act === fieraDrop) return 'Posa'; if (FIERA.near && it === FIERA.near.it) return 'Prendi'; return 'Usa'; }
+  if (it) { if (it.bb) return 'Coccola'; if (it.act === fieraLoad) return 'Carica'; if (it.act === fieraDrop) return 'Posa'; if (FIERA.near && it === FIERA.near.it) return 'Prendi'; return 'Usa'; }
   const r = traffic.find(t => Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z) < 4.8); if (r && ((r.cur || 0) < .8 || r.crashed > 0)) return 'Cattura';
   if (vehicles.some(v => !v.sunk && Math.hypot(v.pos.x - p.pos.x, v.pos.z - p.pos.z) < 4.2)) return 'Sali';
   return 'Calcia';
 }
 function inputAxes() { let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); if (joy.x || joy.y) { f = -joy.y; s = joy.x; } return { f, s }; }
 
+/* ---------- BauBot: il robot da foratura di cantiere che si comporta come un cagnolino ----------
+   Dal BauBot vero (fischer, cantiere digitale): carro cingolato bianco con fascia rossa e frecce, 4 stabilizzatori neri a
+   fascia gialla, braccio robotico bianco con la testa di foratura. Qui il braccio è il collo, la testa ha le orecchie nere
+   da bracchetto, il tubo nero dietro è la coda. Gira dentro il recinto fiscer (BOUND), chiede coccole (E), mangia tasselli (R),
+   riporta la palla (T la lancia) e fa la pipì di tasselli alzando il cingolo. Non fa niente a nessuno. */
+const BB_LINES = { cuddle: ['Bip bip! Il BauBot scodinzola il cavo.', 'Il BauBot fa le fusa… a 24 volt.', 'Brrrr! Il BauBot si gode le grattatine sul braccio.', 'Il BauBot si sdraia sui cingoli: pancia all’aria!'], eat: ['Crunch! Un tassello SX, il suo preferito.', 'Gnam! Il BauBot mastica il tassello con la punta del trapano.', 'Slurp! Tassello nylon, ottima annata.', 'Il BauBot ne vorrebbe un altro… Bau!'], pee: ['Il BauBot alza il cingolo… e fa la pipì di tasselli!', 'Pssss… una pioggia di tasselli sul piazzale!', 'Marcato il territorio: tasselli dappertutto!'], npc: ['Che carino il BauBot!', 'Chi è un bravo robot?', 'Ehi, quelli sono i miei tasselli!', 'Un cane che fora: mai visto!', 'Bau bau bip!'] };
+const BB = { st: 'wander', t: 0, tg: null, yaw: 0, sp: 0, love: .3, food: 0, pee: 50, lift: 0, legs: 0, wag: 0, ate: 0, cud: 0, pick: 0, out: 0, stuck: 0, last: new V3(), pos: new V3(), tread: 0, hearts: [], hi: 0, bark: 0, nearT: 0, thrown: false };
+const BB_W = .82, BB_R = .95;
+function bbTreadTex() { return ctex(64, 16, (c, w, h) => { c.fillStyle = '#1c1c1e'; c.fillRect(0, 0, w, h); c.fillStyle = '#3a3a3e'; for (let i = 0; i < 8; i++) c.fillRect(i * 8 + 1, 0, 4, h); }, 4, 1); }
+function bbMake() {
+  const root = new THREE.Group(), tilt = new THREE.Group(), body = new THREE.Group(); root.add(tilt); tilt.add(body);
+  // perno sul bordo esterno del cingolo destro (-x): ruotando tilt attorno a z si alza il cingolo sinistro
+  tilt.position.x = -BB_W / 2; body.position.x = BB_W / 2;
+  const white = lam({ color: 0xf2f2f0 }), black = lam({ color: 0x1d1d20 }), grey = lam({ color: 0x55585e }), yel = lam({ color: 0xffd400 }), red = lam({ color: RED });
+  const treads = [];
+  for (const sx of [-1, 1]) {
+    const tx = bbTreadTex(), tm = lam({ map: tx }), tr = new THREE.Group(); tr.position.set(sx * .3, .16, 0); body.add(tr);
+    const mid = new THREE.Mesh(new THREE.BoxGeometry(.2, .3, .9), tm); tr.add(mid);
+    for (const ez of [-.45, .45]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .2, 14), black); e.rotation.z = Math.PI / 2; e.position.z = ez; tr.add(e); }
+    for (let k = 0; k < 4; k++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .03, 10), grey); w.rotation.z = Math.PI / 2; w.position.set(sx * .105, -.06, -.33 + k * .22); tr.add(w); }
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .03, 12), lam({ color: 0x9a9da3 })); hub.rotation.z = Math.PI / 2; hub.position.set(sx * .105, 0, -.45); tr.add(hub);
+    treads.push(tx);
+  }
+  // carro: base nera e scocca bianca con fascia rossa a frecce sul davanti, logo fiscer dietro
+  const base = boxM(.42, .14, 1.02, black); base.position.set(0, .3, 0); body.add(base);
+  // fiancate: fascia rossa con le frecce verso il muso, scritta fiscer dietro (disegnate per lato, così la scritta non è specchiata)
+  const sideT = fl => ctex(256, 96, (c, w, h) => { const X = x => fl ? w - x : x; c.fillStyle = '#f2f2f0'; c.fillRect(0, 0, w, h); c.fillStyle = '#d50c2f'; c.fillRect(fl ? w * .5 : 0, h * .08, w * .5, h * .5); c.strokeStyle = '#fff'; c.lineWidth = 7; for (let i = 0; i < 3; i++) { const x = 30 + i * 26; c.beginPath(); c.moveTo(X(x + 14), h * .16); c.lineTo(X(x), h * .33); c.lineTo(X(x + 14), h * .5); c.stroke(); } c.fillStyle = '#d50c2f'; c.font = 'bold 30px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('fiscer', X(w * .74), h * .4); c.fillStyle = '#888'; c.fillRect(0, h * .86, w, 3); });
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(.74, .34, 1.12), [lam({ map: sideT(false) }), lam({ map: sideT(true) }), white, white, white, white]); shell.position.set(0, .54, .02); shell.castShadow = true; body.add(shell);
+  const top = boxM(.6, .06, .9, white); top.position.set(0, .74, -.04); body.add(top);
+  const led = boxM(.02, .03, .2, lam({ color: 0x22ff88, emissive: 0x22ff88, emissiveIntensity: .8 })); for (const sx of [-1, 1]) { const l = led.clone(); l.position.set(sx * .375, .66, .42); body.add(l); }
+  const radiator = boxM(.5, .3, .08, grey); radiator.position.set(0, .5, -.6); body.add(radiator);
+  // 4 stabilizzatori neri con fascia gialla: le "zampe" che si abbassano quando sta fermo
+  const legs = [];
+  for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+    const g = new THREE.Group(); g.position.set(sx * .45, 0, sz * .5); body.add(g);
+    const post = boxM(.07, .62, .07, black); post.position.y = .5; g.add(post); const band = boxM(.075, .05, .075, yel); band.position.y = .36; g.add(band);
+    const foot = new THREE.Group(); g.add(foot); const rod = boxM(.035, .3, .035, lam({ color: 0xb8bcc2 })); rod.position.y = .2; foot.add(rod); const pad = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, .03, 10), black); pad.position.y = .05; foot.add(pad);
+    legs.push(foot);
+  }
+  // collo = braccio robotico: torretta, spalla, braccio, gomito, avambraccio, testa di foratura
+  const turret = new THREE.Mesh(new THREE.CylinderGeometry(.16, .19, .14, 16), white); turret.position.set(0, .82, .14); body.add(turret);
+  const neck = new THREE.Group(); neck.position.set(0, .92, .14); body.add(neck);
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .26, 14), white); sh.rotation.z = Math.PI / 2; neck.add(sh);
+  const up = boxM(.13, .5, .13, white); up.position.set(0, .25, 0); neck.add(up);
+  const elbow = new THREE.Group(); elbow.position.y = .5; neck.add(elbow);
+  const el = new THREE.Mesh(new THREE.CylinderGeometry(.085, .085, .22, 14), white); el.rotation.z = Math.PI / 2; elbow.add(el);
+  const fore = boxM(.1, .1, .36, white); fore.position.z = .18; elbow.add(fore);
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(.22, .05), lam({ map: T.logoRed, transparent: true })); logo.rotation.y = Math.PI / 2; logo.position.set(.068, .02, .2); elbow.add(logo);
+  const head = new THREE.Group(); head.position.z = .38; elbow.add(head);
+  const hb = boxM(.26, .22, .34, black); hb.position.z = .12; head.add(hb); const snout = boxM(.18, .13, .12, lam({ color: 0x2a2a2e })); snout.position.set(0, -.03, .33); head.add(snout);
+  const chev = ctex(64, 32, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d50c2f'; c.lineWidth = 5; for (let i = 0; i < 3; i++) { const x = 10 + i * 16; c.beginPath(); c.moveTo(x + 9, 6); c.lineTo(x, h / 2); c.lineTo(x + 9, h - 6); c.stroke(); } });
+  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.2, .1), lam({ map: chev })); p.rotation.y = sx * Math.PI / 2; p.position.set(sx * .131, .04, .14); head.add(p); }
+  const eyeM = lam({ color: 0x55e8ff, emissive: 0x33ccff, emissiveIntensity: .9 });
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.025, 10, 8), eyeM); e.position.set(sx * .07, .06, .292); e.scale.setScalar(1.3); head.add(e); }
+  const chuck = new THREE.Mesh(new THREE.CylinderGeometry(.045, .055, .08, 12), grey); chuck.rotation.x = Math.PI / 2; chuck.position.set(0, -.04, .41); head.add(chuck);
+  const bit = new THREE.Mesh(new THREE.CylinderGeometry(.012, .016, .16, 8), lam({ color: 0xc9ccd2 })); bit.rotation.x = Math.PI / 2; bit.position.set(0, -.04, .52); head.add(bit);
+  // orecchie nere da bracchetto: lunghe, morbide, pendono ai lati della testa
+  const ears = [];
+  for (const sx of [-1, 1]) {
+    const pv = new THREE.Group(); pv.position.set(sx * .135, .09, .06); head.add(pv);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(.1, 14, 10), lam({ color: 0x111113 })); ear.scale.set(.3, 1.9, .95); ear.position.set(sx * .03, -.17, 0); ear.castShadow = true; pv.add(ear);
+    ears.push(pv);
+  }
+  // coda: tubo nero corrugato dietro, scodinzola
+  const tail = new THREE.Group(); tail.position.set(0, .66, -.58); body.add(tail);
+  const tl = new THREE.Mesh(new THREE.CylinderGeometry(.022, .03, .38, 8), black); tl.position.y = .17; tail.add(tl); tail.rotation.x = -.55;
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 6), red); tip.position.y = .36; tail.add(tip);
+  root.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } });
+  root.userData = { tilt, body, neck, elbow, head, ears, tail, legs, treads };
+  return root;
+}
+BB.m = bbMake(); scene.add(BB.m);
+{ let [x, z] = [SPAWN[0] + 5, SPAWN[1] + 4]; if (!inPoly(x, z, BOUND)) [x, z] = SPAWN; [x, z] = freeSpot(x, z); BB.pos.set(x, groundH(x, z), z); BB.home = [x, z]; BB.m.position.copy(BB.pos); }
+// la palla della fiscer: rossa con una fascia bianca
+BB.ball = { m: new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), lam({ map: ctex(64, 32, (c, w, h) => { c.fillStyle = '#d50c2f'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(0, h * .42, w, h * .16); }) })), p: new V3(), v: new V3(), st: 'ground', t: 0 };
+BB.ball.m.castShadow = true; scene.add(BB.ball.m); BB.ball.p.set(BB.pos.x + 1.4, .13, BB.pos.z - .8); BB.ball.m.position.copy(BB.ball.p);
+// tasselli (pipì e pappa): pool di mesh grigie, cadono e restano a terra per un po'
+const BB_TAS = []; { const gT = new THREE.CylinderGeometry(.028, .02, .12, 7), mT = lam({ color: 0x9c9fa3 }); for (let k = 0; k < 36; k++) { const m = new THREE.Mesh(gT, mT); m.visible = false; scene.add(m); BB_TAS.push({ m, p: new V3(), v: new V3(), life: 0, ground: false, food: false }); } }
+let bbTasI = 0;
+function bbTas(x, y, z, vx, vy, vz, food) { const q = BB_TAS[bbTasI++ % BB_TAS.length]; q.p.set(x, y, z); q.v.set(vx, vy, vz); q.life = food ? 3 : 14; q.ground = false; q.food = !!food; q.m.visible = true; q.m.scale.setScalar(1); q.m.position.copy(q.p); return q; }
+for (let k = 0; k < 5; k++) { const s = textSprite('♥', 'rgba(0,0,0,0)', '#ff2d6f', 64, 64, 'bold 54px Arial'); s.visible = false; s.scale.set(.42, .42, 1); scene.add(s); BB.hearts.push({ s, t: 0 }); }
+function bbHearts(n) { let k = 0; for (const h of BB.hearts) if (h.t <= 0 && k < n) { h.t = 1.3 + k * .15; h.x = rnd(-.35, .35); h.z = rnd(-.35, .35); k++; } }
+function bbHead() { const v = new V3(0, -.08, .5); BB.m.userData.head.localToWorld(v); return v; }
+function bbNear(r = 2.4) { return !player.car && !player.ride && Math.hypot(player.pos.x - BB.pos.x, player.pos.z - BB.pos.z) < r; }
+function bbSay(txt, t = 2.6) { say(txt, t); }
+function bbFree(x, z) { return inPoly(x, z, BOUND) && !blocked(x, z); }
+function bbPick() { for (let k = 0; k < 20; k++) { const a = rnd(0, 6.28), r = rnd(6, 30), x = BB.pos.x + Math.cos(a) * r, z = BB.pos.z + Math.sin(a) * r; if (bbFree(x, z) && inPoly(x, z, BOUND)) return [x, z]; } return BB.home; }
+function bbCuddle() {
+  if (BB.st === 'pee') { bbSay('Un attimo: il BauBot è impegnato a fare la pipì di tasselli!', 2); return; }
+  BB.st = 'cuddle'; BB.t = 2.2; BB.love = 1; BB.cud++; bbHearts(4); BB.yaw = Math.atan2(player.pos.x - BB.pos.x, player.pos.z - BB.pos.z);
+  tone(880, .09, 'sine', .12); tone(1175, .12, 'sine', .12, .1); tone(1480, .16, 'triangle', .1, .22);
+  bbSay(BB_LINES.cuddle[BB.cud % BB_LINES.cuddle.length], 2.8);
+}
+function bbFeed() {
+  if (!bbNear(3.2)) { bbSay('Avvicinati al BauBot per dargli un tassello.', 2); return; }
+  if (BB.st === 'pee' || BB.st === 'eat') return;
+  const h = bbHead(), hand = new V3(.3, 1.1, .3); player.mesh.localToWorld(hand);
+  const q = bbTas(hand.x, hand.y, hand.z, 0, 0, 0, true); q.from = hand.clone(); q.to = h; q.ft = 0;
+  BB.st = 'eat'; BB.t = 1.4; BB.ate++; BB.food++; BB.yaw = Math.atan2(player.pos.x - BB.pos.x, player.pos.z - BB.pos.z);
+  for (let i = 0; i < 4; i++) tone(200 + Math.random() * 120, .05, 'square', .06, .35 + i * .12);
+  bbSay(BB_LINES.eat[BB.ate % BB_LINES.eat.length] + (BB.food >= 3 ? ' Ora però deve fare la pipì…' : ''), 2.6);
+  if (BB.food >= 3) BB.pee = Math.min(BB.pee, 4);
+}
+function bbThrow() {
+  const b = BB.ball; if (b.st !== 'hand') { if (b.st === 'mouth') bbSay('La palla ce l’ha il BauBot: aspetta che te la riporti!', 2); else bbSay('La palla è a terra: raccoglila passandoci sopra.', 2); return; }
+  const a = player.drillOut ? camYaw : player.yaw, up = .35 + Math.max(0, camPitch) * .4;
+  b.st = 'air'; b.t = 0; b.v.set(Math.sin(a) * 12, 5 + up * 4, Math.cos(a) * 12); player.kick = .3; BB.thrown = true; sfx('boing');
+  if (BB.st !== 'pee') { BB.st = 'fetch'; BB.t = 0; tone(990, .08, 'square', .08); tone(1320, .1, 'square', .08, .09); }
+}
+interact.push({ bb: true, x: 0, z: 0, r: 2.3, label: () => 'coccolare il BauBot · <kbd>R</kbd> dagli un tassello' + (BB.ball.st === 'hand' ? ' · <kbd>T</kbd> lancia la palla' : ''), act: bbCuddle });
+const BB_IT = interact[interact.length - 1];
+function bbMove(tx, tz, spd, dt) {
+  const dx = tx - BB.pos.x, dz = tz - BB.pos.z, d = Math.hypot(dx, dz); if (d < .05) return d;
+  const want = Math.atan2(dx, dz); let da = want - BB.yaw; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
+  BB.yaw += clamp(da, -dt * 4.5, dt * 4.5); const s = spd * Math.max(0, Math.cos(da)) * Math.min(1, d / 1.2);
+  BB.sp += (s - BB.sp) * Math.min(1, dt * 5);
+  const ox = BB.pos.x, oz = BB.pos.z; BB.pos.x += Math.sin(BB.yaw) * BB.sp * dt; BB.pos.z += Math.cos(BB.yaw) * BB.sp * dt;
+  collide(BB.pos, BB_R * .8, .3);
+  if (!inPoly(BB.pos.x, BB.pos.z, BOUND)) { BB.pos.x = ox; BB.pos.z = oz; BB.out += dt; }
+  return d;
+}
+function bbUpdate(dt) {
+  const U = BB.m.userData, b = BB.ball, P = player.pos; BB.t -= dt; BB.love = Math.max(0, BB.love - dt / 70); BB.pee -= dt;
+  const pd = Math.hypot(P.x - BB.pos.x, P.z - BB.pos.z), onFoot = !player.car && !player.ride;
+  // E coccola solo se il personaggio guarda il BauBot (così non ruba il tasto a chi vuole salire su un mezzo lì accanto)
+  const facing = pd < .01 || (Math.sin(player.yaw) * (BB.pos.x - P.x) + Math.cos(player.yaw) * (BB.pos.z - P.z)) / pd > .4;
+  BB_IT.x = BB.pos.x; BB_IT.z = BB.pos.z; BB_IT.r = onFoot && facing ? 2.3 : 0;
+  const px0 = BB.pos.x, pz0 = BB.pos.z;
+  // palla: in mano, in volo, a terra, in bocca
+  if (b.st === 'hand') { const v = new V3(.34, .95, .12); player.mesh.localToWorld(v); b.p.copy(v); if (!onFoot) { b.st = 'ground'; b.p.set(P.x + 1, .13, P.z); b.v.set(0, 0, 0); } }
+  else if (b.st === 'mouth') { b.p.copy(bbHead()); }
+  else { b.t += dt; const g = groundH(b.p.x, b.p.z) + .13; b.v.y -= 18 * dt; b.p.addScaledVector(b.v, dt); const n = collide(b.p, .14, b.p.y); if (n) { const vn = b.v.x * n.x + b.v.z * n.z; if (vn < 0) { b.v.x -= 1.7 * vn * n.x; b.v.z -= 1.7 * vn * n.z; } }
+    if (b.p.y < g) { b.p.y = g; if (b.v.y < -1.5) { b.v.y *= -.5; tone(260, .05, 'sine', .08); } else b.v.y = 0; b.v.x *= .82; b.v.z *= .82; if (b.st === 'air' && Math.abs(b.v.y) < .5) b.st = 'ground'; }
+    if (b.p.y <= g + .02) { b.v.x *= Math.max(0, 1 - dt * 1.5); b.v.z *= Math.max(0, 1 - dt * 1.5); }
+    b.m.rotation.x += b.v.z * dt * 7; b.m.rotation.z -= b.v.x * dt * 7;
+    if (onFoot && b.t > .6 && Math.hypot(b.p.x - P.x, b.p.z - P.z) < 1.1 && b.p.y < P.y + 1.5) { b.st = 'hand'; sfx('pick'); if (BB.thrown === 'back') bbSay('Bravo BauBot! Premi T per lanciarla ancora.', 2.2); BB.thrown = false; }
+    else if (!inPoly(b.p.x, b.p.z, BOUND) && b.t > 12 && pd > 6) { b.st = 'ground'; b.p.set(BB.pos.x + 1, .13, BB.pos.z); b.v.set(0, 0, 0); b.t = 0; bbSay('La palla era fuori dal recinto: il BauBot ne ha trovata un’altra!', 2.5); } }
+  b.m.position.copy(b.p);
+  // il BauBot si sposta (mai fuori dal recinto fiscer), schiva i mezzi
+  let moving = 0;
+  for (const v of vehicles) { if (v.sunk || v.micro && v !== player.car) continue; const sp = v.vel.length(); const dx = BB.pos.x - v.pos.x, dz = BB.pos.z - v.pos.z, d = Math.hypot(dx, dz); if (sp > 2.5 && d < 7 && (dx * v.vel.x + dz * v.vel.z) > 0) { let s = Math.sign(dx * v.vel.z - dz * v.vel.x) || 1; if (!bbFree(BB.pos.x - v.vel.z / sp * s * 2, BB.pos.z + v.vel.x / sp * s * 2)) s = -s; const ox = BB.pos.x, oz = BB.pos.z; BB.pos.x += -v.vel.z / sp * s * dt * 6; BB.pos.z += v.vel.x / sp * s * dt * 6; if (!bbFree(BB.pos.x, BB.pos.z)) { BB.pos.x = ox; BB.pos.z = oz; } moving = 1; if (BB.bark <= 0) { BB.bark = 3; tone(700, .07, 'square', .08); tone(560, .09, 'square', .08, .09); } } if (d < 8) { const sa = Math.sin(v.a || 0), ca = Math.cos(v.a || 0), al = dx * sa + dz * ca, sd = dx * ca - dz * sa, hl = (v.len || 2.2) / 2 + .55, hw = (v.wid || 1.4) / 2 + .55;
+      if (Math.abs(al) < hl && Math.abs(sd) < hw) { const pa = hl - Math.abs(al), ps = hw - Math.abs(sd); if (pa < ps) { const m = (al >= 0 ? 1 : -1) * pa; BB.pos.x += sa * m; BB.pos.z += ca * m; } else { const m = (sd >= 0 ? 1 : -1) * ps; BB.pos.x += ca * m; BB.pos.z -= sa * m; } } } }
+  BB.bark -= dt;
+  if (BB.pee <= 0 && (BB.st === 'wander' || BB.st === 'beg' || BB.st === 'sit')) { BB.st = 'pee'; BB.t = 3.2; BB.sp = 0; bbSay(BB_LINES.pee[Math.floor(Math.random() * BB_LINES.pee.length)], 3); for (const n of NPCS) if (!n.bubble && Math.hypot(n.pos.x - BB.pos.x, n.pos.z - BB.pos.z) < 10) { npcBubble(n, BB_LINES.npc[Math.floor(Math.random() * BB_LINES.npc.length)]); break; } }
+  const st = BB.st;
+  if (st === 'fetch') {
+    if (b.st === 'hand') BB.st = 'wander';
+    else if (b.st === 'mouth') BB.st = 'return';
+    else { const inB = inPoly(b.p.x, b.p.z, BOUND); const d = bbMove(b.p.x, b.p.z, 6.5, dt); moving = 1; if (d < .75 && b.p.y < .9) { b.st = 'mouth'; BB.st = 'return'; tone(520, .06, 'square', .08); } else if (!inB && BB.out > 1.5) { BB.st = 'whine'; BB.t = 2.5; BB.out = 0; bbSay('Uuuh… la palla è oltre la recinzione: il BauBot non può uscire.', 2.5); } }
+  } else if (st === 'return') {
+    const d = bbMove(P.x, P.z, 5.5, dt); moving = 1;
+    if (d < 1.6 || BB.t < -25) { b.st = 'ground'; b.p.copy(bbHead()); b.v.set(Math.sin(BB.yaw) * .8, 1, Math.cos(BB.yaw) * .8); b.t = .7; BB.thrown = 'back'; BB.st = 'sit'; BB.t = 1.6; BB.love = Math.min(1, BB.love + .2); tone(700, .07, 'square', .08); tone(900, .09, 'square', .08, .1); }
+  } else if (st === 'whine') { if (BB.t <= 0) BB.st = 'wander'; BB.out = 0; }
+  else if (st === 'cuddle' || st === 'eat' || st === 'sit') { if (BB.t <= 0) BB.st = 'wander'; }
+  else if (st === 'pee') { if (BB.t <= 0) { BB.st = 'wander'; BB.pee = rnd(55, 90); BB.food = 0; } }
+  else if (st === 'beg') {
+    if (!onFoot || pd > 18) BB.st = 'wander'; else { const d = bbMove(P.x, P.z, 3.4, dt); moving = d > 1.9; if (d < 1.9) BB.sp *= .8; if (BB.love > .6) BB.st = 'wander'; }
+    if (BB.nearT <= 0 && pd < 3) { BB.nearT = 6; bbSay('Il BauBot ti guarda con gli occhioni: vuole una coccola (E)!', 2.5); }
+  } else {
+    if ((b.st === 'air' || b.st === 'ground') && BB.thrown === true && inPoly(b.p.x, b.p.z, BOUND)) BB.st = 'fetch';
+    else if (onFoot && pd < 14 && BB.love < .45) BB.st = 'beg';
+    else if (onFoot && pd < 16 && b.st === 'ground' && !BB.thrown && b.t > 4 && Math.hypot(b.p.x - P.x, b.p.z - P.z) > 3 && inPoly(b.p.x, b.p.z, BOUND)) { BB.st = 'fetch'; BB.thrown = true; }
+    else { if (!BB.tg || BB.t < -14) { BB.tg = bbPick(); BB.t = 0; BB.stuck = 0; BB.last.copy(BB.pos); }
+      if (BB.idle > 0) { BB.idle -= dt; BB.sp *= .9; } else { const d = bbMove(BB.tg[0], BB.tg[1], 2.2, dt); moving = 1; BB.stuck += dt; if (BB.stuck > 2.5) { if (BB.pos.distanceTo(BB.last) < .8) BB.tg = bbPick(); BB.stuck = 0; BB.last.copy(BB.pos); } if (d < 1 || BB.out > 1) { BB.tg = null; BB.out = 0; BB.idle = rnd(1.5, 5); } } }
+  }
+  BB.nearT -= dt;
+  if (!moving) BB.sp *= Math.max(0, 1 - dt * 6);
+  // il giocatore non passa dentro al BauBot
+  if (onFoot && pd < BB_R && pd > .01 && P.y < BB.pos.y + 1.2) { P.x = BB.pos.x + (P.x - BB.pos.x) / pd * BB_R; P.z = BB.pos.z + (P.z - BB.pos.z) / pd * BB_R; }
+  collide(BB.pos, BB_R * .8, .3); if (!bbFree(BB.pos.x, BB.pos.z)) { BB.pos.x = px0; BB.pos.z = pz0; }
+  BB.pos.y = groundH(BB.pos.x, BB.pos.z);
+  // animazione: cingoli, stabilizzatori, collo, orecchie, coda, cingolo alzato per la pipì
+  BB.m.position.copy(BB.pos); BB.m.rotation.y = BB.yaw;
+  BB.tread += BB.sp * dt; for (const tx of U.treads) tx.offset.x = -BB.tread * 1.1;
+  const still = BB.sp < .3 && BB.st !== 'pee'; BB.legs += ((still ? 1 : 0) - BB.legs) * Math.min(1, dt * 3);
+  for (const f of U.legs) f.position.y = (1 - BB.legs) * .14 - .02;
+  const peeOn = BB.st === 'pee' && BB.t < 2.9 && BB.t > .3; BB.lift += ((BB.st === 'pee' ? .42 : 0) - BB.lift) * Math.min(1, dt * 4);
+  U.tilt.rotation.z = BB.lift; U.legs[1].position.y += BB.lift * .25; U.legs[3].position.y += BB.lift * .25;
+  const happy = BB.st === 'cuddle' || BB.st === 'sit' || BB.st === 'beg' || BB.st === 'return' || BB.st === 'eat' ? 1 : BB.st === 'whine' ? -1 : 0;
+  BB.wag += dt * (happy > 0 ? 18 : 6);
+  U.tail.rotation.z = Math.sin(BB.wag) * (happy > 0 ? .7 : .25); U.tail.rotation.x = happy < 0 ? -.05 : -.55 - (happy > 0 ? .25 : 0);
+  // nk = inclinazione in avanti del braccio, fs = inclinazione dell'avambraccio (positiva = verso il basso), tl = testa
+  let nk = .3, fs = .1, hy = 0, tl = 0;
+  if (BB.st === 'eat') { nk = .6; fs = .45 + Math.abs(Math.sin(BB.t * 14)) * .2; tl = .2; }
+  else if (BB.st === 'cuddle') { nk = .1 + Math.sin(ftime * 9) * .06; fs = -.25; hy = Math.sin(ftime * 6) * .5; tl = -.2; }
+  else if (BB.st === 'whine') { nk = .7; fs = 1; tl = .4; }
+  else if (BB.st === 'pee') { nk = .2; fs = -.1; hy = -.6; tl = -.1; }
+  else if (BB.st === 'fetch' || BB.st === 'return') { nk = .8; fs = .6; tl = .1; }
+  else if (pd < 6 && onFoot) { hy = Math.atan2(P.x - BB.pos.x, P.z - BB.pos.z) - BB.yaw; nk = .25; fs = -.1; tl = -.25; }
+  else if (BB.sp < .3) { nk = .9; fs = 1.05 + Math.sin(ftime * 1.3) * .15; tl = .3; }
+  while (hy > Math.PI) hy -= 6.283; while (hy < -Math.PI) hy += 6.283;
+  const kk = Math.min(1, dt * 6); U.neck.rotation.x += (nk - U.neck.rotation.x) * kk; U.elbow.rotation.x += (fs - nk - U.elbow.rotation.x) * kk; U.neck.rotation.y += (clamp(hy, -1.2, 1.2) - U.neck.rotation.y) * Math.min(1, dt * 5);
+  BB.tl = (BB.tl || 0) + (tl - (BB.tl || 0)) * kk; U.head.rotation.x = -(U.neck.rotation.x + U.elbow.rotation.x) + BB.tl;
+  U.head.rotation.z = BB.st === 'cuddle' ? Math.sin(ftime * 5) * .3 : 0;
+  const flap = Math.sin(ftime * (BB.sp > 2 ? 14 : 3)) * (BB.sp > 2 ? .35 : .06);
+  U.ears[0].rotation.z = -.12 - flap - (happy < 0 ? .3 : 0) - Math.min(.5, BB.sp * .08); U.ears[1].rotation.z = .12 + flap + (happy < 0 ? .3 : 0) + Math.min(.5, BB.sp * .08);
+  U.ears[0].rotation.x = U.ears[1].rotation.x = -BB.tl + Math.min(.6, BB.sp * .1);
+  U.body.position.y = BB.st === 'cuddle' ? Math.abs(Math.sin(ftime * 10)) * .05 : (BB.sp > 2 ? Math.abs(Math.sin(ftime * 16)) * .02 : 0);
+  // la pipì di tasselli: getto ad arco dal retro verso il lato del cingolo alzato
+  if (peeOn && Math.random() < dt * 22) { const o = new V3(.25, .32, -.5); U.body.localToWorld(o); const s = Math.sin(BB.yaw), c = Math.cos(BB.yaw); const lx = c, lz = -s; bbTas(o.x, o.y, o.z, lx * rnd(1.4, 2.2) - s * .6, rnd(1.2, 2), lz * rnd(1.4, 2.2) - c * .6, false); if (Math.random() < .3) tone(rnd(1800, 2600), .03, 'sine', .03); }
+  for (const q of BB_TAS) { if (!q.m.visible) continue; q.life -= dt;
+    if (q.from) { q.ft += dt / .35; const k = Math.min(1, q.ft); q.p.lerpVectors(q.from, bbHead(), k); q.p.y += Math.sin(k * Math.PI) * .4; if (k >= 1) { q.from = null; q.m.visible = false; } }
+    else if (!q.ground) { q.v.y -= 18 * dt; q.p.addScaledVector(q.v, dt); const g = groundH(q.p.x, q.p.z) + .02; if (q.p.y < g) { q.p.y = g; q.ground = true; q.m.rotation.set(Math.PI / 2, 0, Math.random() * 6.28); } else q.m.rotation.x += dt * 9; }
+    if (q.life < 1) q.m.scale.setScalar(Math.max(.01, q.life)); if (q.life <= 0) { q.m.visible = false; q.from = null; }
+    q.m.position.copy(q.p); }
+  for (const h of BB.hearts) { if (h.t <= 0) { h.s.visible = false; continue; } h.t -= dt; h.s.visible = h.t < 1.3; h.s.position.set(BB.pos.x + h.x, BB.pos.y + 1.6 + (1.3 - h.t) * .9, BB.pos.z + h.z); h.s.material.opacity = Math.min(1, h.t * 2); }
+  if (BB.st === 'beg' && Math.random() < dt * .6) bbHearts(1);
+  if (onFoot && !SPORT.on) { if (pressed.KeyR) bbFeed(); if (pressed.KeyT) bbThrow(); }
+}
 /* ---------- particles (hydrant fountains, dust) ---------- */
 const PN = 600; const pGeo = new THREE.BufferGeometry(); const pPos = new Float32Array(PN * 3); const pVel = new Float32Array(PN * 3); const pLife = new Float32Array(PN);
 pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
@@ -5355,7 +5567,7 @@ function gameStep(now) {
     if (player.car) { vehicleUpdate(player.car, dt, true); player.pos.copy(player.car.pos); $('prompt').style.display = 'none'; } else playerUpdate(dt);
     for (const v of vehicles) if (v !== player.car) { if (v.vel.lengthSq() > .01 || v.pos.y > (v.padY || 0) + .01 || v.sunk || v.cargo) vehicleUpdate(v, dt, false); }
     trailersUpdate(dt); riderUpdate();
-    drillUpdate(dt); snackFx(dt); mxUpdate(dt); marmUpdate(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
+    drillUpdate(dt); snackFx(dt); mxUpdate(dt); marmUpdate(dt); bbUpdate(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
     for (const b of bars) { const ins = !player.car && inBar(b, player.pos.x, player.pos.z); b.roof.visible = !ins; if (ins && !b.seen) { b.seen = 1; say('Benvenuto al ' + b.name + '! Bancone, tavolo e jukebox: avvicinati e premi E.', 3.5); } }
     for (const v of dealers) if (v.turn0 && v !== player.car && v.vel.lengthSq() < .01 && Math.hypot(v.pos.x - v.turn0[0], v.pos.z - v.turn0[1]) < 1) { v.a += dt * .35; v.mesh.rotation.y = v.a; } trafficUpdate(dt); walkersUpdate(dt); propsUpdate(dt); particles(dt); missionsUpdate(dt);
     // plugs
@@ -5385,7 +5597,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { MARM, marmFit, marmUpdate, CULL, cullScan, cullUpdate, mxUpdate, get MX() { return MX; }, roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { BB, BB_TAS, bbUpdate, bbCuddle, bbFeed, bbThrow, bbNear, MARM, marmFit, marmUpdate, CULL, cullScan, cullUpdate, mxUpdate, get MX() { return MX; }, roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
