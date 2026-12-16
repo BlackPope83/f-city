@@ -140,6 +140,8 @@ body.mobile #radar{width:104px;height:104px;left:auto;right:16px;top:124px;botto
 body.mobile #veh{bottom:190px}
 @media (max-width:600px){#money{font-size:22px}#clock{font-size:20px}#tool{width:52px;height:52px}#stars{font-size:22px}#energy{width:110px}#help{font-size:15px;max-width:calc(100vw - 150px)}}
 #lab{position:fixed;inset:0;z-index:15;display:none;pointer-events:none}
+#caos{right:16px;top:236px;display:none;background:#c8102e;color:#ffd23f;font:13px Bungee,sans-serif;padding:3px 10px;border-radius:12px;border:2px solid #ffd23f;box-shadow:2px 2px 0 #000}body.caos #caos{display:block}#caos.pop{animation:caosPop .35s}@keyframes caosPop{50%{transform:scale(1.25)}}
+body.caos canvas{filter:saturate(1.35) contrast(1.05)}body.mobile #caos{top:103px;font-size:10px;padding:1px 7px}body.mobile #clock{pointer-events:auto}
 body.inlab #lab{display:block}
 body.inlab .hud,body.inlab .touch,body.inlab #btns,body.inlab #btnsL{display:none!important}
 body.inlab canvas#gl{cursor:crosshair}
@@ -3322,6 +3324,7 @@ const STATIONS = [
   { name: 'Fiscer FM 98.4', dj: 'synthwave da magazzino', bpm: 108, prog: [57, 53, 48, 55], wave: 'sawtooth', arp: 'square' },
   { name: 'Radio Tassello', dj: 'italo disco senza pause', bpm: 122, prog: [50, 50, 46, 48], wave: 'square', arp: 'sawtooth' },
   { name: 'Wave 103 Padova', dj: 'new wave per carrellisti', bpm: 96, prog: [52, 48, 55, 50], wave: 'triangle', arp: 'square' },
+  { name: 'Radio Kaboom', dj: 'punk cartoon a tutto volume', bpm: 168, prog: [45, 45, 48, 43], wave: 'sawtooth', arp: 'square', caos: true },
   { name: 'Radio spenta', dj: 'solo il rumore del muletto', bpm: 0 }
 ];
 let station = 0, nextNote = 0, step = 0;
@@ -3341,7 +3344,7 @@ function radioTick() {
     nextNote += spb; step++;
   }
 }
-function nextStation() { station = (station + 1) % STATIONS.length; const S = STATIONS[station]; $('radio').innerHTML = ''; $('radio').append(S.name); const s = document.createElement('small'); s.textContent = S.dj; $('radio').append(s); $('radio').classList.add('on'); radT = 2.5; step = 0; }
+function nextStation() { do station = (station + 1) % STATIONS.length; while (STATIONS[station].caos && !CAOS.on); const S = STATIONS[station]; $('radio').innerHTML = ''; $('radio').append(S.name); const s = document.createElement('small'); s.textContent = S.dj; $('radio').append(s); $('radio').classList.add('on'); radT = 2.5; step = 0; }
 
 /* ---------- input ---------- */
 const keys = {}, pressed = {};
@@ -3501,6 +3504,7 @@ function bbCuddle() {
 function bbFeed() {
   if (!bbNear(3.2)) { bbSay('Avvicinati al BauBot per dargli un tassello.', 2); return; }
   if (BB.st === 'pee' || BB.st === 'eat') return;
+  if (CAOS.on) { bbSay('Tassello esplosivo! Il BauBot si gonfia…', 2); bbBoom(); return; }
   const h = bbHead(), hand = new V3(.3, 1.1, .3); player.mesh.localToWorld(hand);
   const q = bbTas(hand.x, hand.y, hand.z, 0, 0, 0, true); q.from = hand.clone(); q.to = h; q.ft = 0;
   BB.st = 'eat'; BB.t = 1.4; BB.ate++; BB.food++; BB.yaw = Math.atan2(player.pos.x - BB.pos.x, player.pos.z - BB.pos.z);
@@ -3536,6 +3540,7 @@ function bbMove(tx, tz, spd, dt) {
   return d;
 }
 function bbUpdate(dt) {
+  if (BB.boom) { bbBoomStep(dt); return; }
   const U = BB.m.userData, b = BB.ball, P = player.pos; BB.t -= dt; BB.love = Math.max(0, BB.love - dt / 70); BB.pee -= dt; BB.play -= dt;
   const pd = Math.hypot(P.x - BB.pos.x, P.z - BB.pos.z), onFoot = !player.car && !player.ride;
   // E coccola solo se il personaggio guarda il BauBot (così non ruba il tasto a chi vuole salire su un mezzo lì accanto)
@@ -3554,7 +3559,7 @@ function bbUpdate(dt) {
   b.m.position.copy(b.p);
   // il BauBot si sposta (mai fuori dal recinto fiscer), schiva i mezzi
   let moving = 0;
-  for (const v of vehicles) { if (v.sunk || v.micro && v !== player.car) continue; const sp = v.vel.length(); const dx = BB.pos.x - v.pos.x, dz = BB.pos.z - v.pos.z, d = Math.hypot(dx, dz); if (sp > 2.5 && d < 7 && (dx * v.vel.x + dz * v.vel.z) > 0) { let s = Math.sign(dx * v.vel.z - dz * v.vel.x) || 1; if (!bbFree(BB.pos.x - v.vel.z / sp * s * 2, BB.pos.z + v.vel.x / sp * s * 2)) s = -s; const ox = BB.pos.x, oz = BB.pos.z; BB.pos.x += -v.vel.z / sp * s * dt * 6; BB.pos.z += v.vel.x / sp * s * dt * 6; if (!bbFree(BB.pos.x, BB.pos.z)) { BB.pos.x = ox; BB.pos.z = oz; } moving = 1; if (BB.bark <= 0) { BB.bark = 3; tone(700, .07, 'square', .08); tone(560, .09, 'square', .08, .09); } } if (d < 8) { const sa = Math.sin(v.a || 0), ca = Math.cos(v.a || 0), al = dx * sa + dz * ca, sd = dx * ca - dz * sa, hl = (v.len || 2.2) / 2 + .55, hw = (v.wid || 1.4) / 2 + .55;
+  for (const v of vehicles) { if (v.sunk || v.micro && v !== player.car) continue; const sp = v.vel.length(); const dx = BB.pos.x - v.pos.x, dz = BB.pos.z - v.pos.z, d = Math.hypot(dx, dz); if (CAOS.on && v === player.car) { if (sp > 5 && d < 2.6) { bbBoom(0); return; } continue; } if (sp > 2.5 && d < 7 && (dx * v.vel.x + dz * v.vel.z) > 0) { let s = Math.sign(dx * v.vel.z - dz * v.vel.x) || 1; if (!bbFree(BB.pos.x - v.vel.z / sp * s * 2, BB.pos.z + v.vel.x / sp * s * 2)) s = -s; const ox = BB.pos.x, oz = BB.pos.z; BB.pos.x += -v.vel.z / sp * s * dt * 6; BB.pos.z += v.vel.x / sp * s * dt * 6; if (!bbFree(BB.pos.x, BB.pos.z)) { BB.pos.x = ox; BB.pos.z = oz; } moving = 1; if (BB.bark <= 0) { BB.bark = 3; tone(700, .07, 'square', .08); tone(560, .09, 'square', .08, .09); } } if (d < 8) { const sa = Math.sin(v.a || 0), ca = Math.cos(v.a || 0), al = dx * sa + dz * ca, sd = dx * ca - dz * sa, hl = (v.len || 2.2) / 2 + .55, hw = (v.wid || 1.4) / 2 + .55;
       if (Math.abs(al) < hl && Math.abs(sd) < hw) { const pa = hl - Math.abs(al), ps = hw - Math.abs(sd); if (pa < ps) { const m = (al >= 0 ? 1 : -1) * pa; BB.pos.x += sa * m; BB.pos.z += ca * m; } else { const m = (sd >= 0 ? 1 : -1) * ps; BB.pos.x += ca * m; BB.pos.z -= sa * m; } } } }
   BB.bark -= dt;
   if (BB.pee <= 0 && (BB.st === 'wander' || BB.st === 'beg' || BB.st === 'sit')) { BB.st = 'pee'; BB.t = 3.2; BB.sp = 0; bbSay(BB_LINES.pee[Math.floor(Math.random() * BB_LINES.pee.length)], 3); for (const n of NPCS) if (!n.bubble && Math.hypot(n.pos.x - BB.pos.x, n.pos.z - BB.pos.z) < 10) { npcBubble(n, BB_LINES.npc[Math.floor(Math.random() * BB_LINES.npc.length)]); break; } }
@@ -3625,6 +3630,82 @@ function bbUpdate(dt) {
   if (BB.st === 'beg' && Math.random() < dt * .6) bbHearts(1);
   if (onFoot && !SPORT.on) { if (pressed.KeyR) bbFeed(); if (pressed.KeyT) bbThrow(); }
 }
+/* ---------- modalità caos: easter egg segreto (il gioco non lo suggerisce mai), tutto in stile cartone animato ----------
+   Si attiva e disattiva scrivendo "kaboom" sulla tastiera o toccando l'orologio 7 volte di fila (mobile). Nessuno si fa male
+   davvero: i colleghi volano come pupazzi, rimbalzano, vedono le stelline e si rialzano protestando; al posto del sangue ketchup
+   e senape; le auto esplodono in nuvole cartoon con una pioggia di tasselli; il BauBot si gonfia, scoppia e si rimonta da solo. */
+const CAOS = { on: false, n: 0, keys: '', taps: [], splats: [], stars: [], words: [], el: null };
+const CAOS_OUCH = ['«Ahia! Ma sei matto?»', '«Vedo le stelline…»', '«Mi hai sporcato di ketchup!»', '«Lo dico all’ufficio personale!»', '«Che botta… per fortuna sono un cartone!»', '«Mi rialzo, eh!»', '«Ehi! Ho il badge!»', '«Questa la segnalo in riunione!»'];
+const CAOS_CARJACK = ['«La mia macchina! Che modi!»', '«Almeno chiedi per favore!»', '«Sono atterrato sul ketchup!»', '«Ehi! C’era la mia pizza sul sedile!»'];
+const CAOS_WORDS = ['KABOOM!', 'SBADABAM!', 'CRASH!', 'BOOM!', 'SPLAT!', 'SDENG!'];
+CAOS.el = document.createElement('div'); CAOS.el.className = 'hud'; CAOS.el.id = 'caos'; document.body.appendChild(CAOS.el);
+// macchie di ketchup e senape a terra (pool), si sbiadiscono dopo 25 s
+{ const blob = col => ctex(64, 64, (c, w, h) => { c.fillStyle = col; for (let k = 0; k < 9; k++) { const a = k * 2.4, r = k ? 8 + (k * 7) % 12 : 17, x = w / 2 + (k ? Math.cos(a) * (14 + (k * 5) % 9) : 0), y = h / 2 + (k ? Math.sin(a) * (14 + (k * 3) % 9) : 0); c.beginPath(); c.arc(x, y, k ? r * .5 : r, 0, 6.283); c.fill(); } });
+  const mats = [new THREE.MeshBasicMaterial({ map: blob('#d8261c'), transparent: true, depthWrite: false }), new THREE.MeshBasicMaterial({ map: blob('#f2c200'), transparent: true, depthWrite: false })], g = new THREE.PlaneGeometry(1.6, 1.6);
+  for (let k = 0; k < 36; k++) { const m = new THREE.Mesh(g, mats[k % 4 === 3 ? 1 : 0].clone()); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 2; scene.add(m); CAOS.splats.push({ m, t: 0 }); }
+  for (let k = 0; k < 4; k++) { const s = textSprite('★ ✦ ★', 'rgba(0,0,0,0)', '#ffd23f', 128, 48, 'bold 34px Arial'); s.scale.set(.8, .3, 1); s.visible = false; scene.add(s); CAOS.stars.push({ s, n: null }); } }
+let caosSplI = 0;
+function caosSplat(x, z, n = 1) { for (let k = 0; k < n; k++) { const q = CAOS.splats[caosSplI++ % CAOS.splats.length], a = Math.random() * 6.283, r = k ? Math.random() * 1.4 : 0, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; q.m.position.set(X, groundH(X, Z) + .03 + (caosSplI % 7) * .002, Z); q.m.rotation.z = Math.random() * 6.283; q.m.scale.setScalar(rnd(.5, 1.3)); q.m.material.opacity = 1; q.m.visible = true; q.t = 25; }
+  for (let k = 0; k < 10; k++) puff(x, .9, z, rnd(-3, 3), rnd(2, 6), rnd(-3, 3), false, rnd(.5, .9), .12, .2, k % 4 === 3 ? 3 : 2); }
+function caosCount(k = 1) { CAOS.n += k; CAOS.el.textContent = 'CAOS · ' + CAOS.n + (CAOS.n === 1 ? ' distruzione' : ' distruzioni'); CAOS.el.classList.remove('pop'); void CAOS.el.offsetWidth; CAOS.el.classList.add('pop'); }
+function caosWord(x, y, z) { const s = textSprite(CAOS_WORDS[Math.floor(Math.random() * CAOS_WORDS.length)], 'rgba(255,210,63,.95)', '#c8102e', 256, 72, 'bold 44px Bungee, Arial'); s.position.set(x, y + 2.2, z); scene.add(s); CAOS.words.push({ s, t: 1.4 }); }
+// esplosione cartoon: fiamme, fumo, scritta, pioggia di tasselli, tremolio, botto (niente schegge, niente feriti)
+function caosBoom(x, y, z, big = false) {
+  const N = big ? 26 : 16; for (let k = 0; k < N; k++) { const a = k * 2.399; puff(x, y + .5, z, Math.cos(a) * rnd(2, 6), rnd(1, 5), Math.sin(a) * rnd(2, 6), true, rnd(.5, 1), .8, big ? 3.4 : 2.4); }
+  for (let k = 0; k < 10; k++) puff(x + rnd(-1, 1), y + 1, z + rnd(-1, 1), rnd(-1, 1), rnd(2, 4), rnd(-1, 1), false, rnd(1.5, 2.5), 1.2, 4);
+  for (let k = 0; k < (big ? 20 : 12); k++) bbTas(x, y + 1, z, rnd(-6, 6), rnd(5, 10), rnd(-6, 6), false);
+  caosWord(x, y, z); state.shake = Math.min(1, state.shake + (big ? .9 : .6));
+  noiseHit(.7, .6, 200); tone(90, .6, 'sawtooth', .3, 0, undefined, 30); tone(60, .8, 'square', .2, .05, undefined, 25); caosCount();
+}
+// collega (NPC) lanciato come un pupazzo
+function caosLaunch(n, vx, vz, up) { if (n.fly || n.mode === 'gone') return; n.fly = { ph: 'air', vx, vz, vy: up, y: n.mesh.position.y || 0, rx: 0, rz: 0, sx: rnd(-9, 9), sz: rnd(-6, 6), t: 0, b: 0 }; n.tgt = null; n.talkT = 0;
+  caosSplat(n.pos.x, n.pos.z, 1); caosCount(); tone(520, .12, 'square', .12, 0, undefined, 180); tone(1400, .25, 'sine', .06, .05, undefined, 300); }
+function caosNpcStep(n, dt) {
+  const f = n.fly; if (!f) return false;
+  if (f.ph === 'air') { f.vy -= 20 * dt; n.pos.x += f.vx * dt; n.pos.z += f.vz * dt; const nn = collide(n.pos, .35, f.y); if (nn) { f.vx *= -.45; f.vz *= -.45; tone(180, .08, 'square', .1); }
+    f.y += f.vy * dt; f.rx += f.sx * dt; f.rz += f.sz * dt; const g = groundH(n.pos.x, n.pos.z);
+    if (f.y <= g) { f.y = g; if (f.vy < -7 && f.b < 1) { f.vy *= -.35; f.vx *= .5; f.vz *= .5; f.b++; caosSplat(n.pos.x, n.pos.z, 1); sfx('boing'); }
+      else { f.ph = 'lie'; f.t = 1.6; f.vx = f.vz = f.vy = 0; f.rx = Math.atan2(Math.sin(f.rx), Math.cos(f.rx)); f.rz = Math.atan2(Math.sin(f.rz), Math.cos(f.rz)); caosSplat(n.pos.x, n.pos.z, 2); tone(140, .15, 'sine', .2); } } }
+  else if (f.ph === 'lie') { f.t -= dt; const k = Math.min(1, dt * 8); f.rx += (-Math.PI / 2 - f.rx) * k; f.rz += (0 - f.rz) * k; f.y = groundH(n.pos.x, n.pos.z) + .14; if (f.t <= 0) { f.ph = 'up'; f.t = 1.3; const st = CAOS.stars.find(s => !s.n); if (st) { st.n = n; st.s.visible = true; } } }
+  else { f.t -= dt; const k = Math.min(1, dt * 3); f.rx += (0 - f.rx) * k; f.y += (groundH(n.pos.x, n.pos.z) - f.y) * k;
+    if (f.t <= 0) { n.fly = null; n.mesh.rotation.x = n.mesh.rotation.z = 0; for (const s of CAOS.stars) if (s.n === n) { s.n = null; s.s.visible = false; } npcBubble(n, CAOS_OUCH[Math.floor(Math.random() * CAOS_OUCH.length)]); n.wait = 1.5; } }
+  return true;
+}
+function caosNpcDraw(n) { const f = n.fly, U = n.U; n.mesh.position.set(n.pos.x, f.y, n.pos.z); n.mesh.rotation.set(f.rx, n.yaw, f.rz);
+  const w = f.ph === 'air' ? Math.sin(ftime * 22) : f.ph === 'lie' ? .2 : 0; U.armL.rotation.set(-2.4 + w, 0, -.6); U.armR.rotation.set(-2.4 - w, 0, .6); U.legL.rotation.x = .6 * w; U.legR.rotation.x = -.6 * w; bendLimbs(U, false); }
+// chi guidava l'auto presa "con le cattive" vola fuori dal finestrino, atterra e se ne va brontolando
+function caosEject(w, side) { w.fly = { ph: 'air', vx: side.x * 7, vz: side.z * 7, vy: 8, y: 1, rx: 0, sx: rnd(-10, 10), t: 0 }; w.t = 5; w.cheer = 1; caosSplat(w.m.position.x, w.m.position.z, 1); caosCount(); }
+function caosWalker(w, dt) { const f = w.fly; if (!f) return false;
+  if (f.ph === 'air') { f.vy -= 20 * dt; w.m.position.x += f.vx * dt; w.m.position.z += f.vz * dt; f.y += f.vy * dt; f.rx += f.sx * dt; const g = groundH(w.m.position.x, w.m.position.z); if (f.y <= g) { f.y = g; f.ph = 'lie'; f.t = 1.5; f.rx = Math.atan2(Math.sin(f.rx), Math.cos(f.rx)); caosSplat(w.m.position.x, w.m.position.z, 2); sfx('boing'); } }
+  else if (f.ph === 'lie') { f.t -= dt; f.rx += (-Math.PI / 2 - f.rx) * Math.min(1, dt * 8); f.y = groundH(w.m.position.x, w.m.position.z) + .14; if (f.t <= 0) { f.ph = 'up'; f.t = 1; } }
+  else { f.t -= dt; f.rx *= 1 - Math.min(1, dt * 4); if (f.t <= 0) { w.fly = null; w.m.rotation.x = 0; w.m.position.y = 0; w.t = 5; w.bubble = textSprite(CAOS_CARJACK[Math.floor(Math.random() * CAOS_CARJACK.length)], 'rgba(255,255,255,.95)', '#c8102e', 560, 72, 'bold 30px Arial', 60); w.bubble.scale.multiplyScalar(.72); scene.add(w.bubble); w.bubT = 3.5; return false; } }
+  w.m.position.y = f.y; w.m.rotation.x = f.rx; const s = f.ph === 'air' ? Math.sin(ftime * 22) : 0; w.U.armL.rotation.set(-2.4 + s, 0, -.6); w.U.armR.rotation.set(-2.4 - s, 0, .6); bendLimbs(w.U, false);
+  if (w.bubble) { w.bubble.position.set(w.m.position.x, w.m.position.y + 2.75, w.m.position.z); }
+  return true; }
+// BauBot: si gonfia, scoppia in una pioggia di tasselli e coriandoli, poi si rimonta da solo
+function bbBoom(fuse = 1.3) { if (BB.boom) return; BB.boom = { ph: 'swell', t: fuse }; if (BB.ball.st === 'mouth') { BB.ball.st = 'ground'; BB.ball.p.set(BB.pos.x + 1, .13, BB.pos.z); BB.ball.v.set(0, 0, 0); BB.ball.t = 0; } tone(300, fuse, 'square', .06, 0, undefined, 1200); }
+function bbBoomStep(dt) { const B = BB.boom; B.t -= dt;
+  if (B.ph === 'swell') { const k = 1 - B.t / 1.3; BB.m.scale.set(1 + k * .7 + Math.sin(ftime * 40) * .05 * k, 1 + k * .5, 1 + k * .7); if (B.t <= 0) { caosBoom(BB.pos.x, BB.pos.y, BB.pos.z, true); for (let k2 = 0; k2 < 24; k2++) puff(BB.pos.x, 1, BB.pos.z, rnd(-5, 5), rnd(3, 8), rnd(-5, 5), false, rnd(.8, 1.4), .15, .2, k2 % 2 ? 3 : 2); BB.m.visible = false; B.ph = 'gone'; B.t = 3.5; bbSay('KABOOM! Il BauBot è esploso in mille tasselli…', 2.5); } }
+  else if (B.ph === 'gone') { if (B.t <= 0) { BB.m.visible = true; B.ph = 'pop'; B.t = .6; tone(660, .1, 'square', .1); tone(990, .12, 'square', .1, .1); } }
+  else { const k = 1 - B.t / .6; BB.m.scale.setScalar(Math.max(.05, k * 1.15 - Math.max(0, k - .85))); if (B.t <= 0) { BB.m.scale.setScalar(1); BB.boom = null; BB.st = 'sit'; BB.t = 1.5; bbHearts(3); bbSay('Bau! Il BauBot si è rimontato da solo, come nuovo.', 2.5); } }
+  BB_IT.r = 0; }
+function caosToggle() {
+  CAOS.on = !CAOS.on; document.body.classList.toggle('caos', CAOS.on); CAOS.keys = ''; CAOS.taps = [];
+  if (CAOS.on) { CAOS.el.textContent = 'CAOS · ' + CAOS.n + ' distruzioni'; big('MODALITÀ CAOS', 'cartone animato: nessuno si fa male davvero', 4); station = STATIONS.findIndex(s => s.caos) - 1; nextStation(); [196, 147, 98].forEach((f, i) => tone(f, .3, 'sawtooth', .2, i * .15)); state.shake = .8; }
+  else { big('Modalità caos spenta', 'si torna al lavoro', 3); if (STATIONS[station].caos) nextStation(); sfx('pick'); }
+}
+addEventListener('keydown', e => { if (!state.started || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '') || e.key.length !== 1) return; CAOS.keys = (CAOS.keys + e.key.toLowerCase()).slice(-6); if (CAOS.keys === 'kaboom') caosToggle(); });
+$('clock').addEventListener('touchstart', e => { if (!state.started) return; const t = performance.now(); CAOS.taps = CAOS.taps.filter(x => t - x < 4000); CAOS.taps.push(t); if (CAOS.taps.length >= 7) caosToggle(); }, { passive: true });
+function caosUpdate(dt) {
+  for (const q of CAOS.splats) if (q.t > 0) { q.t -= dt; if (q.t < 3) q.m.material.opacity = Math.max(0, q.t / 3); if (q.t <= 0) q.m.visible = false; }
+  for (let i = CAOS.words.length - 1; i >= 0; i--) { const w = CAOS.words[i]; w.t -= dt; w.s.position.y += dt * 1.2; const k = Math.min(1, (1.4 - w.t) * 6); w.s.scale.set(2.56 * .9 * k, .72 * .9 * k, 1); w.s.material.opacity = Math.min(1, w.t * 2); if (w.t <= 0) { scene.remove(w.s); w.s.material.map.dispose(); w.s.material.dispose(); CAOS.words.splice(i, 1); } }
+  for (const s of CAOS.stars) if (s.n) { const n = s.n, a = ftime * 6; s.s.position.set(n.pos.x + Math.cos(a) * .25, (n.fly ? n.fly.y : 0) + 2.05, n.pos.z + Math.sin(a) * .25); }
+  if (!CAOS.on) return;
+  // un mezzo che esplode dopo un incidente fuma ancora per un po'
+  for (const t of traffic) if (t.caosSmoke > 0) { t.caosSmoke -= dt; if (Math.random() < dt * 12) puff(t.pos.x + rnd(-.5, .5), 1.4, t.pos.z + rnd(-.5, .5), rnd(-.3, .3), 2.5, rnd(-.3, .3), false, 1.6, .6, 2.2); }
+}
+// calcio volante ai colleghi (solo in modalità caos)
+function caosKick(p) { const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw); for (const n of NPCS) { if (n.fly || n.mode === 'gone') continue; const dx = n.pos.x - p.pos.x, dz = n.pos.z - p.pos.z, d = Math.hypot(dx, dz); if (d < 1.9 && (dx * fx + dz * fz) / (d || 1) > .2) { caosLaunch(n, fx * 9, fz * 9, 8); return true; } } return false; }
 /* ---------- particles (hydrant fountains, dust) ---------- */
 const PN = 600; const pGeo = new THREE.BufferGeometry(); const pPos = new Float32Array(PN * 3); const pVel = new Float32Array(PN * 3); const pLife = new Float32Array(PN);
 pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
@@ -4085,11 +4166,11 @@ function vehicleUpdate(v, dt, drive) {
     const sp0 = Math.hypot(v.vel.x, v.vel.z);
     for (const off of [v.len * .28, -v.len * .28]) {
       const c = { x: v.pos.x + fwd.x * off, z: v.pos.z + fwd.z * off }; const n = collide(c, v.r, v.pos.y);
-      if (n) { v.pos.x += c.x - (v.pos.x + fwd.x * off); v.pos.z += c.z - (v.pos.z + fwd.z * off); const d = v.vel.x * n.x + v.vel.z * n.z; if (d < 0) { v.vel.x -= 1.4 * d * n.x; v.vel.z -= 1.4 * d * n.z; v.vel.multiplyScalar(.75); if (!MT && !v.micro && !v.rollV && (-d > 5 && !onGround || -d > 15)) { v.rollV = (Math.random() < .5 ? -1 : 1) * rnd(8, 11); if (onGround) v.vy = Math.max(v.vy, 5.5), v.pos.y += .05; } if (-d > 8 && drive) { v.bumps = (v.bumps || 0) + 1; v.dirt = Math.min(1, (v.dirt || 0) + .08); state.shake = Math.min(1, -d / 25); sfx('crash'); chaos(1); } } }
+      if (n) { v.pos.x += c.x - (v.pos.x + fwd.x * off); v.pos.z += c.z - (v.pos.z + fwd.z * off); const d = v.vel.x * n.x + v.vel.z * n.z; if (d < 0) { v.vel.x -= 1.4 * d * n.x; v.vel.z -= 1.4 * d * n.z; v.vel.multiplyScalar(.75); if (!MT && !v.micro && !v.rollV && (-d > 5 && !onGround || -d > 15)) { v.rollV = (Math.random() < .5 ? -1 : 1) * rnd(8, 11); if (onGround) v.vy = Math.max(v.vy, 5.5), v.pos.y += .05; } if (-d > 8 && drive) { v.bumps = (v.bumps || 0) + 1; v.dirt = Math.min(1, (v.dirt || 0) + .08); state.shake = Math.min(1, -d / 25); sfx('crash'); chaos(1); if (CAOS.on && -d > 13) { caosBoom(v.pos.x, v.pos.y, v.pos.z); v.vy = Math.max(v.vy, 7); } } } }
     }
     if (unstuckBld(v.pos, v.r, v.pos.y)) v.vel.multiplyScalar(.3); // mai dentro un edificio
     // other vehicles & traffic
-    for (const o of [...vehicles, ...traffic]) { if (o === v || o.sunk) continue; if (MT && !o.micro && (o.cabrio || o.brand || CAR_TOP[o.type || o.kind || 'sedan'])) continue; const dx = v.pos.x - o.pos.x, dz = v.pos.z - o.pos.z, d = Math.hypot(dx, dz), R = v.r + (o.r || 1.1) + .6; if (d < R && d > .01 && Math.abs(v.pos.y - (o.pos.y || 0)) < 1.5) { const nx = dx / d, nz = dz / d; v.pos.x += nx * (R - d) * .6; v.pos.z += nz * (R - d) * .6; const rel = v.vel.x * nx + v.vel.z * nz; if (rel < 0) { v.vel.x -= 1.2 * rel * nx; v.vel.z -= 1.2 * rel * nz; if (o.crashed !== undefined && -rel > 5) { v.bumps = (v.bumps || 0) + 1; o.crashed = 6; o.vel = new V3(-nx * -rel * .8, 0, -nz * -rel * .8); o.spin = rnd(-3, 3); chaos(2); sfx('crash'); state.shake = .6; } else if (o.vel && o.crashed === undefined) { o.vel.x += rel * nx * .8; o.vel.z += rel * nz * .8; } } } }
+    for (const o of [...vehicles, ...traffic]) { if (o === v || o.sunk) continue; if (MT && !o.micro && (o.cabrio || o.brand || CAR_TOP[o.type || o.kind || 'sedan'])) continue; const dx = v.pos.x - o.pos.x, dz = v.pos.z - o.pos.z, d = Math.hypot(dx, dz), R = v.r + (o.r || 1.1) + .6; if (d < R && d > .01 && Math.abs(v.pos.y - (o.pos.y || 0)) < 1.5) { const nx = dx / d, nz = dz / d; v.pos.x += nx * (R - d) * .6; v.pos.z += nz * (R - d) * .6; const rel = v.vel.x * nx + v.vel.z * nz; if (rel < 0) { v.vel.x -= 1.2 * rel * nx; v.vel.z -= 1.2 * rel * nz; if (o.crashed !== undefined && -rel > 5) { v.bumps = (v.bumps || 0) + 1; o.crashed = 6; o.vel = new V3(-nx * -rel * .8, 0, -nz * -rel * .8); o.spin = rnd(-3, 3); chaos(2); sfx('crash'); state.shake = .6; if (CAOS.on && -rel > 8) { caosBoom(o.pos.x, 0, o.pos.z); o.caosSmoke = 6; o.spin *= 3; } } else if (o.vel && o.crashed === undefined) { o.vel.x += rel * nx * .8; o.vel.z += rel * nz * .8; if (CAOS.on && -rel > 10 && !o.micro) { caosBoom(o.pos.x, o.pos.y, o.pos.z); o.vy = 8; o.pos.y += .1; o.rollV = 9; } } } } }
     if (drive && sp0 > 2) { const n = hitProps(v.pos.clone().addScaledVector(fwd, v.len * .35), v.vel, v.r + .3); if (n) v.vel.multiplyScalar(.96); }
   }
   const g = VG(v.pos.x, v.pos.z);
@@ -4161,7 +4242,7 @@ function playerUpdate(dt) {
   if (pressed.KeyE) {
     let used = padoInteract(); if (!used) for (const it of interact) if (Math.hypot(it.x - p.pos.x, it.z - p.pos.z) < it.r) { it.act(); used = true; break; }
     if (p.ride) return;
-    if (!used) { p.kick = .35; const kx = p.pos.x + Math.sin(p.yaw) * 1, kz = p.pos.z + Math.cos(p.yaw) * 1; for (const pr of props) { const m = pr.mesh.position; if (Math.hypot(m.x - kx, m.z - kz) < pr.r + .7 && !pr.attached) { knock(pr, Math.sin(p.yaw) * (pr.heavy ? 7 : 9), Math.cos(p.yaw) * (pr.heavy ? 7 : 9), 4); } } }
+    if (!used) { p.kick = .35; if (CAOS.on) caosKick(p); const kx = p.pos.x + Math.sin(p.yaw) * 1, kz = p.pos.z + Math.cos(p.yaw) * 1; for (const pr of props) { const m = pr.mesh.position; if (Math.hypot(m.x - kx, m.z - kz) < pr.r + .7 && !pr.attached) { knock(pr, Math.sin(p.yaw) * (pr.heavy ? 7 : 9), Math.cos(p.yaw) * (pr.heavy ? 7 : 9), 4); } } }
   }
   p.kick = Math.max(0, p.kick - dt);
   if (p.drillOut || PAINT.on) { let d = camYaw - p.yaw; while (d > Math.PI) d -= 6.283; while (d < -Math.PI) d += 6.283; p.yaw += d * Math.min(1, dt * 14); }
@@ -4198,7 +4279,7 @@ addEventListener('keydown', e => { if (!VEND.open) return; const k = { Digit1: '
 const PUFF_TEX = ctex(64, 64, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.45, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
 const PUFFS = []; let puffI = 0;
 for (let k = 0; k < 90; k++) { const m = new THREE.SpriteMaterial({ map: PUFF_TEX, transparent: true, depthWrite: false, fog: false }); const sp = new THREE.Sprite(m); sp.visible = false; scene.add(sp); PUFFS.push({ sp, life: 0, max: 1, v: new V3(), fire: false, s0: .3, s1: 1 }); }
-function puff(x, y, z, vx, vy, vz, fire, life, s0, s1, mud) { const q = PUFFS[puffI++ % PUFFS.length]; q.mud = !!mud; q.sp.position.set(x, y, z); q.v.set(vx, vy, vz); q.life = q.max = life; q.fire = fire; q.s0 = s0; q.s1 = s1; q.sp.visible = true; q.sp.material.blending = fire ? THREE.AdditiveBlending : THREE.NormalBlending; q.sp.material.needsUpdate = true; return q; }
+function puff(x, y, z, vx, vy, vz, fire, life, s0, s1, mud) { const q = PUFFS[puffI++ % PUFFS.length]; q.mud = mud ? +mud : 0; q.sp.position.set(x, y, z); q.v.set(vx, vy, vz); q.life = q.max = life; q.fire = fire; q.s0 = s0; q.s1 = s1; q.sp.visible = true; q.sp.material.blending = fire ? THREE.AdditiveBlending : THREE.NormalBlending; q.sp.material.needsUpdate = true; return q; }
 const FART_LINES = ['«Scusate, sono i fagioli della macchinetta!»', '«Pfff… turbo!»', '«È il motore a fagioli, novità Fiscer.»', '«Non sono stato io. Ok, sono stato io.»'];
 const SNIFF_LINES = ['Che profumino…', 'Chi ha mangiato i fagioli?', 'Apriamo una finestra!', 'Bella spinta, collega!'];
 const HOT_LINES = ['Che caldo!', 'Un drago in azienda!', 'Peperoncino, eh?', 'Mi scaldo le mani!'];
@@ -4229,7 +4310,7 @@ function snackFx(dt) {
     q.sp.position.addScaledVector(q.v, dt); q.v.multiplyScalar(1 - (q.fire ? 1.5 : q.mud ? .4 : 1.2) * dt); if (q.fire) q.v.y += 2.5 * dt; else if (q.mud) q.v.y -= 14 * dt; else q.v.y += .4 * dt;
     q.sp.scale.setScalar(q.s0 + (q.s1 - q.s0) * t);
     if (q.fire) { q.sp.material.color.setRGB(1, Math.max(.15, 1 - t * 1.3), Math.max(0, .5 - t * 2)); q.sp.material.opacity = (1 - t) * .55; }
-    else if (q.mud) { q.sp.material.color.setRGB(.24, .15, .07); q.sp.material.opacity = Math.min(1, (1 - t) * 1.6); if (q.sp.position.y < .1) q.life = Math.min(q.life, .05); } // schizzi di fango
+    else if (q.mud) { if (q.mud === 2) q.sp.material.color.setRGB(.85, .1, .06); else if (q.mud === 3) q.sp.material.color.setRGB(.95, .76, .05); else q.sp.material.color.setRGB(.24, .15, .07); q.sp.material.opacity = Math.min(1, (1 - t) * 1.6); if (q.sp.position.y < .1) q.life = Math.min(q.life, .05); } // schizzi di fango
     else { q.sp.material.color.setRGB(.55, .6, .22); q.sp.material.opacity = (1 - t) * .75; } }
 }
 
@@ -4763,9 +4844,9 @@ function borrowCar(t) {
   const side = new V3(Math.cos(t.a), 0, -Math.sin(t.a)); const U = d.userData;
   for (const o of [U.legL, U.legR, U.armL, U.armR, ...U.knees, ...U.elbows]) o.rotation.set(0, 0, 0);
   d.scale.setScalar(1); d.position.set(t.pos.x + side.x * 2.8, 0, t.pos.z + side.z * 2.8); d.rotation.set(0, Math.atan2(-side.x, -side.z), 0); scene.add(d);
-  WALKERS.push({ m: d, U, t: 11, dir: side, anim: 0, y0: 0 }); duoShower(d.position.x, d.position.z, WALKERS[WALKERS.length - 1]);
+  WALKERS.push({ m: d, U, t: 11, dir: side, anim: 0, y0: 0 }); if (CAOS.on) caosEject(WALKERS[WALKERS.length - 1], side); else duoShower(d.position.x, d.position.z, WALKERS[WALKERS.length - 1]);
   player.car = v; player.mesh.visible = false; toggleDrill(false); sfx('door'); $('veh').textContent = v.name; $('veh').classList.add('on'); vehT = 3;
-  big((cab ? 'Decappottabile' : v.name) + ' in prestito!', '', 2.5); say(LEND_LINES[Math.floor(Math.random() * LEND_LINES.length)], 4);
+  if (CAOS.on) { big((cab ? 'Decappottabile' : v.name) + ' presa con le cattive!', '', 2.5); state.shake = .5; } else { big((cab ? 'Decappottabile' : v.name) + ' in prestito!', '', 2.5); say(LEND_LINES[Math.floor(Math.random() * LEND_LINES.length)], 4); }
   setTimeout(() => { // un'altra auto prende il suo posto nel traffico
     const col = cab ? [0xff4fa3, 0xf4f4f4, 0x22d3d9, 0xc8102e, 0xffd23f, 0x1d3557, 0xff8a65][Math.floor(Math.random() * 7)] : (type === 't6' ? T6COL : TCOL)[Math.floor(Math.random() * (type === 't6' ? T6COL : TCOL).length)];
     const mesh = cab ? smoothCar('cabrio', col) : carBody(type, col); mesh.rotation.order = 'YXZ'; scene.add(mesh);
@@ -4805,7 +4886,7 @@ function duoUpdate(dt) {
 }
 function walkersUpdate(dt) {
   duoUpdate(dt);
-  for (let i = WALKERS.length - 1; i >= 0; i--) { const w = WALKERS[i]; w.t -= dt; const U = w.U;
+  for (let i = WALKERS.length - 1; i >= 0; i--) { const w = WALKERS[i]; w.t -= dt; const U = w.U; if (caosWalker(w, dt)) continue;
     if (w.t > 9.8) { U.armR.rotation.set(-2.8, 0, .3 + Math.sin(ftime * 11) * .3); U.armL.rotation.set(0, 0, 0); U.legL.rotation.x = U.legR.rotation.x = 0; }
     else if (w.t > 5.2) { // sommerso dalle scatoline: esulta saltellando a braccia alzate e ringrazia
       if (!w.cheer) { w.cheer = true; w.bubble = textSprite(DUO_THANKS[Math.floor(Math.random() * DUO_THANKS.length)], 'rgba(255,255,255,.95)', '#c8102e', 560, 72, 'bold 30px Arial', 60); w.bubble.scale.multiplyScalar(.72); scene.add(w.bubble); w.bubT = 4.4; sfx('boing'); }
@@ -5371,7 +5452,7 @@ function npcMake(i) {
   const mesh = makeWorker(o, look); mesh.rotation.order = 'YXZ'; mesh.traverse(c => { if (c.isMesh) c.castShadow = false; }); scene.add(mesh);
   const n = { i, name, role, mesh, U: mesh.userData, pos: new V3(), yaw: Math.random() * 6.28, tgt: null, spd: rnd(1.1, 1.5), mode: 'wander', wait: rnd(0, 3), anim: Math.random() * 6, stuckT: 0, last: new V3(), dodge: new V3(), hop: 0, wave: 0, bubble: null, bubT: 0, tag: null, talkT: 0, asked: false, dodgeCd: 0, said: 0 };
   const sp = campusSpot(null) || [player.pos.x + 10, player.pos.z]; n.pos.set(sp[0], 0, sp[1]); n.last.copy(n.pos);
-  interact.push({ get x() { return n.pos.x; }, get z() { return n.pos.z; }, get r() { return n.mode === 'gone' ? 0 : 1.9; }, label: () => (MENSA.phase === 1 && npcCanSwap(n) ? 'chiedere a ' + n.name + ' di farti passare' : 'parlare con ' + n.name + ' (' + n.role + ')'), act: () => npcTalk(n) });
+  interact.push({ get x() { return n.pos.x; }, get z() { return n.pos.z; }, get r() { return n.mode === 'gone' || n.fly || CAOS.on && MENSA.phase !== 1 ? 0 : 1.9; }, label: () => (MENSA.phase === 1 && npcCanSwap(n) ? 'chiedere a ' + n.name + ' di farti passare' : 'parlare con ' + n.name + ' (' + n.role + ')'), act: () => npcTalk(n) });
   return n;
 }
 function npcBubble(n, txt) { if (n.bubble) scene.remove(n.bubble); n.bubble = textSprite(txt, 'rgba(255,255,255,.95)', '#1b1446', 320, 72, 'bold 32px Arial'); scene.add(n.bubble); n.bubT = 3; }
@@ -5404,12 +5485,16 @@ function npcUpdate(dt) {
   const cam = camera.position, onFoot = !player.car && !player.ride;
   for (const n of NPCS) {
     n.moving = false; n.dodgeCd -= dt; if (n.mode === 'gone') { n.mesh.visible = false; if (n.tag) n.tag.visible = false; continue; }
+    if (caosNpcStep(n, dt)) continue;
     // dodge anything with wheels that comes too fast (nobody ever gets hit)
     const cars = player.car ? [player.car] : []; for (const t of traffic) if (Math.abs(t.pos.x - n.pos.x) < 6 && Math.abs(t.pos.z - n.pos.z) < 6) cars.push(t);
     for (const c of vehicles) if (c !== player.car && c.vel && c.vel.lengthSq() > 6 && Math.abs(c.pos.x - n.pos.x) < 6 && Math.abs(c.pos.z - n.pos.z) < 6) cars.push(c);
     for (const c of cars) {
       const ha = c.a !== undefined ? c.a : c.mesh.rotation.y, vx = c.vel ? c.vel.x : Math.sin(ha) * (c.cur || 0), vz = c.vel ? c.vel.z : Math.cos(ha) * (c.cur || 0); const sp = Math.hypot(vx, vz);
-      const rx = n.pos.x - c.pos.x, rz = n.pos.z - c.pos.z, d = Math.hypot(rx, rz); if (d > 4.2 || sp < 2) continue;
+      const rx = n.pos.x - c.pos.x, rz = n.pos.z - c.pos.z, d = Math.hypot(rx, rz);
+      // modalità caos: chi guida può centrare i colleghi, che volano via come pupazzi
+      if (CAOS.on && c === player.car) { if (d < 2.4 && sp > 4) { caosLaunch(n, vx * 1.1, vz * 1.1, 6 + sp * .25); break; } continue; }
+      if (d > 4.2 || sp < 2) continue;
       if (rx * vx + rz * vz < -.5 * d * sp && d > 2.2) continue; // already behind
       let px = -vz / sp, pz = vx / sp; if (px * rx + pz * rz < 0) { px = -px; pz = -pz; }
       n.dodge.set(px * 7, 0, pz * 7); if (n.hop <= 0) n.hop = .5;
@@ -5447,7 +5532,8 @@ function npcUpdate(dt) {
   for (const n of NPCS) {
     if (n.mode === 'gone') continue;
     const dc = Math.hypot(n.pos.x - cam.x, n.pos.z - cam.z), vis = dc < (LOWGPU ? 70 : 110); n.mesh.visible = vis;
-    if (vis) {
+    if (vis && n.fly) caosNpcDraw(n);
+    else if (vis) {
       const U = n.U; n.hop = Math.max(0, n.hop - dt); const hy = n.hop > 0 ? Math.sin(n.hop / .5 * Math.PI) * .45 : 0;
       n.mesh.position.set(n.pos.x, groundH(n.pos.x, n.pos.z) + hy, n.pos.z); n.mesh.rotation.y = n.yaw;
       const run = n.mode === 'mensa' && n.spd > 2, amp = n.moving ? (run ? .85 : .55) : 0, sw = Math.sin(n.anim) * amp;
@@ -5588,7 +5674,7 @@ function gameStep(now) {
     if (player.car) { vehicleUpdate(player.car, dt, true); player.pos.copy(player.car.pos); $('prompt').style.display = 'none'; } else playerUpdate(dt);
     for (const v of vehicles) if (v !== player.car) { if (v.vel.lengthSq() > .01 || v.pos.y > (v.padY || 0) + .01 || v.sunk || v.cargo) vehicleUpdate(v, dt, false); }
     trailersUpdate(dt); riderUpdate();
-    drillUpdate(dt); snackFx(dt); mxUpdate(dt); marmUpdate(dt); bbUpdate(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
+    drillUpdate(dt); snackFx(dt); mxUpdate(dt); marmUpdate(dt); bbUpdate(dt); caosUpdate(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
     for (const b of bars) { const ins = !player.car && inBar(b, player.pos.x, player.pos.z); b.roof.visible = !ins; if (ins && !b.seen) { b.seen = 1; say('Benvenuto al ' + b.name + '! Bancone, tavolo e jukebox: avvicinati e premi E.', 3.5); } }
     for (const v of dealers) if (v.turn0 && v !== player.car && v.vel.lengthSq() < .01 && Math.hypot(v.pos.x - v.turn0[0], v.pos.z - v.turn0[1]) < 1) { v.a += dt * .35; v.mesh.rotation.y = v.a; } trafficUpdate(dt); walkersUpdate(dt); propsUpdate(dt); particles(dt); missionsUpdate(dt);
     // plugs
@@ -5618,7 +5704,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { BB, BB_TAS, bbUpdate, bbCuddle, bbFeed, bbThrow, bbNear, MARM, marmFit, marmUpdate, CULL, cullScan, cullUpdate, mxUpdate, get MX() { return MX; }, roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { CAOS, caosToggle, caosLaunch, caosBoom, bbBoom, BB, BB_TAS, bbUpdate, bbCuddle, bbFeed, bbThrow, bbNear, MARM, marmFit, marmUpdate, CULL, cullScan, cullUpdate, mxUpdate, get MX() { return MX; }, roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();
