@@ -78,6 +78,15 @@ async def main():
           for(let i=0;i<120;i++){v.pos.addScaledVector(v.vel,1/30);g.bbUpdate(1/30);const dx=B.pos.x-v.pos.x,dz=B.pos.z-v.pos.z;minD=Math.min(minD,Math.hypot(dx,dz));}
           v.vel.set(0,0,0);v.pos.set(c[0],0,c[1]);for(let i=0;i<60;i++){B.pos.set(v.pos.x+Math.sin(a)*.3,0,v.pos.z+Math.cos(a)*.3);g.bbUpdate(1/30);const dx=B.pos.x-v.pos.x,dz=B.pos.z-v.pos.z;if(Math.abs(dx*Math.sin(a)+dz*Math.cos(a))<2.2&&Math.abs(dx*Math.cos(a)-dz*Math.sin(a))<.9)dentro++}
           v.pos.copy(hv[0]);v.a=hv[1];v.mesh.position.copy(v.pos);B.idle=0;return {distanzaMinima:+minD.toFixed(2),fotogrammiDentroAuto:dentro,dentroRecinto:g.inPoly(B.pos.x,B.pos.z,g.BOUND)}})()""")
+        # parcheggio: deve raggiungere un punto dietro un'auto parcheggiata girandoci attorno, mai attraversandola
+        res['parcheggio'] = await pg.evaluate("""(()=>{const g=__g,B=g.BB,p=g.player;const out=[];
+          for(const v of g.vehicles){if(v.micro||v.sunk||v===p.car||!g.inPoly(v.pos.x,v.pos.z,g.BOUND))continue;const sa=Math.sin(v.a),ca=Math.cos(v.a),A=[v.pos.x+ca*3.2,v.pos.z-sa*3.2],T=[v.pos.x-ca*3.2,v.pos.z+sa*3.2];
+            const carIn=(x,z)=>g.vehicles.some(w=>{if(w.micro||w.sunk)return false;const ex=x-w.pos.x,ez=z-w.pos.z,s2=Math.sin(w.a),c2=Math.cos(w.a);return Math.abs(ex*s2+ez*c2)<w.len/2+1&&Math.abs(ex*c2-ez*s2)<w.wid/2+1});
+            if(g.blocked(A[0],A[1])||g.blocked(T[0],T[1])||!g.inPoly(A[0],A[1],g.BOUND)||!g.inPoly(T[0],T[1],g.BOUND)||carIn(A[0],A[1])||carIn(T[0],T[1]))continue;
+            p.pos.set(v.pos.x+80,0,v.pos.z);B.pos.set(A[0],0,A[1]);B.yaw=Math.atan2(T[0]-A[0],T[1]-A[1]);Object.assign(B,{st:'wander',idle:0,love:1,pee:60,play:99,tg:T,t:0,sp:0});B.ball.st='mouth';let dentro=0,arrivato=false,i=0;
+            for(;i<900&&!arrivato;i++){B.tg=T;B.t=0;g.bbUpdate(1/30);const dx=B.pos.x-v.pos.x,dz=B.pos.z-v.pos.z;if(Math.abs(dx*sa+dz*ca)<v.len/2&&Math.abs(dx*ca-dz*sa)<v.wid/2+.2)dentro++;if(Math.hypot(B.pos.x-T[0],B.pos.z-T[1])<1.3)arrivato=true}
+            out.push({arrivato,secondi:+(i/30).toFixed(1),fotogrammiDentroAuto:dentro});if(out.length>=4)break}
+          return out})()""")
         await ctx.close()
         # mobile: pulsanti Coccola / Tassello / Lancia, che non coprono il personaggio né il BauBot
         for name, vp in [('verticale', {'width': 390, 'height': 844}), ('orizzontale', {'width': 844, 'height': 390})]:

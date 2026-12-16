@@ -130,7 +130,9 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
 - Pulsanti mobile (`BTN` in `#btns`, `left: true` → `#btnsL` sopra il joystick): a piedi il pulsante grande rosso è l'azione (E:
   Calcia/Usa/Sali…); in auto il pulsante grande rosso è **Freno** (Space) e **Scendi** sta a sinistra sopra il joystick
   (`body.incar` alza anche `#gps`).
-- Mobile: i popup nascosti escono di `-50% - 100vw`; la riga della missione `#count` (max 2 righe in verticale, con ⓘ) al tocco
+- Mobile: testi più grandi (aiuto 14 px, messaggi `#sub` 16 px, riga missione 14-15 px) e più lunghi: `help` 7-14 s (`t × 1,6`),
+  `say` almeno 4,5 s (`t × 1,7`), `big` × 1,4, suggerimenti 8 s. In verticale `#sub` sta sopra la testa del personaggio (top 262 px);
+  in orizzontale l'aiuto parte sotto la riga della missione e la radio sta sopra `#sub`. I popup nascosti escono di `-50% - 100vw`; la riga della missione `#count` (max 2 righe in verticale, con ⓘ) al tocco
   riapre l'ultima istruzione (`lastHelp`), da tastiera I.
 - `Spazio 21: campi da padel` — `COURTS` (2 padel + 1 beach volley accanto alla cupola), minigioco `SPORT` contro un NPC:
   `sportStart`, `sportHit`, `ballStep`, `sportPredict`, `sportUpdate`, `sportEnd`. Si inizia **guardando l'avversario** e premendo
@@ -205,7 +207,8 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   neri a fascia gialla, braccio robotico bianco, testa di foratura) che si comporta da cagnolino: `bbMake` (gruppi `tilt`/`body`,
   `neck`/`elbow`/`head` = braccio come collo, orecchie nere da bracchetto `ears`, coda = tubo nero `tail`, piedi `legs`), stato in
   `BB` (`st`: wander/beg/cuddle/eat/pee/fetch/return/sit/whine), `bbUpdate` dopo `marmUpdate`. Gira solo dentro `BOUND` (fuori dagli
-  edifici, `bbFree`), schiva i mezzi, il giocatore non lo attraversa. Nasce a 30-45 m dallo spawn con `BB.love` alto e la palla in
+  edifici, `bbFree`), schiva i mezzi e gira attorno a quelli fermi (`bbMove` guarda avanti 2,6 m con `bbCarAt` e tiene la
+  deviazione `BB.detour` dallo stesso lato `BB.side` finché la via diretta è libera), il giocatore non lo attraversa. Nasce a 30-45 m dallo spawn con `BB.love` alto e la palla in
   bocca: non disturba subito. Con poco affetto chiede coccole (cuori) solo se sei entro 7 m;
   E vicino = coccola (`bbCuddle`, voce `interact` con `bb: true`, mobile "Coccola"); R = tassello (`bbFeed`, mobile "Tassello"):
   dopo 3 tasselli (o ogni 55-90 s) fa la pipì di tasselli alzando il cingolo sinistro (`tilt.rotation.z`, pool `BB_TAS`);
@@ -218,6 +221,9 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   con `matrixWorld` (anche i mezzi in movimento), nuova scansione quando cambia il numero di figli della scena. I raggi
   `aimRay`/`paintRay` vedono tutti i layer. Da fuori città: ~4300 → ~250 draw call.
 - Movimento a piedi e veicoli a sotto-passi (`collide` ogni ≤25 cm): niente attraversamento dei muri sottili a basso fps.
+- Bloccati dentro un edificio: se il personaggio a piedi è dentro un poligono con tetto (`roofsAt`) sotto il bordo, `playerUpdate`
+  salta `collide` (`p.trapped`, messaggio una volta): esce camminando in qualsiasi direzione; da fuori i muri bloccano come prima.
+  Portico, bar, gommista e cerchi delle missioni non sono poligoni con tetto. I mezzi hanno già `unstuckBld`.
 - `Dipingi di rosso il Rosso` — palazzo rosso con texture sbiadita `T.redCorFaded`; sopra ogni parete una lastra di vernice
   (`PAINT.walls`: `T.redCor` vivo + `alphaMap` su canvas della copertura, griglia 1 m in `cells`). Missione `paint`: zaino
   `paintPack` + pistolone `paintGun` (mano destra), V / tasto sinistro / mobile "Spruzza" tenuti premuti; `paintAt` dipinge con
@@ -278,6 +284,7 @@ python3 tests/monster_test.py  # monster truck: sospensioni, salita sul tetto di
 python3 tests/snack_test.py    # macchinetta Fiscer: caffè, peperoncino (fuoco), fagioli (scoregge); PC e mobile
 python3 tests/parked_test.py   # furgoni Eni, camion del Rigatto, auto del Tulipan; aggancio/traino/sgancio dei semirimorchi (anche mobile)
 python3 tests/roof_test.py     # salto sul tetto di un capannone, corsa e caduta dal bordo, urto in volo con capriola, mai dentro gli edifici
+python3 tests/stuck_test.py    # dentro un edificio per sbaglio: si esce camminando; da fuori il muro blocca
 python3 tests/mx_test.py       # pista da cross: dentro il campo, salti con moto/monster/auto, giro veloce senza lanci, Marmittassello, pozzanghere, giro cronometrato, mobile
 python3 tests/cull_test.py     # distanza visibile: meno draw call da fuori città, mezzo e oggetti vicini sempre visibili
 python3 tests/baubot_test.py   # BauBot: resta nel recinto, coccole, tasselli e pipì col cingolo alzato, riporta la palla, schiva i mezzi, mobile

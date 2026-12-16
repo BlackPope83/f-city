@@ -135,7 +135,7 @@ body.mobile #clock{font-size:18px}body.mobile #money{font-size:20px}body.mobile 
 body.mobile #btns{grid-template-columns:repeat(3,56px);gap:8px;bottom:12px}body.mobile #btns button{width:56px;height:56px;font-size:11px}body.mobile #btns button.main{width:64px;height:64px;font-size:12px}
 body.mobile #tip{left:50%;right:auto;top:auto;bottom:8px;transform:translateX(-50%);width:min(340px,46vw);font-size:13px;padding:6px 10px}body.mobile #tip b{font-size:14px}
 body.mobile #sub{bottom:auto;top:44vh;font-size:17px}body.mobile #help{max-width:46vw;font-size:13px;padding:8px 10px}body.mobile #prompt{bottom:auto;top:56vh;font-size:15px}
-body.mobile #gps{left:18px;right:auto;top:auto;bottom:176px;font-size:12px}
+body.mobile #gps{left:18px;right:auto;top:auto;bottom:176px;font-size:14px}
 body.mobile #radar{width:104px;height:104px;left:auto;right:16px;top:124px;bottom:auto}
 body.mobile #veh{bottom:190px}
 @media (max-width:600px){#money{font-size:22px}#clock{font-size:20px}#tool{width:52px;height:52px}#stars{font-size:22px}#energy{width:110px}#help{font-size:15px;max-width:calc(100vw - 150px)}}
@@ -169,36 +169,37 @@ body.mobile .ltop{top:4px;padding:3px 10px;font-size:13px;gap:2px 10px}body.mobi
 #lost{position:fixed;inset:0;z-index:40;display:grid;place-content:center;gap:8px;text-align:center;background:#1b1446ee;font:18px Rajdhani,sans-serif;padding:20px;cursor:pointer}#lost b{font:22px Bungee,sans-serif;color:#ff4fa3}
 @media (prefers-reduced-motion:reduce){#title .go{animation:none}}
 /* mobile popups: small, out of the way, slide in and out sideways */
-body.mobile #help{left:8px;top:8px;max-width:min(38vw,280px);font-size:11px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;line-height:1.25;padding:6px 9px;border-radius:8px;opacity:1;transform:translateX(calc(-100% - 24px));transition:transform .35s ease}
+body.mobile #help{left:8px;top:8px;max-width:min(44vw,340px);font-size:14px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden;line-height:1.3;padding:6px 9px;border-radius:8px;opacity:1;transform:translateX(calc(-100% - 24px));transition:transform .35s ease}
 body.mobile #help.on{transform:none}
-body.mobile #tip{left:auto;right:150px;top:52px;bottom:auto;width:min(280px,34vw);font-size:12px;padding:5px 9px;opacity:1;transform:translateX(calc(100% + 170px));transition:transform .35s ease}
-body.mobile #tip b{font-size:13px}body.mobile #tip.on{transform:none}
-body.mobile #alert{left:auto;right:150px;top:52px;width:min(290px,36vw);font-size:12px;padding:6px 40px 6px 10px;opacity:0;transform:translateX(calc(100% + 170px));transition:transform .35s ease,opacity .35s}
-body.mobile #alert.on{opacity:1;transform:none}body.mobile #alert b{font-size:12px}body.mobile #alert span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:11px}body.mobile #alert i{font-size:12px}
+body.mobile #tip{left:auto;right:150px;top:52px;bottom:auto;width:min(320px,38vw);font-size:14px;padding:5px 9px;opacity:1;transform:translateX(calc(100% + 170px));transition:transform .35s ease}
+body.mobile #tip b{font-size:15px}body.mobile #tip.on{transform:none}
+body.mobile #alert{left:auto;right:150px;top:52px;width:min(330px,40vw);font-size:14px;padding:6px 40px 6px 10px;opacity:0;transform:translateX(calc(100% + 170px));transition:transform .35s ease,opacity .35s}
+body.mobile #alert.on{opacity:1;transform:none}body.mobile #alert b{font-size:14px}body.mobile #alert span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;font-size:13px}body.mobile #alert i{font-size:13px}
 body.mobile #alert .amin{width:26px;height:26px;font-size:13px;top:4px;right:6px}
 body.mobile #alert.min{padding:4px 38px 4px 10px}body.mobile #alert.min span,body.mobile #alert.min b{display:none}body.mobile #alert.min i{display:block;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.mobile #alert.min{min-height:26px;display:flex;align-items:center}body.mobile #alert .aok{font-size:12px;padding:3px 10px;margin-top:4px}body.mobile #alert.min .aok{margin:0 0 0 6px;padding:2px 8px;font-size:11px;flex:none}
 body.mobile #alert.on:not(.min) ~ #tip{transform:translateX(calc(100% + 170px))}
-body.mobile #sub{left:50%;top:auto;bottom:8px;width:min(420px,44vw);font-size:13px;line-height:1.25;background:#000a;padding:5px 10px;border-radius:8px;text-shadow:none;opacity:1;transform:translateX(calc(-50% - 100vw));transition:transform .35s ease}
+body.mobile #sub{left:50%;top:auto;bottom:8px;width:min(460px,46vw);font-size:16px;line-height:1.3;background:#000a;padding:5px 10px;border-radius:8px;text-shadow:none;opacity:1;transform:translateX(calc(-50% - 100vw));transition:transform .35s ease}
 body.mobile #sub.on{transform:translateX(-50%)}
 body.mobile #big{top:16vh;font-size:26px;opacity:1;transform:translateX(100vw);transition:transform .4s ease}
-body.mobile #big.on{transform:translateX(-50%)}body.mobile #big small{font-size:13px}
+body.mobile #big.on{transform:translateX(-50%)}body.mobile #big small{font-size:15px}
 body.mobile #radio{top:auto;bottom:44px;font-size:15px;opacity:1;transform:translateX(calc(-50% - 100vw));transition:transform .35s ease}
 body.mobile #radio.on{transform:translateX(-50%)}body.mobile #radio small{font-size:11px}
 body.mobile #prompt,body.mobile #veh{display:none!important}
-body.mobile #timer{top:4px;font-size:20px}body.mobile #count{top:30px;font-size:13px;pointer-events:auto;cursor:pointer}body.mobile #count::before{content:'ⓘ ';color:#fff}
+body.mobile #timer{top:4px;font-size:20px}body.mobile #count{top:30px;font-size:15px;pointer-events:auto;cursor:pointer}body.mobile #count::before{content:'ⓘ ';color:#fff}
 @media (orientation:portrait){
-body.mobile #count{left:8px;top:32px;transform:none;max-width:56vw;text-align:left;font-size:12px;line-height:1.35;max-height:2.7em;overflow:hidden}
-body.mobile #help{top:70px;max-width:min(250px,62vw)}
-body.mobile #tip,body.mobile #alert{right:auto;left:8px;top:70px;width:min(250px,57vw);transform:translateX(calc(-100% - 24px))}
+body.mobile #count{left:8px;top:32px;transform:none;max-width:58vw;text-align:left;font-size:14px;line-height:1.3;max-height:2.6em;overflow:hidden}
+body.mobile #help{top:78px;max-width:min(300px,64vw)}
+body.mobile #tip,body.mobile #alert{right:auto;left:8px;top:78px;width:min(290px,62vw);transform:translateX(calc(-100% - 24px))}
 body.mobile #tip.on,body.mobile #alert.on{transform:none}
-body.mobile #alert.min{width:auto;max-width:57vw}
+body.mobile #alert.min{width:auto;max-width:62vw}
 body.mobile #alert.on:not(.min) ~ #tip{transform:translateX(calc(-100% - 24px))}
 body.mobile #alert span{-webkit-line-clamp:4}
-body.mobile #sub{bottom:236px;width:84vw}
+body.mobile #sub{bottom:auto;top:262px;width:84vw}
 body.mobile #radio{bottom:196px}
 body.mobile #big{top:34vh;font-size:22px}
 body.mobile #gps{bottom:178px;max-width:60vw}
 }
+@media (orientation:landscape){body.mobile #help{top:58px;max-width:min(38vw,320px)}body.mobile #radio{bottom:80px}body.mobile #alert{right:136px;width:min(250px,30vw)}body.mobile #alert span{-webkit-line-clamp:3}}
 body.mobile #lbPanel{max-height:88vh}body.mobile #lbPanel .lb{padding:10px 12px}body.mobile .lb li{font-size:13px}
 </style>
 </head>
@@ -3286,9 +3287,9 @@ function hud() {
 let helpT = 0, subT = 0, bigT = 0, vehT = 0, radT = 0;
 const IS_MOB = () => document.body.classList.contains('mobile');
 let lastHelp = ''; // l'ultima istruzione si rilegge toccando la riga della missione (mobile) o premendo I
-function help(html, t = 5) { if (mission) lastHelp = html; $('help').innerHTML = html; $('help').classList.add('on'); helpT = IS_MOB() ? Math.min(t, 5) : t; }
-function say(txt, t = 4) { $('sub').textContent = txt; $('sub').classList.add('on'); subT = t; }
-function big(txt, small = '', t = 3) { $('big').innerHTML = ''; $('big').append(txt); if (small) { const s = document.createElement('small'); s.textContent = small; $('big').append(s); } $('big').classList.add('on'); bigT = t; }
+function help(html, t = 5) { if (mission) lastHelp = html; $('help').innerHTML = html; $('help').classList.add('on'); helpT = IS_MOB() ? clamp(t * 1.6, 7, 14) : t; }
+function say(txt, t = 4) { $('sub').textContent = txt; $('sub').classList.add('on'); subT = IS_MOB() ? Math.max(4.5, t * 1.7) : t; }
+function big(txt, small = '', t = 3) { $('big').innerHTML = ''; $('big').append(txt); if (small) { const s = document.createElement('small'); s.textContent = small; $('big').append(s); } $('big').classList.add('on'); bigT = IS_MOB() ? t * 1.4 : t; }
 function cash(n) { state.money = Math.max(0, state.money + n); }
 function chaos(n) { state.chaos = Math.min(32, state.chaos + n); const s = Math.min(5, Math.floor(state.chaos / 6)); if (s > state.stars) { $('stars').classList.add('flash'); setTimeout(() => $('stars').classList.remove('flash'), 2500); if (s === 3) say('L’Ufficio Qualità ha notato del disordine nel piazzale…', 4); if (s === 5) say('Cinque stelle! Il responsabile di magazzino sta scrivendo una mail in MAIUSCOLO.', 5); } state.stars = s; }
 
@@ -3487,7 +3488,10 @@ function bbHead() { const v = new V3(0, -.08, .5); BB.m.userData.head.localToWor
 function bbNear(r = 2.4) { return !player.car && !player.ride && Math.hypot(player.pos.x - BB.pos.x, player.pos.z - BB.pos.z) < r; }
 function bbSay(txt, t = 2.6) { say(txt, t); }
 function bbFree(x, z) { return inPoly(x, z, BOUND) && !blocked(x, z); }
-function bbPick() { for (let k = 0; k < 20; k++) { const a = rnd(0, 6.28), r = rnd(6, 30), x = BB.pos.x + Math.cos(a) * r, z = BB.pos.z + Math.sin(a) * r; if (bbFree(x, z) && inPoly(x, z, BOUND)) return [x, z]; } return BB.home; }
+// mezzi vicini (aggiornati a ogni passo) e prova "c'è un mezzo qui?" con il rettangolo del mezzo allargato di m
+let BB_NEAR = [];
+function bbCarAt(x, z, m = .6) { for (const v of BB_NEAR) { const dx = x - v.pos.x, dz = z - v.pos.z, sa = Math.sin(v.a || 0), ca = Math.cos(v.a || 0); if (Math.abs(dx * sa + dz * ca) < (v.len || 2.2) / 2 + m && Math.abs(dx * ca - dz * sa) < (v.wid || 1.4) / 2 + m) return true; } return false; }
+function bbPick() { BB_NEAR = vehicles.filter(v => !v.sunk && !v.micro && Math.hypot(v.pos.x - BB.pos.x, v.pos.z - BB.pos.z) < 40); for (let k = 0; k < 30; k++) { const a = rnd(0, 6.28), r = rnd(6, 30), x = BB.pos.x + Math.cos(a) * r, z = BB.pos.z + Math.sin(a) * r; if (bbFree(x, z) && !bbCarAt(x, z, 1)) return [x, z]; } return BB.home; }
 function bbCuddle() {
   if (BB.st === 'pee') { bbSay('Un attimo: il BauBot è impegnato a fare la pipì di tasselli!', 2); return; }
   BB.st = 'cuddle'; BB.t = 2.2; BB.love = 1; BB.cud++; bbHearts(4); BB.yaw = Math.atan2(player.pos.x - BB.pos.x, player.pos.z - BB.pos.z);
@@ -3514,7 +3518,16 @@ interact.push({ bb: true, x: 0, z: 0, r: 2.3, label: () => 'coccolare il BauBot 
 const BB_IT = interact[interact.length - 1];
 function bbMove(tx, tz, spd, dt) {
   const dx = tx - BB.pos.x, dz = tz - BB.pos.z, d = Math.hypot(dx, dz); if (d < .05) return d;
-  const want = Math.atan2(dx, dz); let da = want - BB.yaw; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
+  // guarda avanti: se la direzione verso la meta passa in mezzo a un'auto (o a un muro) gira attorno, provando angoli sempre più larghi
+  BB_NEAR = vehicles.filter(v => !v.sunk && !v.micro && v !== player.car && Math.hypot(v.pos.x - BB.pos.x, v.pos.z - BB.pos.z) < 9);
+  let want = Math.atan2(dx, dz);
+  const look = Math.min(2.6, d), clear = a => { for (const k of [.6, 1.3, 2.1]) { if (k > look + .3) break; const x = BB.pos.x + Math.sin(a) * k, z = BB.pos.z + Math.cos(a) * k; if (bbCarAt(x, z, .55) || !bbFree(x, z)) return false; } return true; };
+  // deviazione decisa: la tiene finché resta libera (niente avanti e indietro), costeggiando sempre dallo stesso lato
+  if (BB.avoidT > 0 && clear(want)) { const back = BB.detour - want; if (Math.abs(Math.atan2(Math.sin(back), Math.cos(back))) < .4) BB.avoidT = 0; }
+  if (BB.avoidT > 0 && clear(BB.detour)) { BB.avoidT -= dt; want = BB.detour; }
+  else if (!clear(want)) { const sd = BB.side || 1; let found = false; for (const o of [.35, .7, 1.05, 1.4, 1.75, 2.1, 2.6, 3.1]) { if (clear(want + sd * o)) { want += sd * o; found = true; break; } } if (!found) for (const o of [.35, .7, 1.05, 1.4, 1.75]) if (clear(want - sd * o)) { want -= sd * o; BB.side = -sd; found = true; break; } if (!found) want += Math.PI * sd; BB.detour = want; BB.avoidT = .8; }
+  else { BB.avoidT = 0; if (Math.random() < dt * .3) BB.side = -(BB.side || 1); }
+  let da = want - BB.yaw; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283;
   BB.yaw += clamp(da, -dt * 4.5, dt * 4.5); const s = spd * Math.max(0, Math.cos(da)) * Math.min(1, d / 1.2);
   BB.sp += (s - BB.sp) * Math.min(1, dt * 5);
   const ox = BB.pos.x, oz = BB.pos.z; BB.pos.x += Math.sin(BB.yaw) * BB.sp * dt; BB.pos.z += Math.cos(BB.yaw) * BB.sp * dt;
@@ -4132,7 +4145,11 @@ function playerUpdate(dt) {
   else p.anim *= 1 - dt * 8;
   if (!(run && ml > .01)) p.energy = Math.min(1, p.energy + dt * .16);
   if (p.air && !p.ground) { p.pos.x += p.air.x * dt; p.pos.z += p.air.z * dt; }
-  { const dx = p.pos.x - x0, dz = p.pos.z - z0, n = Math.min(12, Math.max(1, Math.ceil(Math.hypot(dx, dz) / .25))); const pos = { x: x0, z: z0 }; for (let i = 0; i < n; i++) { pos.x += dx / n; pos.z += dz / n; collide(pos, .4, p.pos.y); } p.pos.x = pos.x; p.pos.z = pos.z; }
+  // finito per sbaglio dentro un edificio (sotto il tetto): i muri non trattengono più, si esce camminando in qualsiasi direzione
+  const trapped = roofsAt(x0, z0).some(b => p.pos.y < b.h - .6);
+  if (trapped && !p.trapped) say('Sei finito dentro un edificio: cammina verso l’esterno, i muri ti lasciano passare.', 4);
+  p.trapped = trapped;
+  if (!trapped) { const dx = p.pos.x - x0, dz = p.pos.z - z0, n = Math.min(12, Math.max(1, Math.ceil(Math.hypot(dx, dz) / .25))); const pos = { x: x0, z: z0 }; for (let i = 0; i < n; i++) { pos.x += dx / n; pos.z += dz / n; collide(pos, .4, p.pos.y); } p.pos.x = pos.x; p.pos.z = pos.z; }
   sportClamp(p);
   for (const o of [...vehicles, ...traffic]) { if (o.sunk) continue; const dx = p.pos.x - o.pos.x, dz = p.pos.z - o.pos.z, d = Math.hypot(dx, dz), R = (o.r || 1.1) + .6; if (d < R && d > .01 && p.pos.y < 1.6) { p.pos.x = o.pos.x + dx / d * R; p.pos.z = o.pos.z + dz / d * R; } }
   for (const pr of props) { if (pr.attached || pr.falling !== undefined) continue; const m = pr.mesh.position; const dx = p.pos.x - m.x, dz = p.pos.z - m.z, d = Math.hypot(dx, dz), R = pr.r + .35; if (d < R && d > .01 && p.pos.y < pr.h) { if (pr.heavy || pr.kind === 'pallet') { p.pos.x = m.x + dx / d * R; p.pos.z = m.z + dz / d * R; } else if (run && ml > .1) knock(pr, mx * 5, mz * 5, 3); else { p.pos.x = m.x + dx / d * R; p.pos.z = m.z + dz / d * R; } } }
@@ -4855,7 +4872,7 @@ const circles = missions.map(d => ({ id: d.id, mk: d.mk, x: d.pos[0], z: d.pos[1
 circles.push({ id: 'rebrand', mk: rebrandMk, x: REBRAND[0], z: REBRAND[1] });
 for (const c of circles) { const [a, b] = SHORT[c.id]; c.lbl = labelSprite(a, b, CIRCLE_INFO[c.id][2]); c.mk.add(c.lbl); }
 let tipT = 0, tipKey = '', rivalLinger = 0; const _v = new V3();
-function showTip(key, title, text, col) { if (tipKey === key) return; tipKey = key; const T2 = $('tip'); T2.innerHTML = ''; const b = document.createElement('b'); b.textContent = title; b.style.color = col; const s = document.createElement('span'); s.textContent = text; T2.append(b, s); T2.style.borderColor = col; T2.classList.add('on');  clearTimeout(T2._h); if (IS_MOB()) T2._h = setTimeout(() => T2.classList.remove('on'), 4500); }
+function showTip(key, title, text, col) { if (tipKey === key) return; tipKey = key; const T2 = $('tip'); T2.innerHTML = ''; const b = document.createElement('b'); b.textContent = title; b.style.color = col; const s = document.createElement('span'); s.textContent = text; T2.append(b, s); T2.style.borderColor = col; T2.classList.add('on');  clearTimeout(T2._h); if (IS_MOB()) T2._h = setTimeout(() => T2.classList.remove('on'), 8000); }
 function hideTip() { if (!tipKey) return; tipKey = ''; $('tip').classList.remove('on'); }
 function hintsUpdate(dt) {
   if (svcHold > 0) { svcHold -= dt; return; }
