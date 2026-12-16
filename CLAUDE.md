@@ -201,6 +201,15 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   (+$100): marmitta a forma di tassello montata sulla moto (`v.marm`, `userData.marm`), accelerazione ×2 (sgommata con fango/fumo
   e ritorni di fiamma), stacco ×√2 nella salita (salti alti il doppio). Resta per sempre su quella moto (localStorage `fc_marm`
   con gli indici di `MX.motos`); il power-up ricompare dopo 25 s per le altre moto.
+- `BauBot: il robot da foratura` — il BauBot vero di fischer (carro cingolato bianco con fascia rossa a frecce, 4 stabilizzatori
+  neri a fascia gialla, braccio robotico bianco, testa di foratura) che si comporta da cagnolino: `bbMake` (gruppi `tilt`/`body`,
+  `neck`/`elbow`/`head` = braccio come collo, orecchie nere da bracchetto `ears`, coda = tubo nero `tail`, piedi `legs`), stato in
+  `BB` (`st`: wander/beg/cuddle/eat/pee/fetch/return/sit/whine), `bbUpdate` dopo `marmUpdate`. Gira solo dentro `BOUND` (fuori dagli
+  edifici, `bbFree`), schiva i mezzi, il giocatore non lo attraversa. Con poco affetto (`BB.love`) viene a chiedere coccole (cuori);
+  E vicino = coccola (`bbCuddle`, voce `interact` con `bb: true`, mobile "Coccola"); R = tassello (`bbFeed`, mobile "Tassello"):
+  dopo 3 tasselli (o ogni 55-90 s) fa la pipì di tasselli alzando il cingolo sinistro (`tilt.rotation.z`, pool `BB_TAS`);
+  palla rossa `BB.ball` (`st`: hand/air/ground/mouth): si raccoglie passandoci sopra, T / mobile "Lancia" la lancia (`bbThrow`), lui
+  la riporta ai piedi; se finisce oltre il recinto si lamenta e dopo 12 s ne compare un'altra. Non sincronizzato in multiplayer.
 - Distanza visibile (`CULL`, `cullScan`, `cullUpdate`, prima di `frame`): gli oggetti con raggio ≤ 45 m oltre `cullCut(r)` =
   150 + 13·r metri (×0,75 su mobile) passano al layer 1 e non si disegnano (né ombre); edifici grandi, `InstancedMesh` e oggetti
   con `frustumCulled = false` restano sempre. Unità = figli della scena (scende nei gruppi più grandi di 45 m), centro seguito
@@ -269,6 +278,7 @@ python3 tests/parked_test.py   # furgoni Eni, camion del Rigatto, auto del Tulip
 python3 tests/roof_test.py     # salto sul tetto di un capannone, corsa e caduta dal bordo, urto in volo con capriola, mai dentro gli edifici
 python3 tests/mx_test.py       # pista da cross: dentro il campo, salti con moto/monster/auto, giro veloce senza lanci, Marmittassello, pozzanghere, giro cronometrato, mobile
 python3 tests/cull_test.py     # distanza visibile: meno draw call da fuori città, mezzo e oggetti vicini sempre visibili
+python3 tests/baubot_test.py   # BauBot: resta nel recinto, coccole, tasselli e pipì col cingolo alzato, riporta la palla, schiva i mezzi, mobile
 python3 tests/topple_test.py   # totem, cartelli e pali delle tettoie abbattibili (crollo della tettoia), palme del Corso in una fila
 python3 tests/ramps_test.py    # rampe lungo le strade e salto della rotonda del Corso
 python3 tests/viale_test.py    # Viale della Regione Veneto: attività vere e le 3 missioni della via
