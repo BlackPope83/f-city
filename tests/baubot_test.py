@@ -32,12 +32,22 @@ async def main():
         await pg.wait_for_function('__g.state.started', timeout=30000); await pg.wait_for_timeout(1500)
         res = {}
         # gira da solo per 25 s (simulati a passi): sempre dentro il recinto e mai dentro un edificio
+        # all'inizio: nasce lontano dal giocatore, con la palla in bocca, e non viene subito a disturbarlo
+        res['inizio'] = await pg.evaluate("""(()=>{const g=__g,B=g.BB,p=g.player,S=[p.pos.x,p.pos.z];const d0=Math.hypot(B.pos.x-S[0],B.pos.z-S[1]);const palla=B.ball.st;let disturba=0,minD=99;
+          const s0={pos:B.pos.clone(),yaw:B.yaw,st:B.st,love:B.love,play:B.play,tg:B.tg};for(let i=0;i<20*30;i++){g.bbUpdate(1/30);minD=Math.min(minD,Math.hypot(B.pos.x-p.pos.x,B.pos.z-p.pos.z));if(B.st==='beg'||B.ball.st==='ground'&&B.st==='return')disturba++}
+          Object.assign(B,{yaw:s0.yaw,st:s0.st,love:s0.love,play:s0.play,tg:s0.tg});B.pos.copy(s0.pos);B.ball.st='mouth';return {distanzaSpawn:+d0.toFixed(1),palla,fotogrammiDisturbo:disturba,distanzaMinima20s:+minD.toFixed(1)}})()""")
+        # quando ha voglia di giocare e il giocatore è vicino gli porta la palla, poi si lancia con T
+        res['gioco'] = await pg.evaluate("""(()=>{const g=__g,B=g.BB,p=g.player,b=B.ball;let ok=false;b.st='mouth';B.st='wander';B.love=1;B.pee=60;B.idle=0;
+          for(let k=0;k<40&&!ok;k++){const a=k*.7;p.pos.set(B.pos.x+Math.cos(a)*6,B.pos.y,B.pos.z+Math.sin(a)*6);ok=g.inPoly(p.pos.x,p.pos.z,g.BOUND)&&!g.blocked(p.pos.x,p.pos.z)}
+          B.play=5;let primaDelTempo=b.st;for(let i=0;i<100;i++)g.bbUpdate(1/30);primaDelTempo=b.st;let porta=false,inMano=false,t=0;
+          for(let i=0;i<900&&!inMano;i++){g.bbUpdate(1/30);if(B.st==='return'&&B.offer)porta=true;if(b.st==='hand')inMano=true;t=i}
+          return {primaDelTempo,portaLaPalla:porta,pallaInMano:inMano,secondi:+(t/30).toFixed(1),messaggio:document.getElementById('sub').textContent.slice(0,80)}})()""")
         res['giro'] = await pg.evaluate("""(()=>{const g=__g,B=g.BB;g.player.pos.set(B.pos.x+80,0,B.pos.z+80);let fuori=0,dentroEdifici=0,strada=0;const x0=B.pos.x,z0=B.pos.z;B.love=1;
           for(let i=0;i<1500;i++){g.bbUpdate(1/60);if(!g.inPoly(B.pos.x,B.pos.z,g.BOUND))fuori++;if(g.blocked(B.pos.x,B.pos.z))dentroEdifici++;strada=Math.max(strada,Math.hypot(B.pos.x-x0,B.pos.z-z0))}
           return {fuori,dentroEdifici,spostamentoMax:+strada.toFixed(1)}})()""")
         # vuole coccole: con poco affetto viene dal giocatore
         res['coccole'] = await pg.evaluate("""(async()=>{%s const g=__g,p=g.player,B=g.BB;B.st='wander';B.love=.1;B.idle=0;let ok=false;
-          for(let k=0;k<40&&!ok;k++){const a=k*.7;p.pos.set(B.pos.x+Math.cos(a)*8,B.pos.y,B.pos.z+Math.sin(a)*8);ok=g.inPoly(p.pos.x,p.pos.z,g.BOUND)&&!g.blocked(p.pos.x,p.pos.z)}
+          for(let k=0;k<40&&!ok;k++){const a=k*.7;p.pos.set(B.pos.x+Math.cos(a)*5.5,B.pos.y,B.pos.z+Math.sin(a)*5.5);ok=g.inPoly(p.pos.x,p.pos.z,g.BOUND)&&!g.blocked(p.pos.x,p.pos.z)}
           const d0=Math.hypot(p.pos.x-B.pos.x,p.pos.z-B.pos.z);g.bbUpdate(1/30);const st0=B.st;for(let i=0;i<240;i++)g.bbUpdate(1/30);const d1=Math.hypot(p.pos.x-B.pos.x,p.pos.z-B.pos.z);
           p.pos.set(B.pos.x+Math.sin(B.yaw)*1.8,B.pos.y,B.pos.z+Math.cos(B.yaw)*1.8);p.yaw=B.yaw+Math.PI;await fr(4);const lab=document.getElementById('prompt').innerHTML;g.bbCuddle();g.bbUpdate(1/30);const cuori=B.hearts.filter(h=>h.t>0).length;
           return {statoIniziale:st0,distanzaPrima:+d0.toFixed(1),distanzaDopo:+d1.toFixed(1),prompt:lab.slice(0,90),statoDopoCoccola:B.st,affetto:+B.love.toFixed(2),cuori}})()""" % FR)

@@ -205,11 +205,13 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   neri a fascia gialla, braccio robotico bianco, testa di foratura) che si comporta da cagnolino: `bbMake` (gruppi `tilt`/`body`,
   `neck`/`elbow`/`head` = braccio come collo, orecchie nere da bracchetto `ears`, coda = tubo nero `tail`, piedi `legs`), stato in
   `BB` (`st`: wander/beg/cuddle/eat/pee/fetch/return/sit/whine), `bbUpdate` dopo `marmUpdate`. Gira solo dentro `BOUND` (fuori dagli
-  edifici, `bbFree`), schiva i mezzi, il giocatore non lo attraversa. Con poco affetto (`BB.love`) viene a chiedere coccole (cuori);
+  edifici, `bbFree`), schiva i mezzi, il giocatore non lo attraversa. Nasce a 30-45 m dallo spawn con `BB.love` alto e la palla in
+  bocca: non disturba subito. Con poco affetto chiede coccole (cuori) solo se sei entro 7 m;
   E vicino = coccola (`bbCuddle`, voce `interact` con `bb: true`, mobile "Coccola"); R = tassello (`bbFeed`, mobile "Tassello"):
   dopo 3 tasselli (o ogni 55-90 s) fa la pipì di tasselli alzando il cingolo sinistro (`tilt.rotation.z`, pool `BB_TAS`);
-  palla rossa `BB.ball` (`st`: hand/air/ground/mouth): si raccoglie passandoci sopra, T / mobile "Lancia" la lancia (`bbThrow`), lui
-  la riporta ai piedi; se finisce oltre il recinto si lamenta e dopo 12 s ne compare un'altra. Non sincronizzato in multiplayer.
+  palla rossa `BB.ball` (`st`: hand/air/ground/mouth): quando ha voglia di giocare (`BB.play` scaduto, ogni 30-50 s) e sei entro
+  15 m te la porta lui ai piedi (`BB.offer`); si raccoglie passandoci sopra, T / mobile "Lancia" la lancia (`bbThrow`), lui la riporta
+  ai piedi; una palla lasciata a terra se la va a riprendere; se finisce oltre il recinto si lamenta e dopo 12 s ne compare un'altra. Non sincronizzato in multiplayer.
 - Distanza visibile (`CULL`, `cullScan`, `cullUpdate`, prima di `frame`): gli oggetti con raggio ≤ 45 m oltre `cullCut(r)` =
   150 + 13·r metri (×0,75 su mobile) passano al layer 1 e non si disegnano (né ombre); edifici grandi, `InstancedMesh` e oggetti
   con `frustumCulled = false` restano sempre. Unità = figli della scena (scende nei gruppi più grandi di 45 m), centro seguito

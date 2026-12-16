@@ -3405,7 +3405,7 @@ function inputAxes() { let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS 
    da bracchetto, il tubo nero dietro è la coda. Gira dentro il recinto fiscer (BOUND), chiede coccole (E), mangia tasselli (R),
    riporta la palla (T la lancia) e fa la pipì di tasselli alzando il cingolo. Non fa niente a nessuno. */
 const BB_LINES = { cuddle: ['Bip bip! Il BauBot scodinzola il cavo.', 'Il BauBot fa le fusa… a 24 volt.', 'Brrrr! Il BauBot si gode le grattatine sul braccio.', 'Il BauBot si sdraia sui cingoli: pancia all’aria!'], eat: ['Crunch! Un tassello SX, il suo preferito.', 'Gnam! Il BauBot mastica il tassello con la punta del trapano.', 'Slurp! Tassello nylon, ottima annata.', 'Il BauBot ne vorrebbe un altro… Bau!'], pee: ['Il BauBot alza il cingolo… e fa la pipì di tasselli!', 'Pssss… una pioggia di tasselli sul piazzale!', 'Marcato il territorio: tasselli dappertutto!'], npc: ['Che carino il BauBot!', 'Chi è un bravo robot?', 'Ehi, quelli sono i miei tasselli!', 'Un cane che fora: mai visto!', 'Bau bau bip!'] };
-const BB = { st: 'wander', t: 0, tg: null, yaw: 0, sp: 0, love: .3, food: 0, pee: 50, lift: 0, legs: 0, wag: 0, ate: 0, cud: 0, pick: 0, out: 0, stuck: 0, last: new V3(), pos: new V3(), tread: 0, hearts: [], hi: 0, bark: 0, nearT: 0, thrown: false };
+const BB = { st: 'wander', t: 0, tg: null, yaw: 0, sp: 0, love: .85, food: 0, pee: 50, play: 25, offer: false, lift: 0, legs: 0, wag: 0, ate: 0, cud: 0, pick: 0, out: 0, stuck: 0, last: new V3(), pos: new V3(), tread: 0, hearts: [], hi: 0, bark: 0, nearT: 0, thrown: false };
 const BB_W = .82, BB_R = .95;
 function bbTreadTex() { return ctex(64, 16, (c, w, h) => { c.fillStyle = '#1c1c1e'; c.fillRect(0, 0, w, h); c.fillStyle = '#3a3a3e'; for (let i = 0; i < 8; i++) c.fillRect(i * 8 + 1, 0, 4, h); }, 4, 1); }
 function bbMake() {
@@ -3471,10 +3471,12 @@ function bbMake() {
   return root;
 }
 BB.m = bbMake(); scene.add(BB.m);
-{ let [x, z] = [SPAWN[0] + 5, SPAWN[1] + 4]; if (!inPoly(x, z, BOUND)) [x, z] = SPAWN; [x, z] = freeSpot(x, z); BB.pos.set(x, groundH(x, z), z); BB.home = [x, z]; BB.m.position.copy(BB.pos); }
+// nasce lontano dal giocatore (30-45 m dallo spawn, in uno spazio libero del recinto): non lo disturba subito
+{ let [x, z] = freeSpot(SPAWN[0] + 5, SPAWN[1] + 4); for (let k = 0; k < 120; k++) { const a = k * 2.399, r = 30 + (k % 4) * 5, X = SPAWN[0] + Math.cos(a) * r, Z = SPAWN[1] + Math.sin(a) * r; let ok = inPoly(X, Z, BOUND); for (let j = 0; j < 8 && ok; j++) if (!inPoly(X + Math.cos(j * .785) * 3, Z + Math.sin(j * .785) * 3, BOUND) || blocked(X + Math.cos(j * .785) * 3, Z + Math.sin(j * .785) * 3)) ok = false; if (ok) { x = X; z = Z; break; } } BB.pos.set(x, groundH(x, z), z); BB.home = [x, z]; BB.m.position.copy(BB.pos); }
 // la palla della fiscer: rossa con una fascia bianca
 BB.ball = { m: new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), lam({ map: ctex(64, 32, (c, w, h) => { c.fillStyle = '#d50c2f'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(0, h * .42, w, h * .16); }) })), p: new V3(), v: new V3(), st: 'ground', t: 0 };
-BB.ball.m.castShadow = true; scene.add(BB.ball.m); BB.ball.p.set(BB.pos.x + 1.4, .13, BB.pos.z - .8); BB.ball.m.position.copy(BB.ball.p);
+// la palla ce l'ha lui in bocca: quando ha voglia di giocare la porta al giocatore
+BB.ball.st = 'mouth'; BB.ball.m.castShadow = true; scene.add(BB.ball.m); BB.ball.p.set(BB.pos.x + 1.4, .13, BB.pos.z - .8); BB.ball.m.position.copy(BB.ball.p);
 // tasselli (pipì e pappa): pool di mesh grigie, cadono e restano a terra per un po'
 const BB_TAS = []; { const gT = new THREE.CylinderGeometry(.028, .02, .12, 7), mT = lam({ color: 0x9c9fa3 }); for (let k = 0; k < 36; k++) { const m = new THREE.Mesh(gT, mT); m.visible = false; scene.add(m); BB_TAS.push({ m, p: new V3(), v: new V3(), life: 0, ground: false, food: false }); } }
 let bbTasI = 0;
@@ -3503,7 +3505,7 @@ function bbFeed() {
   if (BB.food >= 3) BB.pee = Math.min(BB.pee, 4);
 }
 function bbThrow() {
-  const b = BB.ball; if (b.st !== 'hand') { if (b.st === 'mouth') bbSay('La palla ce l’ha il BauBot: aspetta che te la riporti!', 2); else bbSay('La palla è a terra: raccoglila passandoci sopra.', 2); return; }
+  const b = BB.ball; if (b.st !== 'hand') { if (b.st === 'mouth') { if (BB.st !== 'return' && BB.st !== 'fetch') BB.play = 0; bbSay('La palla ce l’ha il BauBot: avvicinati e te la porta!', 2); } else bbSay('La palla è a terra: raccoglila passandoci sopra.', 2); return; }
   const a = player.drillOut ? camYaw : player.yaw, up = .35 + Math.max(0, camPitch) * .4;
   b.st = 'air'; b.t = 0; b.v.set(Math.sin(a) * 12, 5 + up * 4, Math.cos(a) * 12); player.kick = .3; BB.thrown = true; sfx('boing');
   if (BB.st !== 'pee') { BB.st = 'fetch'; BB.t = 0; tone(990, .08, 'square', .08); tone(1320, .1, 'square', .08, .09); }
@@ -3521,7 +3523,7 @@ function bbMove(tx, tz, spd, dt) {
   return d;
 }
 function bbUpdate(dt) {
-  const U = BB.m.userData, b = BB.ball, P = player.pos; BB.t -= dt; BB.love = Math.max(0, BB.love - dt / 70); BB.pee -= dt;
+  const U = BB.m.userData, b = BB.ball, P = player.pos; BB.t -= dt; BB.love = Math.max(0, BB.love - dt / 70); BB.pee -= dt; BB.play -= dt;
   const pd = Math.hypot(P.x - BB.pos.x, P.z - BB.pos.z), onFoot = !player.car && !player.ride;
   // E coccola solo se il personaggio guarda il BauBot (così non ruba il tasto a chi vuole salire su un mezzo lì accanto)
   const facing = pd < .01 || (Math.sin(player.yaw) * (BB.pos.x - P.x) + Math.cos(player.yaw) * (BB.pos.z - P.z)) / pd > .4;
@@ -3547,20 +3549,22 @@ function bbUpdate(dt) {
   if (st === 'fetch') {
     if (b.st === 'hand') BB.st = 'wander';
     else if (b.st === 'mouth') BB.st = 'return';
-    else { const inB = inPoly(b.p.x, b.p.z, BOUND); const d = bbMove(b.p.x, b.p.z, 6.5, dt); moving = 1; if (d < .75 && b.p.y < .9) { b.st = 'mouth'; BB.st = 'return'; tone(520, .06, 'square', .08); } else if (!inB && BB.out > 1.5) { BB.st = 'whine'; BB.t = 2.5; BB.out = 0; bbSay('Uuuh… la palla è oltre la recinzione: il BauBot non può uscire.', 2.5); } }
+    else { const inB = inPoly(b.p.x, b.p.z, BOUND); const d = bbMove(b.p.x, b.p.z, 6.5, dt); moving = 1; if (d < .75 && b.p.y < .9) { b.st = 'mouth'; BB.st = BB.thrown === 'keep' ? 'wander' : 'return'; if (BB.thrown === 'keep') BB.thrown = false; tone(520, .06, 'square', .08); } else if (!inB && BB.out > 1.5) { BB.st = 'whine'; BB.t = 2.5; BB.out = 0; bbSay('Uuuh… la palla è oltre la recinzione: il BauBot non può uscire.', 2.5); } }
   } else if (st === 'return') {
     const d = bbMove(P.x, P.z, 5.5, dt); moving = 1;
-    if (d < 1.6 || BB.t < -25) { b.st = 'ground'; b.p.copy(bbHead()); b.v.set(Math.sin(BB.yaw) * .8, 1, Math.cos(BB.yaw) * .8); b.t = .7; BB.thrown = 'back'; BB.st = 'sit'; BB.t = 1.6; BB.love = Math.min(1, BB.love + .2); tone(700, .07, 'square', .08); tone(900, .09, 'square', .08, .1); }
+    if (!onFoot && BB.offer || BB.offer && pd > 22) { BB.st = 'wander'; BB.offer = false; BB.play = rnd(15, 30); }
+    else if (d < 1.6 || BB.t < -25) { if (BB.offer) bbSay('Il BauBot ti lascia la palla ai piedi e scodinzola: vuole giocare! ' + (document.body.classList.contains('mobile') ? 'Raccoglila e tocca Lancia.' : 'Raccoglila e premi T per lanciarla.'), 3.5); const wasOffer = BB.offer; BB.offer = false; BB.play = rnd(30, 50); b.st = 'ground'; b.p.copy(bbHead()); b.v.set(Math.sin(BB.yaw) * .8, 1, Math.cos(BB.yaw) * .8); b.t = .7; BB.thrown = wasOffer ? false : 'back'; BB.st = 'sit'; BB.t = 1.6; BB.love = Math.min(1, BB.love + .2); tone(700, .07, 'square', .08); tone(900, .09, 'square', .08, .1); }
   } else if (st === 'whine') { if (BB.t <= 0) BB.st = 'wander'; BB.out = 0; }
   else if (st === 'cuddle' || st === 'eat' || st === 'sit') { if (BB.t <= 0) BB.st = 'wander'; }
   else if (st === 'pee') { if (BB.t <= 0) { BB.st = 'wander'; BB.pee = rnd(55, 90); BB.food = 0; } }
   else if (st === 'beg') {
-    if (!onFoot || pd > 18) BB.st = 'wander'; else { const d = bbMove(P.x, P.z, 3.4, dt); moving = d > 1.9; if (d < 1.9) BB.sp *= .8; if (BB.love > .6) BB.st = 'wander'; }
+    if (!onFoot || pd > 11) BB.st = 'wander'; else { const d = bbMove(P.x, P.z, 3.4, dt); moving = d > 1.9; if (d < 1.9) BB.sp *= .8; if (BB.love > .6) BB.st = 'wander'; }
     if (BB.nearT <= 0 && pd < 3) { BB.nearT = 6; bbSay('Il BauBot ti guarda con gli occhioni: vuole una coccola (E)!', 2.5); }
   } else {
     if ((b.st === 'air' || b.st === 'ground') && BB.thrown === true && inPoly(b.p.x, b.p.z, BOUND)) BB.st = 'fetch';
-    else if (onFoot && pd < 14 && BB.love < .45) BB.st = 'beg';
-    else if (onFoot && pd < 16 && b.st === 'ground' && !BB.thrown && b.t > 4 && Math.hypot(b.p.x - P.x, b.p.z - P.z) > 3 && inPoly(b.p.x, b.p.z, BOUND)) { BB.st = 'fetch'; BB.thrown = true; }
+    else if (onFoot && pd < 7 && BB.love < .45) BB.st = 'beg';
+    else if (onFoot && pd < 15 && b.st === 'mouth' && BB.play <= 0) { BB.st = 'return'; BB.offer = true; BB.t = 0; tone(990, .08, 'square', .08); tone(1320, .1, 'square', .08, .09); }
+    else if (b.st === 'ground' && !BB.thrown && b.t > 6 && Math.hypot(b.p.x - P.x, b.p.z - P.z) > 4 && inPoly(b.p.x, b.p.z, BOUND)) { BB.st = 'fetch'; BB.thrown = 'keep'; }
     else { if (!BB.tg || BB.t < -14) { BB.tg = bbPick(); BB.t = 0; BB.stuck = 0; BB.last.copy(BB.pos); }
       if (BB.idle > 0) { BB.idle -= dt; BB.sp *= .9; } else { const d = bbMove(BB.tg[0], BB.tg[1], 2.2, dt); moving = 1; BB.stuck += dt; if (BB.stuck > 2.5) { if (BB.pos.distanceTo(BB.last) < .8) BB.tg = bbPick(); BB.stuck = 0; BB.last.copy(BB.pos); } if (d < 1 || BB.out > 1) { BB.tg = null; BB.out = 0; BB.idle = rnd(1.5, 5); } } }
   }
