@@ -223,6 +223,7 @@ body.mobile #lbPanel{max-height:88vh}body.mobile #lbPanel .lb{padding:10px 12px}
       <div><kbd>F</kbd>sul muletto: alza / abbassa forche</div>
       <div><kbd>Clic / V</kbd>fora · avvita</div>
       <div><kbd>H</kbd>clacson · <kbd>M</kbd>radio</div>
+      <div><kbd>T</kbd>tassello a BauBot · <kbd>G</kbd>lancia la palla</div>
       <div><kbd>1 2 3</kbd>saluta gli altri giocatori</div>
     </div>
     <div class="keys tkeys">
@@ -2794,7 +2795,7 @@ function trailersUpdate(dt) {
     if (pressed.KeyG) { if (v.trailer) trailerUnhook(v); else if (n) trailerHook(v, n.t); else say('Nessun rimorchio dietro: fai retromarcia sotto il perno di un semirimorchio.', 2.5); }
     else if (n && n.d < 1.2 && sp < .5 && Math.abs(sp) < 4 && v.unhooked !== n.t) trailerHook(v, n.t);
     else if (n && trlHintT <= 0 && !v.unhooked) { trlHintT = 6; say('Retromarcia sotto il rimorchio per agganciarlo' + (document.body.classList.contains('mobile') ? '' : ' (o premi G)') + '.', 2.5); }
-  } else if (pressed.KeyG) say('Solo i trattori stradali del Rigatto agganciano i rimorchi.', 2);
+  } else if (pressed.KeyG && v) say('Solo i trattori stradali del Rigatto agganciano i rimorchi.', 2);
   for (const t of TRAILERS) {
     const h = t.hooked; if (!h) continue;
     const P = tFwd(h.a, TRL.FW, h.pos), A = tFwd(t.a, TRL.AX, t.pos), q = new V3(A[0], 0, A[1]), old = t.pos.clone();
@@ -3379,7 +3380,9 @@ if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('mobile'
     { k: 'Digit1', label: () => 'Ciao!', show: () => MP.online > 0 && !player.car && !player.drillOut },
     { k: 'KeyM', label: () => 'Radio', show: () => !!player.car },
     { k: 'KeyQ', label: () => 'Esci', show: () => SPORT.on },
-    { k: 'KeyQ', label: () => PAINT.quitAt > performance.now() ? 'Conferma' : 'Abbandona', show: () => PAINT.on && !player.car }
+    { k: 'KeyQ', label: () => PAINT.quitAt > performance.now() ? 'Conferma' : 'Abbandona', show: () => PAINT.on && !player.car },
+    { k: 'KeyT', label: () => 'Tassello', show: () => !player.car && !player.ride && Math.hypot(BAU.pos.x - player.pos.x, BAU.pos.z - player.pos.z) < 3.2 },
+    { k: 'KeyG', label: () => 'Palla', show: () => BALL.state === 'player' && !player.car && !player.ride && !player.drillOut }
   ];
   for (const d of BTN) { const b = document.createElement('button'); b.dataset.k = d.k; if (d.main) b.className = 'main'; $(d.left ? 'btnsL' : 'btns').append(b); d.el = b; }
   window.mobileButtons = () => { document.body.classList.toggle('incar', !!player.car); for (const d of BTN) { const on = state.started && d.show(); d.el.style.display = on ? '' : 'none'; if (on) { const t = d.label(); if (d.el.textContent !== t) d.el.textContent = t; } } };
@@ -3939,6 +3942,7 @@ function playerUpdate(dt) {
   if (p.swim) { U.armL.rotation.x = -2.5 + Math.sin(p.anim * 2) * 1.2; U.armR.rotation.x = -2.5 - Math.sin(p.anim * 2) * 1.2; }
   if (p.kick > 0) { U.legR.rotation.x = -1.4 * Math.sin(p.kick / .35 * Math.PI); }
   bendLimbs(U, !p.ground && !p.swim); fieraPose(U); sportPose(U);
+  if (p.throwT > 0) { p.throwT -= dt; U.armR.rotation.set(-2.9 * (p.throwT / .35) - .3, 0, 0); U.elbows[1].rotation.x = -.2; }
   if (p.boost > 0) p.boost -= dt;
   // prompts
   let pr = null; if (!p.car) { for (const it of interact) if (Math.hypot(it.x - p.pos.x, it.z - p.pos.z) < it.r) { pr = 'Premi <kbd>E</kbd> per ' + (typeof it.label === 'function' ? it.label() : it.label); break; } if (!pr) for (const v of vehicles) if (!v.sunk && Math.hypot(v.pos.x - p.pos.x, v.pos.z - p.pos.z) < (v.micro ? 2.6 : 4.2)) { pr = 'Premi <kbd>E</kbd> per ' + (v.verb || 'salire') + ': ' + v.name; break; }
@@ -5293,6 +5297,215 @@ function mensaUpdate(dt) {
   if (MENSA.t <= 0) mensaEnd(false);
 }
 
+/* ---------- BauBot: il robot da cantiere fischer… che si comporta come un cagnolino ----------
+   Cingoli al posto delle zampe, braccio con trapano come muso, LiDAR come occhi, antenna-coda, orecchie nere da bracchetto.
+   Gira dentro il recinto fischer, chiede coccole (E), mangia tasselli (T), fa la pipì di tasselli alzando il cingolo,
+   riporta la palla (G per lanciarla; la palla è nella sua cuccia). */
+T.bauSide = ctex(256, 96, (g, w, h) => { g.fillStyle = '#d50c2f'; g.fillRect(0, 0, w, h); drawLogo(g, 14, 36, 30, '#fff', '#3c3c3b'); g.fillStyle = '#fff'; g.font = 'bold 40px Arial'; g.textBaseline = 'middle'; g.fillText('BauBot', 14, 72); });
+T.heart = ctex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#ff4f8a'; g.beginPath(); g.moveTo(32, 56); g.bezierCurveTo(4, 36, 6, 8, 32, 20); g.bezierCurveTo(58, 8, 60, 36, 32, 56); g.fill(); });
+const BAU_LINES = {
+  cuddle: ['Bzzt! Coccole ricevute. Precisione d’affetto: ±1 mm.', 'Wuff! Ancora dietro il LiDAR, lì dove non arrivo!', 'Questa sì che è una fissazione… di affetto.', 'Mi hai fatto girare il braccio a 360 gradi dalla gioia!', 'Bau! Oggi niente forature: solo coccole.'],
+  eat: ['Gnam! Un DuoPower: croccante fuori, espandente dentro.', 'Gnam gnam! Questo SX Plus sa di muro pieno.', 'Crunch! Un FAZ II Plus: proteine strutturali.', 'Slurp! Tassello per cartongesso: leggero, ideale a merenda.'],
+  full: 'Bzzt… contenitore tasselli al 100%. Devo fare un giretto…',
+  pee: 'BauBot alza il cingolo e fa la pipì… di tasselli! Raccoglili: si riciclano.',
+  ball: ['Ancora! Ancora!', 'Bau! Di nuovo!', 'Palla trovata!', 'Lanciala lontano!'],
+  out: 'La palla è uscita dal recinto Fiscer: BauBot non può uscire. Te ne lancia un’altra dalla cuccia!'
+};
+function bauBody() {
+  const g = new THREE.Group(), B = new THREE.Group(); g.add(B);
+  const red = lam({ color: RED }), grey = lam({ color: 0x5b5e63 }), dark = lam({ color: 0x232427 }), light = lam({ color: 0xdcdfe2 }), black = lam({ color: 0x121212 }), glow = lam({ color: 0x7fe7ff, emissive: 0x2aa9c4 });
+  const add = (geo, m, x, y, z, par = B, sh = true) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = sh; par.add(me); return me; };
+  const wheels = [];
+  for (const sx of [-1, 1]) { // crawler tracks
+    add(rbox(.22, .3, 1.12, .13), dark, sx * .36, .16, 0);
+    for (let k = 0; k < 4; k++) { const w = add(new THREE.CylinderGeometry(.085, .085, .04, 12), grey, sx * .48, .16, -.39 + k * .26, B, false); w.rotation.z = Math.PI / 2; wheels.push(w); }
+    for (let k = 0; k < 9; k++) add(new THREE.BoxGeometry(.23, .025, .05), black, sx * .36, .315, -.5 + k * .125, B, false); // track ribs
+  }
+  add(rbox(.6, .3, .98, .06), red, 0, .44, 0); // chassis
+  add(rbox(.56, .05, .9, .02), grey, 0, .615, 0);
+  for (const sx of [-1, 1]) { const s = add(new THREE.PlaneGeometry(.62, .23), lam({ map: T.bauSide }), sx * .302, .44, .02, B, false); s.rotation.y = sx * Math.PI / 2; }
+  for (const [x, z] of [[-.27, .47], [.27, .47], [-.27, -.47], [.27, -.47]]) { add(new THREE.CylinderGeometry(.045, .045, .06, 10), black, x, .64, z, B, false); add(new THREE.CylinderGeometry(.025, .025, .065, 8), glow, x, .64, z, B, false); } // LiDAR
+  add(new THREE.CylinderGeometry(.13, .12, .14, 14), grey, 0, .69, -.26); add(new THREE.CylinderGeometry(.135, .135, .03, 14), red, 0, .77, -.26); // anchor container
+  const beacon = add(new THREE.CylinderGeometry(.05, .05, .09, 10), lam({ color: 0xffa21a, emissive: 0x6a3a00 }), .2, .68, .3, B, false);
+  // tail = antenna
+  const tail = new THREE.Group(); tail.position.set(0, .62, -.48); B.add(tail);
+  const ant = add(new THREE.CylinderGeometry(.012, .016, .5, 6), dark, 0, .25, 0, tail, false); void ant; add(new THREE.SphereGeometry(.04, 10, 8), red, 0, .5, 0, tail, false); tail.rotation.x = -.5;
+  // neck: lifting column + turret
+  add(new THREE.BoxGeometry(.16, .42, .16), light, 0, .82, .28); add(new THREE.CylinderGeometry(.13, .14, .08, 16), grey, 0, 1.05, .28);
+  // dust hose
+  const hose = add(new THREE.TorusGeometry(.2, .03, 6, 14, Math.PI * 1.1), dark, .1, .86, .36, B, false); hose.rotation.y = Math.PI / 2; hose.rotation.z = -.4;
+  // head (robot wrist) on a pivot
+  const H = new THREE.Group(); H.position.set(0, 1.12, .3); B.add(H);
+  add(rbox(.32, .26, .38, .08), light, 0, .02, .16, H);
+  add(new THREE.BoxGeometry(.33, .05, .3), red, 0, .1, .15, H, false);
+  for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(.058, .058, .03, 16), black, sx * .085, .04, .35, H, false).rotation.x = Math.PI / 2; add(new THREE.CylinderGeometry(.03, .03, .035, 12), glow, sx * .085, .045, .356, H, false).rotation.x = Math.PI / 2; }
+  add(new THREE.CylinderGeometry(.055, .06, .12, 12), dark, 0, -.05, .38, H, false).rotation.x = Math.PI / 2; // chuck = nose
+  const bit = add(new THREE.CylinderGeometry(.012, .012, .16, 6), lam({ color: 0xc8cbd0 }), 0, -.05, .51, H, false); bit.rotation.x = Math.PI / 2;
+  const jaw = new THREE.Group(); jaw.position.set(0, -.11, .2); H.add(jaw); add(new THREE.BoxGeometry(.2, .035, .22), dark, 0, 0, .1, jaw, false);
+  // black floppy beagle ears
+  const ears = [];
+  for (const sx of [-1, 1]) { const E = new THREE.Group(); E.position.set(sx * .165, .1, .1); H.add(E); const ear = add(cg('bauEar', () => { const s = new THREE.CapsuleGeometry(.07, .2, 4, 10); s.scale(.35, 1, 1); return s; }), black, sx * .02, -.15, 0, E, false); ear.rotation.x = .1; ears.push(E); }
+  g.scale.setScalar(1.1);
+  g.userData = { B, H, jaw, tail, ears, wheels, beacon };
+  return g;
+}
+const BAU = { pos: new V3(), yaw: 0, state: 'wander', t: 0, tgt: null, happy: .5, hunger: .4, eaten: 0, peeT: -1, cd: 0, bubble: null, bubT: 0, anim: 0, roll: 0, hop: 0, wag: 0, chew: 0, dodge: new V3(), lastLine: -1, said: {} };
+const BALL = { state: 'kennel', pos: new V3(), vel: new V3(), mesh: null, outT: 0, lostT: 0 };
+const TPILE = [];
+{
+  const e = edgeToward(CW.entr, [CU, SU]); const [kx, kz] = onEdge(e, e.L * .55, 9.5); BAU.kennel = [kx, kz];
+  // kennel (cuccia) with sign and bowl
+  const k = new THREE.Group(); k.position.set(kx, 0, kz); k.rotation.y = e.ang; scene.add(k);
+  const white = lam({ color: 0xf2f2f0 }), red = lam({ color: RED });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.3), white); body.position.y = .55; body.castShadow = true; k.add(body);
+  const roofShape = new THREE.Shape(); roofShape.moveTo(-.9, 0); roofShape.lineTo(0, .65); roofShape.lineTo(.9, 0); roofShape.lineTo(-.9, 0);
+  const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(roofShape, { depth: 1.5, bevelEnabled: false }), red); roof.position.set(0, 1.1, -.75); roof.castShadow = true; k.add(roof);
+  const door = new THREE.Mesh(new THREE.CircleGeometry(.36, 20, 0, Math.PI), lam({ color: 0x1b1b1e })); door.position.set(0, .2, .652); k.add(door);
+  const doorB = new THREE.Mesh(new THREE.PlaneGeometry(.72, .2), lam({ color: 0x1b1b1e })); doorB.position.set(0, .1, .652); k.add(doorB);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(.9, .34), lam({ map: T.bauSide })); sg.position.set(0, 1.4, .76); sg.rotation.x = -.1; k.add(sg);
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(.22, .17, .12, 16), red); bowl.position.set(.95, .06, .55); k.add(bowl);
+  for (let i = 0; i < 6; i++) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .1, 6), lam({ color: 0x9a9da2 })); t.rotation.z = 1.4; t.position.set(.95 + rnd(-.1, .1), .14, .55 + rnd(-.1, .1)); t.rotation.y = rnd(0, 3); k.add(t); }
+  addPolyCol([[-.75, -.65], [.75, -.65], [.75, .65], [-.75, .65]].map(([x, z]) => { const p = new V3(x, 0, z).applyAxisAngle(new V3(0, 1, 0), e.ang); return [kx + p.x, kz + p.z]; }), 1.3);
+  BAU.kball = onEdge(e, e.L * .55 - 1.2, 10.9); BAU.home = onEdge(e, e.L * .55, 11.6);
+  // the bot
+  BAU.mesh = bauBody(); BAU.U = BAU.mesh.userData; scene.add(BAU.mesh); BAU.pos.set(BAU.home[0], 0, BAU.home[1]); BAU.yaw = e.ang;
+  // the ball
+  BALL.mesh = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), lam({ color: RED, emissive: 0x330000 })); BALL.mesh.castShadow = true;
+  const stripe = new THREE.Mesh(new THREE.TorusGeometry(.13, .018, 6, 20), lam({ color: 0xffffff })); BALL.mesh.add(stripe); scene.add(BALL.mesh); BALL.pos.set(BAU.kball[0], .13, BAU.kball[1]);
+  interact.unshift({ get x() { return BALL.pos.x; }, get z() { return BALL.pos.z; }, get r() { return BALL.state === 'kennel' && !player.car ? 1.8 : 0; }, label: 'prendere la palla di BauBot', act: () => { BALL.state = 'player'; sfx('pick'); help('Hai la palla! Premi <kbd>G</kbd> (o <kbd>Palla</kbd>) per lanciarla: BauBot te la riporta.', 5); } });
+  interact.unshift({ get x() { return BAU.pos.x; }, get z() { return BAU.pos.z; }, get r() { return !player.car && BAU.state !== 'pee' ? 2.4 : 0; }, label: () => 'coccolare BauBot' + (BAU.hunger > .6 ? ' (ha fame: T per un tassello)' : ''), act: bauCuddle });
+}
+function bauSay(txt, t = 2.6) { if (BAU.bubble) scene.remove(BAU.bubble); BAU.bubble = textSprite(txt, 'rgba(255,255,255,.95)', '#1b1446', 320, 72, 'bold 32px Arial'); BAU.bubble.scale.multiplyScalar(.5); scene.add(BAU.bubble); BAU.bubT = t; }
+function bauLine(kind) { const a = BAU_LINES[kind]; const i = ((BAU.said[kind] = (BAU.said[kind] || 0) + 1) * 3) % a.length; return a[i]; }
+const HEARTS = [];
+function bauHearts(n) { for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.heart, transparent: true, depthWrite: false })); s.scale.set(.35, .35, 1); s.position.set(BAU.pos.x + rnd(-.3, .3), 1.5 + rnd(0, .3), BAU.pos.z + rnd(-.3, .3)); scene.add(s); HEARTS.push({ s, t: 1.6 + i * .15, vx: rnd(-.3, .3), vz: rnd(-.3, .3) }); } }
+function bauFaceTo(x, z) { BAU.yaw = Math.atan2(x - BAU.pos.x, z - BAU.pos.z); }
+function bauCuddle() {
+  if (BAU.state === 'pee') return;
+  BAU.state = 'cuddle'; BAU.t = 2.6; BAU.hop = .45; BAU.happy = Math.min(1, BAU.happy + .3); BAU.cd = 0; bauFaceTo(player.pos.x, player.pos.z);
+  bauHearts(5); bauSay(['Bau!', 'Wuff!', 'Bzz-bau!', 'Ancora!'][BAU.said.c = ((BAU.said.c || 0) + 1) % 4]); say('BauBot: «' + bauLine('cuddle') + '»', 4);
+  tone(740, .08, 'triangle', .12); tone(988, .1, 'triangle', .12, .1);
+  if (!BAU.firstCuddle) { BAU.firstCuddle = 1; cash(25); help('BauBot ti adora! <kbd>T</kbd> dagli un tassello · <kbd>G</kbd> lancia la palla (prendila nella sua cuccia).', 6); }
+}
+function bauFeed() {
+  if (BAU.state === 'pee' || player.car) return;
+  if (BAU.eaten >= 4) { bauSay('Pieno!'); say('BauBot: «' + BAU_LINES.full + '»', 3.5); if (BAU.peeT < 0) BAU.peeT = 2; return; }
+  const t = new THREE.Mesh(cg('tassello', () => new THREE.CylinderGeometry(.03, .03, .14, 8)), lam({ color: 0x9a9da2 })); t.position.set(player.pos.x, 1.3, player.pos.z); scene.add(t);
+  BAU.toss = { m: t, t: 0, from: t.position.clone() }; BAU.state = 'eat'; BAU.t = 1.4; bauFaceTo(player.pos.x, player.pos.z); sfx('pick');
+}
+function bauThrow() {
+  if (BALL.state !== 'player' || player.car) return;
+  const dir = new V3(Math.sin(camYaw), 0, Math.cos(camYaw)); player.yaw = camYaw; player.throwT = .35;
+  BALL.pos.set(player.pos.x + dir.x * .5, 1.55, player.pos.z + dir.z * .5); BALL.vel.copy(dir).multiplyScalar(12.5); BALL.vel.y = 6.5; BALL.state = 'air'; BALL.outT = 0; BALL.lostT = 0;
+  tone(520, .05, 'square', .08); if (!['pee', 'eat'].includes(BAU.state)) { BAU.state = 'fetch'; bauSay('Palla!', 1.5); }
+}
+function bauStep(dt, tx, tz, spd, stopAt = .3) {
+  const dx = tx - BAU.pos.x, dz = tz - BAU.pos.z, d = Math.hypot(dx, dz); if (d <= stopAt) return d;
+  const st = Math.min(d - stopAt, spd * dt), nx = BAU.pos.x + dx / d * st, nz = BAU.pos.z + dz / d * st;
+  let ta = Math.atan2(dx, dz), da = ta - BAU.yaw; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; BAU.yaw += da * Math.min(1, dt * 6);
+  if (!inPoly(nx, nz, BOUND)) { BAU.blocked = (BAU.blocked || 0) + dt; return d; } // never leaves the fischer fence
+  BAU.blocked = 0; const ox = BAU.pos.x, oz = BAU.pos.z; BAU.pos.x = nx; BAU.pos.z = nz; collide(BAU.pos, .55);
+  BAU.moved = Math.hypot(BAU.pos.x - ox, BAU.pos.z - oz); BAU.anim += BAU.moved * 3; return d;
+}
+function bauUpdate(dt) {
+  if (!state.started) return;
+  if (pressed.KeyT && Math.hypot(BAU.pos.x - player.pos.x, BAU.pos.z - player.pos.z) < 3.2) bauFeed();
+  if (pressed.KeyG) bauThrow();
+  const U = BAU.U, onFoot = !player.car && !player.ride, dP = Math.hypot(player.pos.x - BAU.pos.x, player.pos.z - BAU.pos.z);
+  BAU.moved = 0; BAU.hunger = Math.min(1, BAU.hunger + dt / 110); BAU.happy = Math.max(0, BAU.happy - dt / 200); BAU.cd -= dt;
+  // ball physics
+  if (BALL.state === 'air' || BALL.state === 'ground') {
+    const b = BALL; b.vel.y -= 18 * dt; b.pos.addScaledVector(b.vel, dt);
+    if (b.pos.y < .13) { b.pos.y = .13; b.vel.y = Math.abs(b.vel.y) > 1.2 ? -b.vel.y * .45 : 0; b.vel.x *= .82; b.vel.z *= .82; }
+    if (b.pos.y <= .131) { const f = Math.exp(-dt * 1.6); b.vel.x *= f; b.vel.z *= f; }
+    const px = b.pos.x, pz = b.pos.z; collide(b.pos, .13); if (Math.abs(b.pos.x - px) + Math.abs(b.pos.z - pz) > .001) { b.vel.x *= -.4; b.vel.z *= -.4; }
+    if (b.state === 'air' && b.pos.y <= .131 && Math.hypot(b.vel.x, b.vel.z) < .6) b.state = 'ground';
+    if (!inPoly(b.pos.x, b.pos.z, BOUND) && b.pos.y <= .2 && (b.outT += dt) > 1.2) { b.state = 'player'; say(BAU_LINES.out, 4); bauSay('Fuori recinto!'); if (BAU.state === 'fetch') BAU.state = 'wander'; }
+    if (b.state === 'ground' && BAU.state !== 'fetch' && BAU.state !== 'return' && onFoot && Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) < 1.3) { b.state = 'player'; sfx('pick'); }
+  }
+  // dodge vehicles (nobody gets hit, not even robots)
+  for (const c of [player.car, ...vehicles.filter(v => v !== player.car && v.vel && v.vel.lengthSq() > 6), ...traffic]) {
+    if (!c) continue; const rx = BAU.pos.x - c.pos.x, rz = BAU.pos.z - c.pos.z, d = Math.hypot(rx, rz); if (d > 4.5) continue;
+    const ha = c.a !== undefined ? c.a : c.mesh.rotation.y, vx = c.vel ? c.vel.x : Math.sin(ha) * (c.cur || 0), vz = c.vel ? c.vel.z : Math.cos(ha) * (c.cur || 0), sp = Math.hypot(vx, vz); if (sp < 2) continue;
+    let px = -vz / sp, pz = vx / sp; if (px * rx + pz * rz < 0) { px = -px; pz = -pz; } BAU.dodge.set(px * 6, 0, pz * 6); if (BAU.hop <= 0) { BAU.hop = .45; bauSay('Wuff! Piano!', 1.6); }
+    if (c === player.car && d < 2.4) c.vel.multiplyScalar(.5);
+  }
+  if (BAU.dodge.lengthSq() > .01) { const nx = BAU.pos.x + BAU.dodge.x * dt, nz = BAU.pos.z + BAU.dodge.z * dt; if (inPoly(nx, nz, BOUND)) { BAU.pos.x = nx; BAU.pos.z = nz; collide(BAU.pos, .55); } BAU.dodge.multiplyScalar(Math.exp(-dt * 5)); }
+  // needs to pee after a few tasselli
+  if (BAU.peeT > 0 && (BAU.peeT -= dt) <= 0 && ['wander', 'beg', 'sniff'].includes(BAU.state)) { BAU.state = 'pee'; BAU.t = 3.4; BAU.peeN = 0; bauSay('…', 3); say(BAU_LINES.pee, 4.5); }
+  // behaviour
+  const s = BAU.state;
+  if (s === 'wander' || s === 'sniff') {
+    if (onFoot && dP < 14 && dP > 2.2 && BAU.cd <= 0 && inPoly(player.pos.x, player.pos.z, BOUND)) { BAU.state = 'come'; BAU.t = 10; }
+    else if (s === 'sniff') { if ((BAU.t -= dt) <= 0) BAU.state = 'wander'; }
+    else { if (!BAU.tgt || (BAU.blocked || 0) > 1) BAU.tgt = campusSpot([BAU.pos.x, BAU.pos.z], 6, 30, null, 30) || BAU.home; if (bauStep(dt, BAU.tgt[0], BAU.tgt[1], 1.7) < .5) { BAU.tgt = null; BAU.state = 'sniff'; BAU.t = rnd(2, 5); } }
+  } else if (s === 'come') {
+    if (!onFoot || (BAU.t -= dt) <= 0 || (BAU.blocked || 0) > 2) { BAU.state = 'wander'; BAU.cd = 15; }
+    else if (bauStep(dt, player.pos.x, player.pos.z, 3.2, 1.9) <= 1.95) { BAU.state = 'beg'; BAU.t = 12; bauSay(BAU.hunger > .6 ? 'Ho fame!' : 'Coccole?', 3); }
+  } else if (s === 'beg') {
+    bauFaceTo(player.pos.x, player.pos.z); if (dP > 4) { BAU.state = 'come'; BAU.t = 6; }
+    if ((BAU.t -= dt) <= 0 || !onFoot) { BAU.state = 'wander'; BAU.cd = 22; bauSay('Uffa…', 2); }
+  } else if (s === 'cuddle') { if ((BAU.t -= dt) <= 0) { BAU.state = 'beg'; BAU.t = 6; BAU.cd = 25; } }
+  else if (s === 'eat') {
+    const tt = BAU.toss; if (tt) { tt.t += dt * 2.2; const head = new V3(); U.jaw.getWorldPosition(head); tt.m.position.lerpVectors(tt.from, head, Math.min(1, tt.t)); tt.m.position.y += Math.sin(Math.min(1, tt.t) * Math.PI) * .6; tt.m.rotation.x += dt * 12; if (tt.t >= 1) { scene.remove(tt.m); BAU.toss = null; BAU.chew = .8; tone(330, .05, 'square', .1); tone(260, .05, 'square', .1, .1); } }
+    if ((BAU.t -= dt) <= 0) { BAU.hunger = Math.max(0, BAU.hunger - .45); BAU.eaten++; BAU.happy = Math.min(1, BAU.happy + .2); bauSay('Gnam!', 1.6); say('BauBot: «' + bauLine('eat') + '»', 3.5); if (BAU.eaten >= 2 && BAU.peeT < 0) BAU.peeT = rnd(10, 18); BAU.state = 'beg'; BAU.t = 6; }
+  } else if (s === 'pee') {
+    BAU.t -= dt;
+    if (BAU.t < 2.9 && BAU.t > .5 && (BAU.peeAcc = (BAU.peeAcc || 0) + dt) > .09) { BAU.peeAcc = 0; bauPeeOne(); }
+    if (BAU.t <= 0) { BAU.state = 'wander'; BAU.eaten = 0; BAU.peeT = -1; BAU.cd = 6; bauSay('Ah, che sollievo!', 2); }
+  } else if (s === 'fetch') {
+    if (BALL.state === 'player' || BALL.state === 'kennel') BAU.state = 'wander';
+    else if (bauStep(dt, BALL.pos.x, BALL.pos.z, 4.6, .45) < .6 && BALL.pos.y < .5) { BALL.state = 'mouth'; BAU.state = 'return'; BAU.t = 20; bauSay('Presa!', 1.2); }
+    else if ((BAU.blocked || 0) > 2.5) { bauSay('Non ci arrivo!', 2); BAU.state = 'wander'; BAU.cd = 4; }
+  } else if (s === 'return') {
+    if (!onFoot || (BAU.t -= dt) <= 0) { BALL.state = 'ground'; BALL.vel.set(0, 0, 0); BALL.pos.y = .13; BAU.state = 'wander'; }
+    else if (bauStep(dt, player.pos.x, player.pos.z, 4, 1.4) <= 1.45) { BALL.state = 'ground'; BALL.vel.set(0, 0, 0); BALL.pos.set(BAU.pos.x + Math.sin(BAU.yaw) * .9, .13, BAU.pos.z + Math.cos(BAU.yaw) * .9); BAU.state = 'beg'; BAU.t = 8; BAU.happy = Math.min(1, BAU.happy + .15); BAU.hop = .4; bauSay(bauLine('ball'), 2.2); bauHearts(2); if (!BAU.firstFetch) { BAU.firstFetch = 1; cash(40); say('BauBot ti ha riportato la palla! (+$40)', 3); } }
+  }
+  // personal space with the player
+  if (onFoot && dP < 1.1 && dP > 1e-3) { const k = (1.1 - dP) / dP; player.pos.x += (player.pos.x - BAU.pos.x) * k; player.pos.z += (player.pos.z - BAU.pos.z) * k; collide(player.pos, .4); }
+  if (BALL.state === 'mouth') { const p = new V3(); U.jaw.getWorldPosition(p); BALL.pos.set(p.x + Math.sin(BAU.yaw) * .14, p.y + .02, p.z + Math.cos(BAU.yaw) * .14); }
+  BALL.mesh.visible = BALL.state !== 'player'; BALL.mesh.position.copy(BALL.pos); if (BALL.state === 'air' || BALL.state === 'ground') BALL.mesh.rotation.x += Math.hypot(BALL.vel.x, BALL.vel.z) * dt * 7;
+  bauAnimate(dt); bauPiles(dt);
+  if (BAU.bubble) { BAU.bubT -= dt; BAU.bubble.position.set(BAU.pos.x, 2.25 + BAU.mesh.position.y, BAU.pos.z); if (BAU.bubT <= 0) { scene.remove(BAU.bubble); BAU.bubble = null; } }
+  for (let i = HEARTS.length - 1; i >= 0; i--) { const h = HEARTS[i]; h.t -= dt; h.s.position.y += dt * .9; h.s.position.x += h.vx * dt; h.s.position.z += h.vz * dt; h.s.material.opacity = Math.min(1, h.t); if (h.t <= 0) { scene.remove(h.s); h.s.material.dispose(); HEARTS.splice(i, 1); } }
+}
+function bauAnimate(dt) {
+  const U = BAU.U, s = BAU.state, m = BAU.mesh, excited = s === 'cuddle' || s === 'beg' || s === 'return' || s === 'fetch';
+  BAU.hop = Math.max(0, BAU.hop - dt); const hy = BAU.hop > 0 ? Math.sin(BAU.hop / .45 * Math.PI) * .28 : 0;
+  // lift the track (pee): roll the whole bot onto its left track
+  const rollT = s === 'pee' ? .42 : 0; BAU.roll += (rollT - BAU.roll) * Math.min(1, dt * 5);
+  m.position.set(BAU.pos.x, groundH(BAU.pos.x, BAU.pos.z) + hy + Math.sin(BAU.roll) * .42, BAU.pos.z); m.rotation.set(0, BAU.yaw, 0); m.rotation.z = BAU.roll; m.rotation.order = 'YXZ';
+  // tail wag, ears flop, head sniff/look, jaw chew, tracks
+  BAU.wag += dt * (s === 'cuddle' ? 24 : excited ? 14 : BAU.happy > .6 ? 7 : 2.5);
+  U.tail.rotation.z = Math.sin(BAU.wag) * (excited ? .55 : .25); U.tail.rotation.x = -.5 + (s === 'pee' ? -.6 : 0) + (BAU.happy < .2 ? .5 : 0);
+  const run = BAU.moved / Math.max(dt, 1e-3), flop = Math.sin(BAU.anim * 2.2) * Math.min(.5, run * .12);
+  U.ears.forEach((E, i) => { const sx = i ? 1 : -1; const perk = s === 'cuddle' ? .7 + Math.sin(BAU.wag * .5) * .15 : excited ? .35 : 0; E.rotation.z = sx * (perk + Math.abs(flop) * .6); E.rotation.x = -flop * .8 - (run > 3 ? .5 : 0); });
+  const sniff = s === 'sniff' ? .55 + Math.sin(ftime * 9) * .06 : s === 'eat' ? .25 : s === 'fetch' ? .35 : s === 'pee' ? -.1 : s === 'beg' ? -.25 : 0;
+  U.H.rotation.x += (sniff - U.H.rotation.x) * Math.min(1, dt * 6); U.H.rotation.y = s === 'beg' ? Math.sin(ftime * 1.7) * .25 : 0; U.H.rotation.z = s === 'beg' || s === 'cuddle' ? Math.sin(ftime * 2.3) * .18 : 0;
+  BAU.chew = Math.max(0, BAU.chew - dt); U.jaw.rotation.x = BALL.state === 'mouth' ? .25 : BAU.chew > 0 ? Math.abs(Math.sin(BAU.chew * 25)) * .45 : s === 'beg' || s === 'cuddle' ? .2 + Math.sin(ftime * 6) * .1 : 0;
+  for (const w of U.wheels) w.rotation.x += BAU.moved * 9;
+  U.beacon.material.emissive.setHex(excited && Math.sin(ftime * 14) > 0 ? 0xff8000 : 0x6a3a00);
+  m.visible = Math.hypot(BAU.pos.x - camera.position.x, BAU.pos.z - camera.position.z) < 140;
+}
+// pipì di tasselli: they arc out from under the raised track and stay a while; walk over them to recycle them
+function bauPeeOne() {
+  if (TPILE.length > 60) return; const side = new V3(Math.cos(BAU.yaw), 0, -Math.sin(BAU.yaw)); // the raised side (+x local)
+  const t = new THREE.Mesh(cg('tassello', () => new THREE.CylinderGeometry(.03, .03, .14, 8)), cm(0x9a9da2)); t.position.set(BAU.pos.x + side.x * .45, .55, BAU.pos.z + side.z * .45); scene.add(t);
+  TPILE.push({ m: t, v: new V3(side.x * rnd(1.4, 2.2) + rnd(-.3, .3), rnd(1.5, 2.6), side.z * rnd(1.4, 2.2) + rnd(-.3, .3)), life: 30, rest: false });
+  if ((BAU.peeN = (BAU.peeN || 0) + 1) % 4 === 1) tone(1200 + Math.random() * 300, .03, 'sine', .04);
+}
+function bauPiles(dt) {
+  let got = 0;
+  for (let i = TPILE.length - 1; i >= 0; i--) {
+    const p = TPILE[i];
+    if (!p.rest) { p.v.y -= 16 * dt; p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += dt * 9; p.m.rotation.z += dt * 5; if (p.m.position.y <= .03) { p.m.position.y = .03; p.rest = true; p.m.rotation.set(Math.PI / 2, rnd(0, 6), 0); } }
+    p.life -= dt;
+    const near = !player.car && Math.hypot(p.m.position.x - player.pos.x, p.m.position.z - player.pos.z) < .9;
+    if (p.life <= 0 || (p.rest && near)) { scene.remove(p.m); TPILE.splice(i, 1); if (near && p.life > 0) got++; }
+  }
+  if (got) { cash(got); say('Tasselli riciclati: +$' + got, 1.5); }
+}
+
 /* ---------- main loop ---------- */
 let last = performance.now(), ftime = 0;
 /* ---------- distanza visibile: gli oggetti piccoli lontani non si disegnano (layer 1) ---------- */
@@ -5355,7 +5568,7 @@ function gameStep(now) {
     if (player.car) { vehicleUpdate(player.car, dt, true); player.pos.copy(player.car.pos); $('prompt').style.display = 'none'; } else playerUpdate(dt);
     for (const v of vehicles) if (v !== player.car) { if (v.vel.lengthSq() > .01 || v.pos.y > (v.padY || 0) + .01 || v.sunk || v.cargo) vehicleUpdate(v, dt, false); }
     trailersUpdate(dt); riderUpdate();
-    drillUpdate(dt); snackFx(dt); mxUpdate(dt); marmUpdate(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
+    drillUpdate(dt); snackFx(dt); mxUpdate(dt); marmUpdate(dt); paintUpdate(dt); rebrandUpdate(dt); serviceUpdate(dt); padoUpdate(dt); gomUpdate(dt); sportUpdate(dt); lbUpdate(dt); mpUpdate(dt); shopUpdate(dt); npcUpdate(dt); mensaUpdate(dt); bauUpdate(dt); execUpdate(dt); hintsUpdate(dt); navUpdate(dt);
     for (const b of bars) { const ins = !player.car && inBar(b, player.pos.x, player.pos.z); b.roof.visible = !ins; if (ins && !b.seen) { b.seen = 1; say('Benvenuto al ' + b.name + '! Bancone, tavolo e jukebox: avvicinati e premi E.', 3.5); } }
     for (const v of dealers) if (v.turn0 && v !== player.car && v.vel.lengthSq() < .01 && Math.hypot(v.pos.x - v.turn0[0], v.pos.z - v.turn0[1]) < 1) { v.a += dt * .35; v.mesh.rotation.y = v.a; } trafficUpdate(dt); walkersUpdate(dt); propsUpdate(dt); particles(dt); missionsUpdate(dt);
     // plugs
@@ -5385,7 +5598,7 @@ $('goBtn').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('nick').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') start(); });
 $('nick').addEventListener('input', () => { $('nickErr').textContent = ''; });
 camPos.set(player.pos.x - 30, 25, player.pos.z + 40);
-if (DEBUG) { window.__g = { MARM, marmFit, marmUpdate, CULL, cullScan, cullUpdate, mxUpdate, get MX() { return MX; }, roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
+if (DEBUG) { window.__g = { BAU, BALL, inPoly, bauUpdate, bauThrow, bauFeed, bauCuddle, TPILE, setCam: (y) => { camYaw = y; }, MARM, marmFit, marmUpdate, CULL, cullScan, cullUpdate, mxUpdate, get MX() { return MX; }, roofsAt, roofH, unstuckBld, polys, TRAILERS, TRL, trailerNear, trailerHook, trailerUnhook, ENI_VANS, RIG_TRUCKS, TULIP_CARS, VEND, PUFFS, endMission, CANOPIES, MEDIAN, MAP_BX: MAP.b.length - MAP.bx, MAPB: MAP.b, MAPBX: MAP.bx, inPoly, props, VPO, vpoLight, CSU, csuParcels, pumps, LIS, lisTray, BEL, mixerBody, VRV, VRV_GATES, truckBody, RAMP_SPOTS, RB_JUMPS, FIT_LOG, textSprite, signAspectFix, ODD, ODD_IDS, oddFound, WARD, aimHit, handDrill, MPARK, PINE, PORTICO, PAINT, paintClear, paintAt, paintPack, paintGun, tipMark, fireDrill, toggleDrill, wallHoles, borrowCar, WALKERS, DUO_BOX, duoShower, sportLook, GW, gomLocal, resetVehicle, GOM, gomRack, gomMount, SPORT, COURTS, sportStart, sportSwing, sportEnd, PADS, STECC, PADO_ROADS, microPose, MP, mpUpdate, ghostFor, LB, lbToggle, lbRender, WP, PADO, padoUnlock, padoInteract, drivable, lowerQuality, exec, execStart, execStalls, blocked, CW, BOUND, get camYaw() { return camYaw; }, NAV, navRoute, navTarget, gate, WASH, washC, TUG, TRAIN_PTS, pumps, pathDist, trainParcels, serviceUpdate, bars, dealers, circles, hintsUpdate, toggleDrill, fireDrill, aimHit, wallHoles, traffic, stealRival, REBRAND, enterExit, collide, groundH, props, LAB, openLab, labAct, labSetTool, labClick, labFix, BOUND, PX, tramps, slides, interact, ramps, traffic, plugs, FORK, VAN, SITE, PARK, THREE, scene, camera, player, vehicles, props, F, start, renderer, missions, state, keys, setYaw: y => camYaw = y, setPitch: p => camPitch = p, setDist: d => camDist = d, SHOP, setOutfit, enterExit, toggleDrill, execStalls, riderUpdate, MEDIAN, palmsOk, MAP, NPCS, MENSA, mensaStart, npcTalk, npcUpdate, mensaUpdate, FORK, VAN, PX, freeSpot, FIERA, missions, startMission, fieraPick, fieraLoad, getMission: () => mission, edgesOf, onEdge, edgeToward, SU, CU, shopToggle, WARD, GARB, makeWorker, OUTFIT_FULL }; }
 // insegne e cartelli con le proporzioni del loro pannello: la scritta non risulta schiacciata o stirata
 function signAspectFix() {
   const by = new Map();

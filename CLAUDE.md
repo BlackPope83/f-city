@@ -231,6 +231,13 @@ in `BRANDS`. Restano invariati solo gli identificativi interni (`polo_fischer`, 
   frecce), siepi su ghiaia lungo il Corso, isola semicircolare con furgoni parcheggiati, sbarre e divieto d'accesso.
 - Pensilina rossa tra palazzo principale e produzione: niente auto parcheggiate; a metà pensilina il parcheggio `MPARK`
   (area verde, rastrelliere, cartello) con bici, monopattini e monocicli elettrici guidabili.
+- `BauBot` — il robot da cantiere Fiscer che fa il cagnolino (`BAU`, `BALL`, `bauBody`, `bauUpdate`, `bauAnimate`): cingoli, braccio
+  col trapano come muso, LiDAR come occhi, coda-antenna, orecchie nere da bracchetto. Gira solo dentro `BOUND` (`bauStep` non esce
+  mai dal recinto), viene dal giocatore a piedi e chiede coccole (E, `bauCuddle`, cuori `HEARTS`), mangia tasselli (T / mobile
+  "Tassello", `bauFeed`, massimo 4 poi è pieno), dopo 2+ tasselli fa la pipì di tasselli alzando un cingolo (`bauPeeOne`, mucchietti
+  `TPILE` che si raccolgono passandoci sopra: +$1 l'uno), riporta la palla (prendila nella cuccia rossa accanto al palazzo
+  principale, poi G / mobile "Palla", `bauThrow`; fuori dal recinto torna in mano). Schiva i mezzi come gli NPC.
+  G a piedi lancia la palla; in auto resta "Aggancia/Sgancia" dei trattori stradali.
 - `navTarget` — freccia/GPS per ogni missione.
 - Scritte di insegne e cartelli: `ctex` passa il contesto a `fitText`, che rimpicciolisce il carattere se un testo non entra
   (secondo `textAlign` e posizione; le scritte ridotte finiscono in `FIT_LOG`). `signAspectFix()` (alla fine del caricamento) ridisegna
@@ -276,6 +283,7 @@ python3 tests/belgio_test.py   # via Belgio: attività vere, betoniera, pallonci
 python3 tests/lisbona_test.py  # via Lisbona: attività vere, giro del caffè, baie di carico, perdite idrauliche
 python3 tests/corso_test.py    # Corso Stati Uniti: hotel, uffici, officina, InPosta; navetta, pacchi, a secco fino all'Eni
 python3 tests/portogallo_test.py  # via Portogallo: centro all'ingrosso, capannoni ricalcati; lista dei grossisti, addobbi, fiori
+python3 tests/bau_test.py      # BauBot: viene, coccole, tasselli, pipì di tasselli, riporto della palla, mai fuori recinto
 python3 tests/shot.py '[{"js":"document.getElementById(\"nick\").value=\"Tester\";__g.start()","wait":1500,"shot":"shots/a.png"}]'
 ```
 Facoltativo, per lavorare offline: copia three.js 0.160 (`build/three.module.js`) in `vendor/three.module.js`.
